@@ -1,0 +1,29 @@
+#!/bin/bash
+# Bouwt dex-tv.apk zonder Android Studio.
+# Nodig op Ubuntu: apt install default-jdk aapt apksigner dalvik-exchange zipalign
+# ANDROID_JAR: android.jar van API 34 (of org.robolectric:android-all 14 van Maven Central)
+# KEYSTORE: je-eigen-sleutel.jks (sinds 1.8, bestanden met de eerste sleutel weigerde de tablet). Bewaar dit bestand; updates moeten met dezelfde sleutel ondertekend zijn.
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${ANDROID_JAR:?}" "${KEYSTORE:?}"
+VERSION_CODE=${VERSION_CODE:-18} VERSION_NAME=${VERSION_NAME:-1.17}
+rm -rf out && mkdir -p out/gen out/classes
+aapt2 compile --dir res -o out/res.zip
+# ZONDER_DIENST=1 laat de toegankelijkheidsdienst weg, voor toestellen waar Play Protect die blokkeert.
+MANIFEST=AndroidManifest.xml
+if [ -n "${ZONDER_DIENST:-}" ]; then
+  MANIFEST=out/manifest-zonder-dienst.xml
+  python3 -c 'import re,sys; s=open("AndroidManifest.xml").read(); t,n=re.subn(r"\s*<service\b.*?</service>","",s,flags=re.S); assert n==1; open(sys.argv[1],"w").write(t)' $MANIFEST
+fi
+aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --java out/gen \
+  --min-sdk-version 30 --target-sdk-version 34 \
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
+javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
+  $(find src out/gen -name '*.java')
+dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
+cp out/base.apk out/unaligned.apk
+(cd out && zip -q unaligned.apk classes.dex)
+zipalign -f -p 4 out/unaligned.apk out/aligned.apk
+apksigner sign --ks "$KEYSTORE" --ks-pass "pass:${KEYSTORE_PASS:?}" \
+  --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out out/dex-tv.apk out/aligned.apk
+apksigner verify --verbose --min-sdk-version 30 out/dex-tv.apk

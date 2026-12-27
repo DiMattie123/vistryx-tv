@@ -1,0 +1,189 @@
+package be.dextv.launcher;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.graphics.drawable.Drawable;
+import java.text.Collator;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Eén app die je kunt openen. */
+final class App {
+    static final int OTHER = 0, MEDIA = 1, GAME = 2;
+
+    /** Herkenning op naam, omdat veel streaming-apps geen categorie opgeven. */
+    private static final String[] MEDIA_NAMES = {
+        "netflix", "youtube", "disney", "disney+", "prime video", "vrt max", "vtm go", "streamz", "goplay", "play",
+        "rtl play", "auvio", "hbo max", "max", "apple tv", "plex", "kodi", "vlc", "twitch", "jellyfin",
+        "emby", "soundcloud", "spotify", "deezer", "tidal", "dazn", "telenet tv", "proximus pickx", "pickx",
+        "yelo", "crunchyroll", "arte", "stremio", "smarttube", "viaplay", "npo", "rakuten tv", "pluto tv"
+    };
+
+    String id, label, key;
+    ComponentName component;
+    /** kind is wat we zelf herkennen; Store.kind houdt ook rekening met je eigen keuze. */
+    int kind, color;
+    Drawable icon;
+    Bitmap card;
+
+    /** Alle apps. Van old blijven apps staan waarvan het pakket niet in changed zit, want iconen laden kost tijd. */
+    static List<App> load(final Context c, final int w, final int h, List<App> old, Set<String> changed) {
+        final PackageManager pm = c.getPackageManager();
+        Map<String, App> ready = new HashMap<String, App>();
+        if (old != null) for (App a : old) {
+            if (!changed.contains(a.component.getPackageName()) && a.card.getWidth() == w && a.card.getHeight() == h) ready.put(a.id, a);
+        }
+        final List<App> out = Collections.synchronizedList(new ArrayList<App>());
+        final List<ResolveInfo> todo = new ArrayList<ResolveInfo>();
+        Set<String> seen = new HashSet<String>();
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            String id = new ComponentName(r.activityInfo.packageName, r.activityInfo.name).flattenToShortString();
+            if (r.activityInfo.packageName.equals(c.getPackageName()) || !seen.add(id)) continue;
+            App a = ready.get(id);
+            if (a != null) out.add(a); else todo.add(r);
+        }
+        final Map<String, String> tiles = Tiles.index(c);
+        final AtomicInteger next = new AtomicInteger();
+        Runnable work = new Runnable() {
+            @Override public void run() {
+                for (int i = next.getAndIncrement(); i < todo.size(); i = next.getAndIncrement()) out.add(read(c, pm, todo.get(i), w, h, tiles));
+            }
+        };
+        Thread[] help = new Thread[Math.min(3, todo.size() / 8)];
+        for (int i = 0; i < help.length; i++) { help[i] = new Thread(work); help[i].start(); }
+        work.run();
+        for (Thread t : help) try { t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        final Collator col = Collator.getInstance(new Locale("nl", "BE"));
+        Collections.sort(out, new Comparator<App>() {
+            @Override public int compare(App x, App y) { return col.compare(x.label, y.label); }
+        });
+        return new ArrayList<App>(out);
+    }
+
+    private static App read(Context c, PackageManager pm, ResolveInfo r, int w, int h, Map<String, String> tiles) {
+        App a = new App();
+        a.component = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
+        a.id = a.component.flattenToShortString();
+        a.label = String.valueOf(r.loadLabel(pm)).trim();
+        a.key = plain(a.label);
+        a.kind = kind(a.key, r.activityInfo.applicationInfo);
+        Drawable banner = null;
+        try {
+            a.icon = r.loadIcon(pm);
+            banner = r.activityInfo.loadBanner(pm);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            a.icon = pm.getDefaultActivityIcon();
+        }
+        a.render(w, h, Tiles.load(c, tiles.get(r.activityInfo.packageName)), banner);
+        return a;
+    }
+
+    @SuppressWarnings("deprecation")
+    static int kind(String key, ApplicationInfo ai) {
+        for (String m : MEDIA_NAMES) {
+            // Korte, algemene woorden enkel bij een exacte naam ("Max", niet "Max Payne").
+            if (key.equals(m) || (m.length() > 4 && key.startsWith(m + " "))) return MEDIA;
+        }
+        if (ai.category == ApplicationInfo.CATEGORY_GAME || (ai.flags & ApplicationInfo.FLAG_IS_GAME) != 0) return GAME;
+        if (ai.category == ApplicationInfo.CATEGORY_VIDEO || ai.category == ApplicationInfo.CATEGORY_AUDIO) return MEDIA;
+        return OTHER;
+    }
+
+    /** Kleine letters zonder accenten, om mee te zoeken. */
+    static String plain(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT).trim();
+    }
+
+    /** 0 = begin van de naam, 1 = begin van een woord, 2 = ergens in de naam, -1 = geen treffer. */
+    int match(String q) {
+        if (key.startsWith(q)) return 0;
+        if (key.contains(" " + q)) return 1;
+        return key.contains(q) ? 2 : -1;
+    }
+
+    /** Tekent de brede tegel: onze eigen tegel, tv-banner, uitgerekt adaptief icoon, of icoon op zijn eigen kleur. */
+    private void render(int w, int h, Bitmap own, Drawable banner) {
+        card = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(card);
+        if (own != null) {
+            c.drawBitmap(Bitmap.createScaledBitmap(own, w, h, true), 0, 0, null);
+            color = dominant(card);
+            return;
+        }
+        if (banner != null) {
+            banner.setBounds(0, 0, w, h);
+            banner.draw(c);
+            color = dominant(card);
+            return;
+        }
+        if (icon instanceof AdaptiveIconDrawable) {
+            AdaptiveIconDrawable a = (AdaptiveIconDrawable) icon;
+            Drawable bg = a.getBackground(), fg = a.getForeground();
+            c.drawColor(0xFF2A2E37);
+            if (bg != null) {
+                bg.setBounds(0, (h - w) / 2, w, (h + w) / 2);
+                bg.draw(c);
+            }
+            int s = Math.round(h * 1.3f);
+            if (fg != null) {
+                fg.setBounds((w - s) / 2, (h - s) / 2, (w + s) / 2, (h + s) / 2);
+                fg.draw(c);
+            }
+            color = dominant(card);
+            return;
+        }
+        int s = Math.round(h * 0.62f);
+        Bitmap small = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+        icon.setBounds(0, 0, s, s);
+        icon.draw(new Canvas(small));
+        color = dominant(small);
+        Paint p = new Paint();
+        p.setShader(new LinearGradient(0, 0, w, h, mix(color, 0xFF2A2E37, .45f), mix(color, 0xFF12151B, .75f), Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        c.drawBitmap(small, (w - s) / 2f, (h - s) / 2f, null);
+    }
+
+    static int mix(int a, int b, float t) {
+        return Color.rgb(
+            Math.round(Color.red(a) * (1 - t) + Color.red(b) * t),
+            Math.round(Color.green(a) * (1 - t) + Color.green(b) * t),
+            Math.round(Color.blue(a) * (1 - t) + Color.blue(b) * t));
+    }
+
+    /** Gemiddelde kleur waarin felle kleuren zwaarder wegen dan wit, zwart en grijs. */
+    static int dominant(Bitmap src) {
+        Bitmap b = Bitmap.createScaledBitmap(src, 24, 24, true);
+        double r = 0, g = 0, bl = 0, sum = 0;
+        float[] hsv = new float[3];
+        for (int y = 0; y < 24; y++) for (int x = 0; x < 24; x++) {
+            int p = b.getPixel(x, y);
+            if (Color.alpha(p) < 128) continue;
+            Color.colorToHSV(p, hsv);
+            double w = 0.02 + hsv[1] * hsv[1] * hsv[2];
+            r += Color.red(p) * w; g += Color.green(p) * w; bl += Color.blue(p) * w; sum += w;
+        }
+        if (sum == 0) return 0xFF5F6B7A;
+        return Color.rgb((int) (r / sum), (int) (g / sum), (int) (bl / sum));
+    }
+}

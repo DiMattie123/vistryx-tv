@@ -1,0 +1,143 @@
+package be.dextv.launcher;
+
+import android.app.Activity;
+import android.app.ActivityOptions;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
+import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Display;
+
+/** Alles wat specifiek is voor Samsung DeX. */
+final class Dex {
+    /** Categorie waaronder Samsung het DeX-scherm aanbiedt (Samsung DeX-documentatie). */
+    static final String CATEGORY_DESKTOP = "com.samsung.android.hardware.display.category.DESKTOP";
+    static final String ENTER = "android.app.action.ENTER_KNOX_DESKTOP_MODE";
+    static final String EXIT = "android.app.action.EXIT_KNOX_DESKTOP_MODE";
+
+    // Samsung toont bij het starten van DeX eerst zijn eigen animatie. Hoe lang die duurt, laat het niet weten.
+    private static final int STARTING = 12000, SAMSUNG = 4000, SETTLE = 1500;
+    private static long firstSignal = -STARTING, lastSignal = -STARTING;
+    /** Onze opstartanimatie moet nog spelen voor deze start van DeX. */
+    static boolean introDue;
+
+    private Dex() {}
+
+    /** DeX meldt een start; dat gebeurt vaak meermaals kort na elkaar. */
+    static void started() {
+        if (!starting()) { firstSignal = SystemClock.uptimeMillis(); introDue = true; }
+        lastSignal = SystemClock.uptimeMillis();
+    }
+
+    /** Was dit tijdstip na de laatste start van DeX? */
+    static boolean sinceStart(long time) { return starting() && time >= firstSignal; }
+
+    static boolean starting() {
+        long d = SystemClock.uptimeMillis() - firstSignal;
+        return d >= 0 && d < STARTING;
+    }
+
+    /** Hoeveel milliseconden we nog wachten tot Samsungs eigen animatie weg is. */
+    static long introDelay() {
+        if (!starting()) return 0;
+        return Math.max(0, Math.max(firstSignal + SAMSUNG, lastSignal + SETTLE) - SystemClock.uptimeMillis());
+    }
+
+    /** Draait deze activity in DeX, of op een extern scherm? */
+    static boolean isDex(Activity a) {
+        Display d = a.getDisplay();
+        if (d != null && d.getDisplayId() != Display.DEFAULT_DISPLAY) return true;
+        return isDexConfig(a.getResources().getConfiguration());
+    }
+
+    static boolean isDexConfig(Configuration c) {
+        try {
+            Class<?> k = c.getClass();
+            return k.getField("SEM_DESKTOP_MODE_ENABLED").getInt(k)
+                    == k.getField("semDesktopModeEnabled").getInt(c);
+        } catch (Exception e) {
+            return false; // geen Samsung
+        }
+    }
+
+    /** Draait DeX op het tabletscherm zelf? Vraagt het zo nodig aan Samsungs DeX-dienst (zie hun documentatie). */
+    static boolean onTablet(Context c) {
+        if (isDexConfig(c.getResources().getConfiguration())) return true;
+        try {
+            Object m = c.getSystemService("desktopmode");
+            Object s = m.getClass().getMethod("getDesktopModeState").invoke(m);
+            Class<?> k = s.getClass();
+            return k.getMethod("getEnabled").invoke(s).equals(k.getField("ENABLED").get(s))
+                    && k.getMethod("getDisplayType").invoke(s).equals(k.getField("DISPLAY_TYPE_STANDALONE").get(s));
+        } catch (Exception e) {
+            return false; // geen Samsung, of een versie zonder deze dienst
+        }
+    }
+
+    /**
+     * Het begin van de instellingen; in DeX staat Samsung DeX daar links bovenaan. Voor de pagina zelf bestaat geen
+     * gedocumenteerde weg, en raden naar haar naam bracht je op de tablet op een verkeerde pagina. We beginnen opnieuw,
+     * anders toont Android de pagina die nog openstond.
+     */
+    static Intent settings() {
+        return new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    }
+
+    /** Id van het externe DeX-scherm, of -1. Gewoon spiegelen telt niet mee. */
+    static int externalDisplay(Context c) {
+        DisplayManager dm = c.getSystemService(DisplayManager.class);
+        for (Display d : dm.getDisplays(CATEGORY_DESKTOP)) {
+            if (d.getDisplayId() != Display.DEFAULT_DISPLAY) return d.getDisplayId();
+        }
+        return -1;
+    }
+
+    /**
+     * Volledig scherm, met een zachte overgang. Lege bounds zijn Samsungs manier om dat te vragen; de
+     * vensterstand is die van Android zelf (WINDOWING_MODE_FULLSCREEN), zonder publieke methode.
+     */
+    static Bundle fullscreen(Context c, int displayId) {
+        ActivityOptions o = ActivityOptions.makeCustomAnimation(c, R.anim.app_in, R.anim.stay);
+        if (displayId >= 0) o.setLaunchDisplayId(displayId);
+        o.setLaunchBounds(new Rect(0, 0, 0, 0));
+        Bundle b = o.toBundle();
+        b.putInt("android.activity.windowingMode", 1);
+        return b;
+    }
+
+    /**
+     * Is dit het DeX-bureaublad zelf? Het pakket van het bureaublad heeft ook andere schermen, zoals de
+     * taakbalkpagina die in Instellingen verschijnt, en recente apps. Daar mogen we niet overheen springen.
+     */
+    static boolean isDesktop(Context c, String pkg, String cls) {
+        if (!pkg.equals("com.sec.android.app.desktoplauncher") && !pkg.equals("com.sec.android.app.launcher")) return false;
+        boolean known = false;
+        for (String cat : new String[] {Intent.CATEGORY_HOME, Intent.CATEGORY_SECONDARY_HOME}) {
+            Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(pkg);
+            for (ResolveInfo r : c.getPackageManager().queryIntentActivities(q, PackageManager.MATCH_DISABLED_COMPONENTS)) {
+                known = true;
+                if (cls.equals(r.activityInfo.name) || cls.equals(r.activityInfo.targetActivity)) return true;
+            }
+        }
+        String n = cls.substring(cls.lastIndexOf('.') + 1);
+        if (n.matches("(?i).*(setting|taskbar|recent|overview|search|finder|dialog|preference|picker).*")) return false;
+        return !known || n.matches("(?i).*(launcher|home|desktop).*");
+    }
+
+    static boolean openTv(Context c, int displayId) {
+        Intent i = new Intent(c, TvActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            c.startActivity(i, fullscreen(c, displayId));
+            return true;
+        } catch (RuntimeException e) {
+            Log.w("DexTV", "Kon het tv-scherm niet openen op scherm " + displayId, e);
+            return false;
+        }
+    }
+}

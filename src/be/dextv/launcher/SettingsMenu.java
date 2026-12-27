@@ -1,0 +1,737 @@
+package be.dextv.launcher;
+
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.hardware.BatteryState;
+import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
+import android.provider.Settings;
+import android.view.InputDevice;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * De instellingen achter het tandwiel, per rubriek. Wat Android niet aan gewone apps toelaat
+ * (wifi kiezen, bluetooth uitzetten), opent het scherm van Android zelf.
+ */
+final class SettingsMenu {
+    private static final int NETWORK = 0, BLUETOOTH = 1, CONTROLLER = 2, SOUND = 3, LOOK = 4, APPS = 5, DEX = 6, SYSTEM = 7, DEVELOPER = 8;
+    static final String[] SECTIONS = {"Netwerk", "Bluetooth", "Controller", "Geluid", "Uiterlijk", "Apps", "Samsung DeX", "Systeem", "Ontwikkelaarsopties"};
+    static final int[] ICONS = {R.drawable.ic_net, R.drawable.ic_bluetooth, R.drawable.ic_controller, R.drawable.ic_sound,
+            R.drawable.ic_look, R.drawable.ic_apps, R.drawable.ic_dex, R.drawable.ic_system, R.drawable.ic_dev};
+    static final int[] COLORS = {0xFF4C7FB8, 0xFF5B6FC0, 0xFF5A9673, 0xFFB26F4B, 0xFF8B6AAE, 0xFF4A939A, 0xFFC97634, 0xFF6F7884, 0xFFA85C6E};
+    private static final int ASK_BLUETOOTH = 1;
+    private static final String[] CURVES = {"Gelijkmatig", "Normaal", "Precies"};
+    private static final String[] STRENGTHS = {"Uit", "Zacht", "Normaal", "Sterk"};
+    private static final String[] THEMES = {"Donker", "Licht", "Zoals de tablet"};
+    private static final int[] EDGES = {0, 2, 3, 5, 7};
+
+    private final TvActivity a;
+    private final Store store;
+    private final Bt bt;
+    /** Welke rubriek openstaat en later ververst mag worden. */
+    private boolean btOpen;
+    private Runnable page;
+    /** Regel met de stand van de joysticks, als de dode zone openstaat. */
+    private android.widget.TextView live;
+    private int stickL, stickR;
+
+    SettingsMenu(TvActivity a, Store store) {
+        this.a = a;
+        this.store = store;
+        bt = new Bt(a, new Runnable() { @Override public void run() { if (btOpen) bluetooth(-1); } });
+    }
+
+    /** Het paneel is gesloten of vervangen. */
+    /** Het venster is dicht: niet verder naar bluetooth zoeken, want dat stoort de controller. */
+    void shut() { bt.close(); }
+
+    void closed() { btOpen = false; page = null; live = null; }
+
+    /** Terug van een Android-scherm: toon de nieuwe toestand. */
+    void refresh() { if (page != null) page.run(); }
+
+    void destroy() { bt.close(); loader.shutdownNow(); }
+
+    /** Eerste pagina van een rubriek; terug gaat naar de lijst met rubrieken. */
+    private TvActivity.Panel top(final int section) {
+        TvActivity.Panel p = a.panel(SECTIONS[section], new Runnable() { @Override public void run() { main(section); } });
+        p.section = section;
+        return p;
+    }
+
+    private Runnable android(final String action) {
+        return new Runnable() {
+            @Override public void run() {
+                if (!a.start(new Intent(action), false)) a.start(new Intent(Settings.ACTION_SETTINGS), true);
+            }
+        };
+    }
+
+    // ---------------------------------------------------------------- hoofdmenu
+
+    /** Opent het venster met de keuze op een rubriek. */
+    void main(int section) {
+        a.toRail();
+        page(section);
+    }
+
+    /** Toont een rubriek naast de lijst, als die er nog niet staat. */
+    void open(int section) { if (!a.windowShows(section)) page(section); }
+
+    private void page(int section) {
+        if (section != BLUETOOTH) bt.close();
+        switch (section) {
+            case NETWORK: wifi(0); break;
+            case BLUETOOTH: bluetooth(0); break;
+            case CONTROLLER: controller(0); break;
+            case SOUND: sound(0); break;
+            case LOOK: look(0); break;
+            case APPS: apps(0); break;
+            case DEX: dex(0); break;
+            case DEVELOPER: developer(); break;
+            default: system(0);
+        }
+    }
+
+    private void dex(int focus) {
+        TvActivity.Panel p = top(DEX);
+        final boolean auto = store.auto();
+        if (SetupActivity.hasService(a)) {
+            boolean on = SetupActivity.serviceOn(a);
+            p.check("Altijd openen bij Samsung DeX", !auto ? "Open zelf, of druk op de Xbox-knop"
+                    : on ? "DeX TV start vanzelf met DeX" : "Werkt pas als de dienst van DeX TV aanstaat", auto, new Runnable() {
+                @Override public void run() { store.auto(!auto); dex(a.panelFocus()); }
+            });
+            final boolean tablet = store.autoInternal();
+            if (auto) p.check("Ook op het tabletscherm", tablet ? "Ook als DeX zonder tv draait" : "Enkel als DeX op de tv staat", tablet, new Runnable() {
+                @Override public void run() { store.autoInternal(!tablet); dex(a.panelFocus()); }
+            });
+            p.item("Dienst van DeX TV", on ? "Staat aan" : "Staat uit, kies om aan te zetten", new Runnable() {
+                @Override public void run() { service(toDex(a.panelFocus())); }
+            });
+        }
+        p.item("Taakbalk van DeX", "Verbergen of tonen in apps", new Runnable() {
+            @Override public void run() { taskbar(toDex(a.panelFocus()), 0); }
+        });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { dex(a.panelFocus()); } };
+    }
+
+    private Runnable toDex(final int focus) {
+        return new Runnable() { @Override public void run() { dex(focus); } };
+    }
+
+    /** Toont de stappen, met de keuze op de stap die nu nodig is; na een bezoek aan Android kijken we opnieuw. */
+    void service(final Runnable back) {
+        boolean on = SetupActivity.serviceOn(a);
+        TvActivity.Panel p = a.panel(on ? "De dienst van DeX TV staat aan" : "De dienst van DeX TV staat uit", back);
+        p.note(on ? "Alles is in orde." : "Dat gebeurt na elke update. Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Volg deze stappen in volgorde:");
+        int now = on ? 0 : a.serviceSteps(p);
+        p.item(on ? "Klaar" : "Later", new Runnable() {
+            @Override public void run() { if (back == null) a.closeOverlay(); else back.run(); }
+        });
+        p.show(now);
+        page = new Runnable() { @Override public void run() { service(back); } };
+    }
+
+    /** Enkel Samsung kan de taakbalk regelen, dus leggen we de weg uit en openen we hun instellingen. */
+    private void taskbar(final Runnable back, int focus) {
+        TvActivity.Panel p = a.panel("Taakbalk van DeX", back);
+        p.note("Samsung laat andere apps de taakbalk niet zelf aan- of uitzetten. Je regelt het één keer bij Samsung, en dan geldt het voor alle apps.");
+        p.note("Kies links bovenaan Samsung DeX, dan Taskbar, en zet Auto hide taskbar (Taakbalk automatisch verbergen) aan of uit.");
+        p.note("Die keuze staat er alleen terwijl DeX draait, dus open ze hier en niet op de gewone tablet. Er bestaat ook een Taskbar bij Display, maar die is van de tablet zelf.");
+        p.item("Instellingen openen", "Samsung DeX > Taskbar > Auto hide taskbar", new Runnable() {
+            @Override public void run() {
+                a.start(Dex.settings(), true);
+            }
+        });
+        p.note("");
+        p.note("De titelbalk bovenaan is van DeX. Die verdwijnt alleen als een app zelf volledig scherm vraagt, zoals bij het afspelen van een video.");
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { taskbar(back, a.panelFocus()); } };
+    }
+
+    // ---------------------------------------------------------------- netwerk
+
+    private String network() {
+        ConnectivityManager m = a.getSystemService(ConnectivityManager.class);
+        Network n = m.getActiveNetwork();
+        NetworkCapabilities c = n == null ? null : m.getNetworkCapabilities(n);
+        if (c == null) return "Niet verbonden";
+        String via = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "wifi"
+                : c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? "netwerkkabel"
+                : c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "mobiel netwerk" : "ander netwerk";
+        if (!c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return "Verbonden via " + via + ", geen internet";
+        return "Verbonden via " + via;
+    }
+
+    private void wifi(int focus) {
+        TvActivity.Panel p = top(NETWORK);
+        p.note(network());
+        p.item("Wifi-netwerk kiezen", "Opent het wifi-scherm van Android", android(Settings.ACTION_WIFI_SETTINGS));
+        p.item("Internetverbindingen", "Alles in één overzicht", android(Settings.Panel.ACTION_INTERNET_CONNECTIVITY));
+        p.item("Meer netwerkinstellingen", "Vliegtuigstand, VPN en meer", android(Settings.ACTION_WIRELESS_SETTINGS));
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { wifi(a.panelFocus()); } };
+    }
+
+    // ---------------------------------------------------------------- bluetooth
+
+    /** focus -1: verversen met behoud van de plaats. */
+    private void bluetooth(int focus) {
+        if (focus < 0) focus = a.panelFocus();
+        bt.open();
+        TvActivity.Panel p = top(BLUETOOTH);
+        List<String> pads = controllers();
+        for (String s : pads) p.note(s);
+        if (!bt.supported()) {
+            p.item("Apparaten koppelen", "Opent het bluetooth-scherm van Android", android(Settings.ACTION_BLUETOOTH_SETTINGS));
+        } else if (!bt.allowed()) {
+            p.item("Apparaten zoeken en koppelen", "Android vraagt eerst je toestemming", new Runnable() {
+                @Override public void run() { a.requestPermissions(Bt.PERMISSIONS, ASK_BLUETOOTH); }
+            });
+        } else if (!bt.on()) {
+            p.item("Bluetooth aanzetten", "Nu uit", new Runnable() {
+                @Override public void run() { a.start(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), true); }
+            });
+        } else {
+            boolean busy = bt.searching();
+            p.item(busy ? "Zoeken…" : "Nieuw apparaat zoeken", bt.result != null ? bt.result
+                    : "Zet je controller, muis of toetsenbord in koppelstand", new Runnable() {
+                @Override public void run() { bt.search(); bluetooth(-1); }
+            });
+            for (final BluetoothDevice d : new ArrayList<BluetoothDevice>(bt.found)) {
+                p.item(bt.name(d), d.getAddress().equals(bt.busyWith) ? "Koppelen…" : "Nieuw, kies om te koppelen", new Runnable() {
+                    @Override public void run() { bt.pair(d); bluetooth(-1); }
+                });
+            }
+            for (BluetoothDevice d : bt.paired()) {
+                p.item(bt.name(d), "Gekoppeld, beheren in Android", android(Settings.ACTION_BLUETOOTH_SETTINGS));
+            }
+        }
+        p.item("Bluetooth-scherm van Android", "Uitzetten, verbinden of vergeten", android(Settings.ACTION_BLUETOOTH_SETTINGS));
+        p.show(focus);
+        btOpen = true;
+        page = new Runnable() { @Override public void run() { bluetooth(-1); } };
+    }
+
+    boolean permission(int code) {
+        if (code != ASK_BLUETOOTH) return false;
+        bluetooth(0);
+        return true;
+    }
+
+    /** Aangesloten controllers, met batterij als die bekend is. */
+    private static List<String> controllers() {
+        List<String> out = new ArrayList<String>();
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d == null || !d.supportsSource(InputDevice.SOURCE_GAMEPAD) || !d.supportsSource(InputDevice.SOURCE_JOYSTICK)) continue;
+            String s = d.getName() + " verbonden";
+            if (Build.VERSION.SDK_INT >= 31) {
+                BatteryState b = d.getBatteryState();
+                if (b.isPresent() && b.getCapacity() >= 0) s += ", batterij " + Math.round(b.getCapacity() * 100) + "%";
+            }
+            if (!out.contains(s)) out.add(s);
+        }
+        return out;
+    }
+
+    // ---------------------------------------------------------------- controller
+
+    private interface Choice { void set(int v); }
+
+    /** Regel met een waarde die je met links en rechts verandert; kiezen gaat een stap verder en begint weer vooraan. */
+    private void slider(TvActivity.Panel p, String label, String shown, String about, final int now, final int min, final int max,
+            final int step, final Choice c) {
+        p.item(label + "  ◀ " + shown + " ▶", about, new Runnable() {
+            @Override public void run() { c.set(now + step > max ? min : now + step); }
+        }).adjust = new TvActivity.Adjust() {
+            @Override public void by(int d) { c.set(Math.max(min, Math.min(max, now + d * step))); }
+        };
+    }
+
+    private void controller(int focus) {
+        TvActivity.Panel p = top(CONTROLLER);
+        List<String> pads = controllers();
+        for (String s : pads) p.note(s);
+        if (pads.isEmpty()) p.note("Nog geen controller verbonden");
+        final boolean kb = store.padKeyboard();
+        p.item("Knoppen", Buttons.NAMES[preset()], new Runnable() { @Override public void run() { buttons(-1); } });
+        p.item("Joystick en muis", store.joystickMouse() ? "Joystick als muis" : "Joystick als pijltjes", new Runnable() {
+            @Override public void run() { sticks(0); }
+        });
+        p.item("Dode zone", "Links " + store.deadZone(false) + "%, rechts " + store.deadZone(true) + "%", new Runnable() {
+            @Override public void run() { deadZones(0); }
+        });
+        p.item("Trillen", STRENGTHS[store.rumbleStrength()], new Runnable() { @Override public void run() { rumble(0); } });
+        p.check("Schermtoetsenbord", "Opent als je met de controller een tekstveld kiest", kb, new Runnable() {
+            @Override public void run() { store.padKeyboard(!kb); controller(4); }
+        });
+        p.item("Controller koppelen", "Via bluetooth", new Runnable() { @Override public void run() { bluetooth(0); } });
+        if (SetupActivity.hasService(a)) p.item("Dienst voor andere apps", SetupActivity.serviceOn(a) ? "Staat aan" : "Staat uit, kies om aan te zetten", new Runnable() {
+            @Override public void run() { service(toController(a.panelFocus())); }
+        });
+        p.item("Alles van de controller herstellen", "Terug naar de beginwaarden", new Runnable() {
+            @Override public void run() {
+                store.resetController();
+                a.hideCursor();
+                a.buttonsChanged();
+                a.say("De controllerinstellingen zijn hersteld");
+                controller(0);
+            }
+        });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { controller(a.panelFocus()); } };
+    }
+
+    private Runnable toController(final int focus) {
+        return new Runnable() { @Override public void run() { controller(focus); } };
+    }
+
+    private int preset() { return Math.max(0, Math.min(Buttons.CUSTOM, store.buttons())); }
+
+    private void buttons(int focus) {
+        final int cur = preset();
+        if (focus < 0) focus = cur;
+        TvActivity.Panel p = a.panel("Knoppen", toController(0));
+        for (int i = 0; i < Buttons.NAMES.length; i++) {
+            final int n = i;
+            p.item(Buttons.NAMES[i] + (i == cur ? "  ✓" : ""), Buttons.ABOUT[i], new Runnable() {
+                @Override public void run() {
+                    if (n == Buttons.CUSTOM) { Buttons.startCustom(store); a.buttonsChanged(); custom(0); return; }
+                    store.buttons(n);
+                    a.buttonsChanged();
+                    buttons(n);
+                }
+            });
+        }
+        p.note("");
+        p.note("De Xbox-knop opent altijd DeX TV, en het pijltjeskruis blijft pijltjes. In games houden alle knoppen hun gewone "
+                + "werking.\n\nVastgelopen? Hou View en Menu samen 3 seconden ingedrukt voor de standaardindeling.");
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { buttons(a.panelFocus()); } };
+    }
+
+    private void custom(int focus) {
+        TvActivity.Panel p = a.panel("Eigen indeling", new Runnable() { @Override public void run() { buttons(Buttons.CUSTOM); } });
+        Buttons b = Buttons.of(store);
+        for (int i = 0; i < Buttons.CODES.length; i++) {
+            final int n = i;
+            p.item(Buttons.LABELS[i], Buttons.ACTIONS[b.at(i)], new Runnable() { @Override public void run() { assign(n); } });
+        }
+        p.item("Herbeginnen", "Alle knoppen weer zoals standaard", new Runnable() {
+            @Override public void run() { store.customButtons(""); a.buttonsChanged(); custom(0); }
+        });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { custom(a.panelFocus()); } };
+    }
+
+    private void assign(final int button) {
+        TvActivity.Panel p = a.panel(Buttons.LABELS[button], new Runnable() { @Override public void run() { custom(button); } });
+        int now = Buttons.of(store).at(button);
+        for (int i = 0; i < Buttons.ACTIONS.length; i++) {
+            final int n = i;
+            p.item(Buttons.ACTIONS[i] + (i == now ? "  ✓" : ""), new Runnable() {
+                @Override public void run() {
+                    if (!Buttons.assign(store, button, n)) {
+                        a.say("Zet \"Openen\" en \"Terug\" eerst op een andere knop, anders kan je niet meer verder.");
+                        return;
+                    }
+                    a.buttonsChanged();
+                    custom(button);
+                }
+            });
+        }
+        p.show(now);
+        page = null;
+    }
+
+    private void sticks(int focus) {
+        TvActivity.Panel p = a.panel("Joystick en muis", toController(1));
+        final boolean stick = store.joystickMouse(), swap = store.sticksSwapped(), inv = store.scrollInverted();
+        p.check("Joystick als muis", "Uit: de joystick werkt als pijltjes", stick, new Runnable() {
+            @Override public void run() {
+                store.joystickMouse(!stick);
+                if (stick) a.hideCursor();
+                DexHomeService.refresh();
+                sticks(0);
+            }
+        });
+        slider(p, "Gevoeligheid", store.pointerSpeed() + "", "Hoe snel de muis beweegt", store.pointerSpeed(), 1, 10, 1, new Choice() {
+            @Override public void set(int v) { store.pointerSpeed(v); DexHomeService.refresh(); sticks(1); }
+        });
+        slider(p, "Versnelling", CURVES[store.pointerCurve()], "Hoe de muis reageert op een kleine duw", store.pointerCurve(), 0, 2, 1, new Choice() {
+            @Override public void set(int v) { store.pointerCurve(v); DexHomeService.refresh(); sticks(2); }
+        });
+        slider(p, "Scrolsnelheid", store.scrollSpeed() + "", "Met de andere joystick", store.scrollSpeed(), 1, 10, 1, new Choice() {
+            @Override public void set(int v) { store.scrollSpeed(v); DexHomeService.refresh(); sticks(3); }
+        });
+        p.check("Scrollen omkeren", null, inv, new Runnable() {
+            @Override public void run() { store.scrollInverted(!inv); DexHomeService.refresh(); sticks(4); }
+        });
+        p.check("Joysticks omwisselen", "Rechts bewegen, links scrollen", swap, new Runnable() {
+            @Override public void run() { store.sticksSwapped(!swap); DexHomeService.refresh(); sticks(5); }
+        });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { sticks(a.panelFocus()); } };
+    }
+
+    private void deadZones(int focus) {
+        TvActivity.Panel p = a.panel("Dode zone", toController(2));
+        p.note("Hoe ver je de joystick moet duwen voor er iets gebeurt. Beweegt de muis of de selectie vanzelf? Zet ze hoger. "
+                + "Reageert ze te laat? Zet ze lager.");
+        for (int i = 0; i < 2; i++) {
+            final boolean right = i == 1;
+            final int n = i;
+            slider(p, right ? "Rechterstick" : "Linkerstick", store.deadZone(right) + "%", null, store.deadZone(right), 4, 60, 2, new Choice() {
+                @Override public void set(int v) { store.deadZone(right, v); DexHomeService.refresh(); deadZones(n); }
+            });
+        }
+        android.widget.TextView t = p.note("");
+        t.setPadding(t.getPaddingLeft(), t.getPaddingLeft(), t.getPaddingRight(), 0);
+        p.show(focus);
+        live = t;
+        showStick();
+        page = new Runnable() { @Override public void run() { deadZones(a.panelFocus()); } };
+    }
+
+    /** Toont op het scherm van de dode zone hoe ver de joysticks nu uitwijken. */
+    void stick(android.view.MotionEvent e) {
+        stickL = Pad.deflection(e, false);
+        stickR = Pad.deflection(e, true);
+        if (live != null) showStick();
+    }
+
+    private void showStick() {
+        live.setText("Uitwijking nu: links " + stickL + "%, rechts " + stickR + "%\nLaat de joysticks los om te zien hoeveel ze uit zichzelf afwijken.");
+    }
+
+    private void rumble(int focus) {
+        TvActivity.Panel p = a.panel("Trillen", toController(3));
+        slider(p, "Sterkte", STRENGTHS[store.rumbleStrength()], "Enkel de controller trilt, niet de tablet", store.rumbleStrength(), 0, 3, 1, new Choice() {
+            @Override public void set(int v) {
+                store.rumbleStrength(v);
+                if (v == 0) Rumble.stop(); else Rumble.test(store);
+                rumble(0);
+            }
+        });
+        int[] kinds = {Rumble.CLICK, Rumble.TYPE, Rumble.INTRO, Rumble.MOVE};
+        String[] names = {"Bij klikken", "Bij typen", "Bij de opstartanimatie", "Bij bewegen"};
+        String[] about = {null, "Op het schermtoetsenbord en bij zoeken", "Mee met de bas van het geluid", "Een tikje telkens je van tegel wisselt"};
+        for (int i = 0; i < kinds.length; i++) {
+            final int kind = kinds[i], at = i + 1;
+            final boolean on = store.rumble(kind);
+            p.check(names[i], about[i], on, new Runnable() {
+                @Override public void run() { store.rumble(kind, !on); rumble(at); }
+            });
+        }
+        p.item("Nu testen", "Laat de controller even trillen", new Runnable() {
+            @Override public void run() {
+                if (store.rumbleStrength() == 0) a.say("Trillen staat uit. Zet eerst de sterkte hoger.");
+                else if (!Rumble.available()) a.say("Android ziet geen controller die kan trillen. Probeer hem eens met een USB-kabel.");
+                else Rumble.test(store);
+            }
+        });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { rumble(a.panelFocus()); } };
+    }
+
+    // ---------------------------------------------------------------- geluid
+
+    private int volume() {
+        AudioManager m = a.getSystemService(AudioManager.class);
+        int max = m.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        return max == 0 ? 0 : Math.round(100f * m.getStreamVolume(AudioManager.STREAM_MUSIC) / max);
+    }
+
+    private void sound(int focus) {
+        final AudioManager m = a.getSystemService(AudioManager.class);
+        TvActivity.Panel p = top(SOUND);
+        if (m.isVolumeFixed()) {
+            p.note("Regel het volume met de afstandsbediening van je tv.");
+        } else {
+            p.item("Volume  ◀ " + volume() + "% ▶", "Links en rechts om aan te passen", new Runnable() {
+                @Override public void run() { change(m, 1); }
+            }).adjust = new TvActivity.Adjust() { @Override public void by(int d) { change(m, d); } };
+            final boolean mute = m.isStreamMute(AudioManager.STREAM_MUSIC);
+            p.check("Dempen", null, mute, new Runnable() {
+                @Override public void run() {
+                    m.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0);
+                    sound(1);
+                }
+            });
+        }
+        final int intro = store.intro();
+        p.item("Opstartanimatie", intro == 2 ? "Met geluid" : intro == 1 ? "Zonder geluid" : "Uit", new Runnable() {
+            @Override public void run() { store.intro((intro + 2) % 3); sound(a.panelFocus()); }
+        });
+        if (!Ambient.kinds(a).isEmpty()) {
+            Ambient.Kind k = Ambient.chosen(a, store);
+            p.item("Achtergrondgeluid", k == null ? "Uit" : k.name, new Runnable() {
+                @Override public void run() { ambient(-1, a.panelFocus()); }
+            });
+        }
+        p.item("Meer geluidsinstellingen", "Opent Android", android(Settings.ACTION_SOUND_SETTINGS));
+        p.show(focus);
+    }
+
+    /** Kies je een geluid, dan hoor je het meteen. */
+    private void ambient(int focus, final int from) {
+        TvActivity.Panel p = a.panel("Achtergrondgeluid", new Runnable() { @Override public void run() { sound(from); } });
+        p.note("Speelt zolang DeX TV vooraan staat. Open je een app of speelt er al muziek, dan stopt het vanzelf.");
+        List<Ambient.Kind> kinds = Ambient.kinds(a);
+        Ambient.Kind now = Ambient.chosen(a, store);
+        for (int i = -1; i < kinds.size(); i++) {
+            Ambient.Kind k = i < 0 ? null : kinds.get(i);
+            final String file = k == null ? "" : k.file;
+            final int at = i + 1;
+            boolean on = file.equals(now == null ? "" : now.file);
+            if (on && focus < 0) focus = at;
+            p.item((k == null ? "Uit" : k.name) + (on ? "  ✓" : ""), k == null ? null : k.about, new Runnable() {
+                @Override public void run() { store.ambient(file); a.move(); ambient(at, from); }
+            });
+        }
+        final int last = kinds.size() + 1;
+        slider(p, "Sterkte", store.ambientStrength() + "", "Naast het gewone volume", store.ambientStrength(), 1, 10, 1, new Choice() {
+            @Override public void set(int v) { store.ambientStrength(v); a.move(); ambient(last, from); }
+        });
+        p.show(focus);
+        page = null;
+    }
+
+    private void change(AudioManager m, int d) {
+        int v = m.getStreamVolume(AudioManager.STREAM_MUSIC) + d;
+        m.setStreamVolume(AudioManager.STREAM_MUSIC,
+                Math.max(0, Math.min(m.getStreamMaxVolume(AudioManager.STREAM_MUSIC), v)), 0);
+        sound(0);
+    }
+
+    // ---------------------------------------------------------------- uiterlijk
+
+    private void look(int focus) {
+        TvActivity.Panel p = top(LOOK);
+        final int theme = store.theme(), edge = store.overscan();
+        p.item("Thema van de menu's", THEMES[theme], new Runnable() {
+            @Override public void run() { store.theme((theme + 1) % 3); look(0); }
+        });
+        p.item("Achtergrond", Background.name(store.background()), new Runnable() { @Override public void run() { backgrounds(-1); } });
+        final boolean live = store.liveBackground();
+        p.check("Bewegende achtergronden", live ? "Pauzeert bij batterijbesparing" : "Alles staat stil", live, new Runnable() {
+            @Override public void run() { store.liveBackground(!live); a.move(); look(2); }
+        });
+        final boolean rotate = store.rotate();
+        p.check("Achtergronden afwisselen", rotate ? null : "Kies zelf om de hoeveel tijd", rotate, new Runnable() {
+            @Override public void run() { store.rotate(!rotate); a.rotate(true); look(3); }
+        });
+        if (rotate) p.slide("Wisselen om de", store.rotateMinutes(), 1, 60, 5, new TvActivity.Slide() {
+            @Override public String text(int v) { return v == 1 ? "1 minuut" : v + " minuten"; }
+            @Override public void set(int v) { store.rotateMinutes(v); a.rotate(false); }
+        });
+        final boolean rest = store.rest();
+        p.check("Rustscherm", "Na 1 minuut enkel de achtergrond en de tijd", rest, new Runnable() {
+            @Override public void run() { int at = a.panelFocus(); store.rest(!rest); a.watch(); look(at); }
+        });
+        p.item("Logo", Logo.name(store.logo()), new Runnable() { @Override public void run() { logoRow = a.panelFocus(); logos(); } });
+        p.item("Beeldrand", edge == 0 ? "Geen" : edge + "%, voor tv's die de randen afsnijden", new Runnable() {
+            @Override public void run() {
+                int next = 0, at = a.panelFocus();
+                for (int s : EDGES) if (s > edge) { next = s; break; }
+                store.overscan(next);
+                a.build();
+                look(at);
+            }
+        });
+        p.item("Beeldscherm van Android", "Resolutie, lettergrootte en meer", android(Settings.ACTION_DISPLAY_SETTINGS));
+        p.show(focus);
+    }
+
+    void backgrounds(int focus) {
+        TvActivity.Panel p = a.panel("Kies je achtergrond", new Runnable() { @Override public void run() { look(1); } });
+        final boolean live = store.liveBackground();
+        int cur = store.background(), built = Background.IMAGES.length;
+        boolean own = Background.file(a).exists();
+        for (int i = 0; i <= (own ? built + 1 : built); i++) {
+            final int n = i > built ? Background.OWN : i;
+            if (n == cur && focus < 0) focus = i;
+            android.widget.ImageView v = p.picture(null, Background.name(n) + (live && Background.moves(a, n) ? " · beweegt" : "") + (n == cur ? "  ✓" : ""), new Runnable() {
+                @Override public void run() { store.background(n); a.loadBackground(); backgrounds(-1); }
+            });
+            if (n != Background.COLOR) preview(v, n);
+        }
+        p.item(own ? "Andere foto kiezen" : "Eigen foto kiezen", "Van je tablet", new Runnable() {
+            @Override public void run() { a.pickPhoto(); }
+        });
+        p.show(Math.max(0, focus));
+    }
+
+    /** Verkleinde beelden, één keer geladen: 1 en verder een achtergrond, negatief een logo. */
+    private final java.util.Map<Integer, Bitmap> previews = new java.util.HashMap<Integer, Bitmap>();
+    private final java.util.concurrent.ExecutorService loader = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private long ownDate;
+
+    private void preview(final android.widget.ImageView v, final int n) {
+        if (n == Background.OWN && ownDate != Background.file(a).lastModified()) {
+            ownDate = Background.file(a).lastModified();
+            previews.remove(n);
+        }
+        Bitmap b = previews.get(n);
+        if (b != null) { v.setImageBitmap(b); return; }
+        loader.execute(new Runnable() {
+            @Override public void run() {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inScaled = false;
+                o.inSampleSize = 2;
+                final Bitmap got = n > 0 ? Background.load(a, n, true)
+                        : android.graphics.BitmapFactory.decodeResource(a.getResources(), Logo.still(-n), o);
+                v.post(new Runnable() {
+                    @Override public void run() { if (got != null) { previews.put(n, got); v.setImageBitmap(got); } }
+                });
+            }
+        });
+    }
+
+    /** Waar "Logo" staat in de lijst van Uiterlijk. */
+    private int logoRow;
+
+    private void logos() {
+        TvActivity.Panel p = a.panel("Kies je logo", new Runnable() { @Override public void run() { look(logoRow); } });
+        int focus = 0;
+        for (int i = 0; i < Logo.NUMBERS.length; i++) {
+            final int n = Logo.NUMBERS[i];
+            boolean on = n == store.logo();
+            if (on) focus = i;
+            preview(p.picture(null, Logo.name(n) + (on ? "  ✓" : ""), new Runnable() {
+                @Override public void run() {
+                    Logo.choose(a, store, n);
+                    logos();
+                    if (store.intro() > 0) a.playIntro(n); // laat meteen zien en horen wat je koos
+                }
+            }), -n);
+        }
+        p.show(focus);
+    }
+
+    // ---------------------------------------------------------------- apps en systeem
+
+    private static String storage() {
+        StatFs s = new StatFs(Environment.getDataDirectory().getPath());
+        return String.format(new Locale("nl", "BE"), "%.1f GB vrij", s.getAvailableBytes() / 1e9);
+    }
+
+    private void apps(int focus) {
+        TvActivity.Panel p = top(APPS);
+        int n = hiddenApps();
+        p.item("Apps tonen of verbergen", n == 0 ? "Alles is zichtbaar" : n == 1 ? "1 app verborgen" : n + " apps verborgen", new Runnable() {
+            @Override public void run() { visibility(0); }
+        });
+        int m = 0;
+        if (a.apps() != null) for (App x : a.apps()) if (store.kind(x) == App.MEDIA) m++;
+        p.item("Streaming en muziek", m == 1 ? "1 app" : m + " apps", new Runnable() { @Override public void run() { media(0); } });
+        final boolean recent = store.recentRow();
+        p.check("Rij Onlangs geopend", "Op het startscherm", recent, new Runnable() {
+            @Override public void run() { int at = a.panelFocus(); store.recentRow(!recent); a.changed(); apps(at); }
+        });
+        if (recent) p.item("Onlangs geopend wissen", "Maakt die rij leeg", new Runnable() {
+            @Override public void run() {
+                store.save(Store.RECENT, new ArrayList<String>());
+                a.changed();
+                a.say("De rij Onlangs geopend is leeg");
+            }
+        });
+        p.item("Alle apps beheren", "Opent Android", android(Settings.ACTION_APPLICATION_SETTINGS));
+        p.item("Opslag", storage(), android(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+        p.show(focus);
+    }
+
+    private int hiddenApps() {
+        List<String> hidden = store.list(Store.HIDDEN);
+        int n = 0;
+        if (a.apps() != null) for (App x : a.apps()) if (hidden.contains(x.id)) n++;
+        return n;
+    }
+
+    /** Alle apps met een schakelaar; deelt de lijst met "Verbergen" op een tegel. */
+    private void visibility(int focus) {
+        TvActivity.Panel p = a.panel("Apps tonen of verbergen", new Runnable() { @Override public void run() { apps(0); } });
+        p.note("Met een vinkje staat de app op het startscherm. Een verborgen app vind je nog altijd met zoeken.");
+        if (a.apps() == null) p.note("Apps laden…");
+        final List<String> hidden = store.list(Store.HIDDEN);
+        p.item("Alles tonen", new Runnable() {
+            @Override public void run() {
+                store.save(Store.HIDDEN, new ArrayList<String>());
+                a.changed();
+                visibility(0);
+            }
+        });
+        if (a.apps() != null) for (final App x : a.apps()) p.app(x, !hidden.contains(x.id), new TvActivity.Flip() {
+            @Override public void set(boolean on) {
+                List<String> l = store.list(Store.HIDDEN);
+                l.remove(x.id);
+                if (!on) l.add(x.id);
+                store.save(Store.HIDDEN, l);
+                a.changed();
+            }
+        });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { visibility(a.panelFocus()); } };
+    }
+
+    /** Zelf kiezen welke apps in de rij Streaming en muziek horen. */
+    private void media(int focus) {
+        TvActivity.Panel p = a.panel("Streaming en muziek", new Runnable() { @Override public void run() { apps(1); } });
+        p.note("Met een vinkje hoort de app bij de rij Streaming en muziek. Apps die al bij Jouw apps staan, zie je alleen daar.");
+        if (a.apps() == null) p.note("Apps laden…");
+        p.item("Automatisch kiezen", "Vergeet je eigen keuzes", new Runnable() {
+            @Override public void run() { store.resetMedia(); a.changed(); media(0); }
+        });
+        if (a.apps() != null) for (final App x : a.apps()) p.app(x, store.kind(x) == App.MEDIA, new TvActivity.Flip() {
+            @Override public void set(boolean on) { store.media(x, on); a.changed(); }
+        });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { media(a.panelFocus()); } };
+    }
+
+    private void developer() {
+        TvActivity.Panel p = top(DEVELOPER);
+        p.note("Alleen nodig om uit te zoeken waarom iets niet werkt.");
+        p.item("Sluiten herkennen", "Testpagina: wat DeX TV ziet als je een app sluit", new Runnable() {
+            @Override public void run() { closing(); }
+        });
+        p.show(0);
+    }
+
+    /** Samsung beschrijft nergens hoe de knoppen van DeX heten. Hiermee kan je tonen wat er op jouw tablet gebeurt. */
+    private void closing() {
+        TvActivity.Panel p = a.panel("Sluiten herkennen", new Runnable() { @Override public void run() { developer(); } });
+        p.note("Verdwijnt een app niet uit Nog open nadat je ze sloot? Sluit ze nog eens en maak een schermafbeelding van deze pagina. "
+                + "Je ziet hier enkel klikken op de knoppen van DeX, en ze worden niet bewaard.");
+        if (!SetupActivity.serviceOn(a)) p.note("De dienst van DeX TV staat uit, dus er wordt nu niets herkend.");
+        p.item("Wissen", new Runnable() { @Override public void run() { Closing.LOG.clear(); closing(); } });
+        if (Closing.LOG.isEmpty()) p.note("Nog niets gezien.");
+        for (int i = Closing.LOG.size() - 1; i >= 0; i--) p.note(Closing.LOG.get(i));
+        p.show(0);
+        page = null;
+    }
+
+    private void system(int focus) {
+        TvActivity.Panel p = top(SYSTEM);
+        p.item("Fysiek toetsenbord", "Kies hier Belgisch voor AZERTY", android(Settings.ACTION_HARD_KEYBOARD_SETTINGS));
+        p.item("Taal", Locale.getDefault().getDisplayName(), android(Settings.ACTION_LOCALE_SETTINGS));
+        p.item("Datum en tijd", null, android(Settings.ACTION_DATE_SETTINGS));
+        p.item("Toegankelijkheid", null, android(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        p.item("Software-update en info", "Android " + Build.VERSION.RELEASE + ", " + Build.MODEL, android(Settings.ACTION_DEVICE_INFO_SETTINGS));
+        p.item("Alle instellingen van Android", null, android(Settings.ACTION_SETTINGS));
+        p.note("DeX TV " + About.version(a) + " · Achtergronden: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Pictogrammen: Material Icons van Google (Apache 2.0) · Instrumenten: VSCO 2 Community Edition (CC0)");
+        p.show(focus);
+    }
+}

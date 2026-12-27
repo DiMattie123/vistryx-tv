@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DeX TV</string>
+    <string name="service_name">DeX TV: openen en controller</string>
+    <string name="service_desc">Werkt enkel in Samsung DeX. Opent DeX TV zodra DeX op je tv start, laat de joystick van je controller als muis werken en toont een schermtoetsenbord als je met de controller een tekstveld kiest.\n\nDaarvoor ziet de dienst welke app vooraan staat, welke knoppen je indrukt en wanneer je iets aanklikt, en kan hij klikken en typen. Hij bewaart niets daarvan en heeft geen internettoegang.</string>
+    <color name="icon_bg">#101319</color>
+    <style name="Tv" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/icon_bg</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+    </style>
+    <style name="Router" parent="android:Theme.Translucent.NoTitleBar" />
+    <style name="Setup" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/icon_bg</item>
+        <item name="android:colorAccent">#8AB4F8</item>
+    </style>
+</resources>
