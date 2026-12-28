@@ -39,8 +39,17 @@ final class Dex {
         lastSignal = SystemClock.uptimeMillis();
     }
 
-    /** Was dit tijdstip na de laatste start van DeX? */
-    static boolean sinceStart(long time) { return starting() && time >= firstSignal; }
+    /** Zo telt snel uittrekken en opnieuw insteken als een nieuwe start. */
+    static void stopped() {
+        firstSignal = lastSignal = SystemClock.uptimeMillis() - STARTING;
+        introDue = false;
+        learned = -1;
+    }
+
+    /** Schermen krijgen bij elke aansluiting een nieuw nummer, dat na een herstart van het toestel opnieuw begint. */
+    static String key(Context c, int display) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0) + ":" + display;
+    }
 
     static boolean starting() {
         long d = SystemClock.uptimeMillis() - firstSignal;
@@ -123,7 +132,7 @@ final class Dex {
         }
         // Verdwijnt het scherm, dan is het ook geen DeX meer.
         if (learned >= 0 && dm.getDisplay(learned) == null) learned = -1;
-        return learned;
+        return learned >= 0 ? learned : dualDisplay(dm, c);
     }
 
     /**
@@ -139,6 +148,25 @@ final class Dex {
         if (display <= Display.DEFAULT_DISPLAY || externalDisplay(c) >= 0) return false;
         learned = display;
         return true;
+    }
+
+    /** Samsungs DeX-dienst zegt dat DeX op een tweede scherm draait, en er is er maar een dat het kan zijn. */
+    private static int dualDisplay(DisplayManager dm, Context c) {
+        int only = -1;
+        for (Display d : dm.getDisplays()) {
+            if (d.getDisplayId() == Display.DEFAULT_DISPLAY || (d.getFlags() & Display.FLAG_PRIVATE) != 0) continue;
+            if (only >= 0) return -1;
+            only = d.getDisplayId();
+        }
+        if (only < 0) return -1; // meestal: dan vragen we niets aan Samsung
+        try {
+            Object m = c.getSystemService("desktopmode"), s = m.getClass().getMethod("getDesktopModeState").invoke(m);
+            Class<?> k = s.getClass();
+            return k.getMethod("getEnabled").invoke(s).equals(k.getField("ENABLED").get(s))
+                    && k.getMethod("getDisplayType").invoke(s).equals(k.getField("DISPLAY_TYPE_DUAL").get(s)) ? only : -1;
+        } catch (Exception e) {
+            return -1; // geen Samsung, of een versie zonder deze dienst
+        }
     }
 
     /** Is dit een startscherm, van welke maker ook? */

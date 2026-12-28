@@ -257,6 +257,8 @@ public class TvActivity extends Activity {
 
     /** Staat dit scherm vooraan? */
     static boolean resumed;
+    /** Op welk scherm we het laatst te zien waren. */
+    static int shownOn = -1;
     static long lastResumed = -100000, lastLaunch = -100000;
 
     /** Dekt het scherm zwart af en speelt de opstartanimatie zodra Samsungs eigen animatie weg is. */
@@ -334,7 +336,7 @@ public class TvActivity extends Activity {
         if (away) handler.postDelayed(back, 400); // voor het geval de focus uitblijft
         resumed = !isPreview();
         current = this;
-        if (resumed) lastResumed = SystemClock.uptimeMillis();
+        if (resumed) { lastResumed = SystemClock.uptimeMillis(); shownOn = Dex.display(this).getDisplayId(); }
         front = true;
         introIfDue();
         move();

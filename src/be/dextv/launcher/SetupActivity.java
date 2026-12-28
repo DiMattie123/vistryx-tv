@@ -195,6 +195,12 @@ public class SetupActivity extends Activity {
             if (!may) button(t("Toestemming geven"), layers(this));
         }
 
+        if (serviceOn(this) && !Can.sim && !getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
+            text(t("Batterij"), 20, 0xFFFFFFFF, 28);
+            text(t("Opent DeX TV soms niet vanzelf? Kies dan bij de batterij van deze app Onbeperkt, anders kan je toestel de dienst stilleggen om batterij te sparen."), 16, 0xFFB4B9C2, 6);
+            button(t("Batterij van DeX TV openen"), new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())));
+        }
+
         toggle(t("Altijd openen bij Samsung DeX"), store.auto(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.auto(c); }
         });

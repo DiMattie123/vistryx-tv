@@ -96,29 +96,97 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (instance != null) instance.update();
     }
 
+    /**
+     * Na een start van DeX proberen we het enkele keren: DeX heeft soms langer nodig, en Android kan een eerste poging
+     * negeren terwijl het scherm nog opbouwt of het toestel vergrendeld is. We stoppen zodra ons scherm er stond of je zelf
+     * een app opende.
+     */
+    private static final int[] TRIES = {2500, 3000, 4000, 6000, 10000};
+    private int tries;
+
     private final Runnable openExternal = new Runnable() {
         @Override public void run() {
             int d = targetDisplay();
-            // Zijn we al open, dan zou opnieuw openen de opstartanimatie afbreken.
-            if (d >= 0 && !TvActivity.resumed && !Dex.sinceStart(TvActivity.lastResumed)) autoOpen(d);
+            if (d >= 0) {
+                session(d);
+                if (done(d)) return;
+                Report.log("auto-open try " + (tries + 1) + " on display " + d);
+                autoOpen(d);
+            }
+            if (++tries < TRIES.length) handler.postDelayed(this, TRIES[tries]);
         }
     };
+
+    /** Deze start van DeX: na elke herstart van het toestel en bij elk nieuw scherm een andere, of leeg zonder DeX. */
+    private String session = "";
+    private long begun;
+
+    /** Geeft true als DeX net begon. */
+    private boolean session(int d) {
+        String now = d < 0 ? "" : Dex.key(this, d);
+        if (now.equals(session)) return false;
+        session = now;
+        if (d < 0) return false;
+        begun = SystemClock.uptimeMillis();
+        return true;
+    }
+
+    /** Wanneer je zelf iets opende; de schermen die Samsung bij het starten van DeX toont, tellen niet mee. */
+    private long chosen = -10000;
+
+    /** Hoeven we voor deze start van DeX niets meer te openen? */
+    private boolean done(int d) {
+        if (!store.auto() || store.paused()) return true;
+        boolean shown = TvActivity.shownOn == d && (TvActivity.resumed || TvActivity.lastResumed >= begun);
+        if (shown || chosen >= begun) store.dexSession(session);
+        return store.dexSession().equals(session);
+    }
+
+    /** DeX is weg. Bij de volgende keer beginnen we opnieuw. */
+    private void ended() {
+        store.paused(false);
+        store.dexSession("");
+        session = "";
+        Dex.stopped();
+    }
+
+    /** Is DeX er plots zonder dat iemand het meldde, dan is dit de start: je koos het bijvoorbeeld pas later in een melding. */
+    private void noticeStart(int d) {
+        if (!session(d) || store.dexSession().equals(session)) return;
+        Report.log("DeX noticed on display " + d);
+        store.paused(false);
+        Dex.started();
+        scheduleOpen();
+    }
 
     /** Het bureaublad kwam vooraan en bleef daar: er kwam intussen geen ander venster. */
     private final Runnable openOverDesktop = new Runnable() {
         @Override public void run() {
             int d = targetDisplay();
-            if (d >= 0 && !TvActivity.resumed) autoOpen(d);
+            if (d >= 0 && !(TvActivity.resumed && TvActivity.shownOn == d)) autoOpen(d);
         }
     };
 
     private final BroadcastReceiver dexReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             askedTablet = -10000;
-            store.paused(false);
-            Report.displays(c, Dex.ENTER.equals(i.getAction()) ? "DeX enter" : "DeX exit");
-            if (Dex.ENTER.equals(i.getAction())) { Dex.started(); scheduleOpen(); }
-            else { Dex.introDue = false; update(); }
+            boolean on = Dex.ENTER.equals(i.getAction());
+            // DeX meldt zijn start vaak meermaals kort na elkaar.
+            if (!on || SystemClock.uptimeMillis() - begun >= 12000) ended();
+            Report.displays(c, on ? "DeX enter" : "DeX exit");
+            if (on) { Dex.started(); scheduleOpen(); }
+            else update();
+        }
+    };
+
+    /** Met een vergrendeld toestel opent DeX pas na het ontgrendelen, en ons scherm dus ook. */
+    private final BroadcastReceiver unlocked = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            askedTablet = -10000;
+            int d = targetDisplay();
+            if (d < 0) return;
+            session(d);
+            if (!done(d)) { Report.log("unlocked with DeX on"); scheduleOpen(); }
         }
     };
 
@@ -130,10 +198,17 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store = new Store(this);
         closing = new Closing(this, store);
         instance = this;
+        boolean before = store.serviceSeen();
         store.serviceSeen(true);
         tabletDex = Dex.onTablet(this);
+        int d = targetDisplay();
+        Report.log("service on, DeX display " + d);
         // Stopte DeX terwijl de dienst niet draaide, dan telt afsluiten niet meer.
-        if (targetDisplay() < 0) store.paused(false);
+        if (d < 0) ended();
+        // Stond het scherm er al bij het opstarten van het toestel, of viel de dienst intussen stil: dan nu nog openen.
+        // Zet je de dienst voor het eerst aan, dan sta je in de instellingen en springen we er niet overheen.
+        else if (before) noticeStart(d);
+        else { session(d); store.dexSession(session); }
         if (!registered) {
             registered = true;
             pad = new Pad(padListener);
@@ -141,6 +216,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             IntentFilter f = new IntentFilter(Dex.ENTER);
             f.addAction(Dex.EXIT);
             // Het eerste bericht zegt hoe het nu is; pas een verandering daarna is het tonen waard.
+            registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_PRESENT));
             charging.first(registerReceiver(charging, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
             if (Can.sdk >= 33) registerReceiver(dexReceiver, f, RECEIVER_EXPORTED);
             else registerReceiver(dexReceiver, f);
@@ -160,6 +236,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             getSystemService(DisplayManager.class).unregisterDisplayListener(this);
             unregisterReceiver(dexReceiver);
             unregisterReceiver(charging);
+            unregisterReceiver(unlocked);
             unregisterReceiver(volumeReceiver);
             closeKeyboard();
             stopRemote();
@@ -172,8 +249,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     /** DeX heeft even nodig om zijn bureaublad op te bouwen. */
     private void scheduleOpen() {
+        tries = 0;
         handler.removeCallbacks(openExternal);
-        handler.postDelayed(openExternal, 2500);
+        handler.postDelayed(openExternal, TRIES[0]);
     }
 
     private void autoOpen(int display) {
@@ -236,6 +314,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             closeKeyboard();
             dropScreen();
         } else if (TvActivity.focused) {
+            if (!session.isEmpty() && TvActivity.shownOn == targetDisplay()) store.dexSession(session);
             closing.front(getPackageName());
             closeKeyboard();
         }
@@ -261,7 +340,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (store == null) return;
         noticeDesktop(e);
         int target = targetDisplay();
-        if (target < 0) return;
+        if (target < 0) {
+            if (!session.isEmpty()) ended();
+            return;
+        }
+        noticeStart(target);
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             if (!sameDisplay(e, target)) return;
             if (e.getEventType() != AccessibilityEvent.TYPE_VIEW_FOCUSED) closing.clicked(e, front);
@@ -295,7 +378,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         handler.removeCallbacks(openOverDesktop);
         long now = SystemClock.uptimeMillis();
         if (!desktop) {
-            if (!p.equals(getPackageName())) lastOther = now;
+            if (!p.equals(getPackageName())) {
+                lastOther = now;
+                if (!p.startsWith("com.sec.android.desktopmode.") && !p.equals("com.android.systemui")) chosen = now;
+            }
         } else if (now - Math.max(lastOther, TvActivity.lastLaunch) >= JUST_OPENED) {
             handler.postDelayed(openOverDesktop, STAYS);
         }
@@ -1341,15 +1427,18 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         boolean tv = Dex.externalDisplay(this) >= 0;
         if (tv) Dex.started();
         if (tv || !tabletDex) scheduleOpen();
+        if (targetDisplay() >= 0) session(targetDisplay());
         updateRemote();
     }
     @Override public void onDisplayRemoved(int id) {
         Report.log("display " + id + " removed");
         askedTablet = -10000;
-        if (targetDisplay() < 0) store.paused(false);
+        if (targetDisplay() < 0) ended();
         update();
     }
     @Override public void onDisplayChanged(int id) {
+        // Eerst gespiegeld en dan pas DeX: het scherm blijft soms hetzelfde.
+        if (id != screenId && id != Display.DEFAULT_DISPLAY && Dex.externalDisplay(this) == id) noticeStart(id);
         if (id != screenId) return;
         int w = width, h = height;
         Display d = getSystemService(DisplayManager.class).getDisplay(id);
@@ -1364,7 +1453,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         askedTablet = -10000;
         boolean now = Dex.onTablet(this);
         if (now && !tabletDex) { Dex.started(); scheduleOpen(); updateRemote(); }
-        if (!now && tabletDex) { if (targetDisplay() < 0) store.paused(false); update(); }
+        if (!now && tabletDex) { if (targetDisplay() < 0) ended(); update(); }
         tabletDex = now;
     }
     @Override public void onInterrupt() {}

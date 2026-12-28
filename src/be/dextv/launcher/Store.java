@@ -213,6 +213,10 @@ final class Store {
     void intro(int v) { p.edit().putInt("intro", v).apply(); }
 
     /** Gebruiker sloot DeX TV af; geldt tot DeX opnieuw start. */
+    /** De start van DeX waarvoor ons scherm al te zien was, zie DexHomeService.session. */
+    String dexSession() { return p.getString("dexSession", ""); }
+    void dexSession(String v) { if (!v.equals(dexSession())) p.edit().putString("dexSession", v).apply(); }
+
     boolean paused() { return p.getBoolean("paused", false); }
     void paused(boolean v) { if (v != paused()) p.edit().putBoolean("paused", v).apply(); }
 }

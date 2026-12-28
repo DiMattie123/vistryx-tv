@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
-VERSION_CODE=${VERSION_CODE:-1} VERSION_NAME=${VERSION_NAME:-test-1}
+VERSION_CODE=${VERSION_CODE:-2} VERSION_NAME=${VERSION_NAME:-test-2}
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 aapt2 compile --dir res -o out/res.zip

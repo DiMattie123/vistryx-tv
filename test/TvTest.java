@@ -69,7 +69,7 @@ public class TvTest {
         for (String n : new String[] {"firstSignal", "lastSignal"}) { // de klok begint per test opnieuw
             java.lang.reflect.Field d = Dex.class.getDeclaredField(n); d.setAccessible(true); d.setLong(null, -12000);
         }
-        TvActivity.lastResumed = TvActivity.lastLaunch = -100000; // de klok begint elke test opnieuw
+        TvActivity.shownOn = -1; TvActivity.resumed = false; TvActivity.lastResumed = TvActivity.lastLaunch = -100000; // de klok begint elke test opnieuw
         ShadowLog.stream = new java.io.PrintStream(System.out) {
             @Override public void println(String x) { if (x != null && x.contains("DexTV")) super.println(x); }
         };
@@ -472,7 +472,7 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_Y); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_R1); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_R1); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_X); texts(root, left);
         Set<String> names = new HashSet<String>(Arrays.asList(be.dextv.link.Taal.NAMES)); for (App x : a.appsForTest()) names.add(x.label); List<String> bad = new ArrayList<String>();
         for (String s : left) { // namen, datums en maten horen niet vertaald te worden
-            String rest = s.replaceAll("\\[[^\\]]*\\]", "").replaceAll("test-1|[0-9]+ [A-Z][a-z]+ 20[0-9]{2}|[0-9.,]+ GB|robolectric|DeX TV|Dutch \\(Belgium\\)|[✓·:•,?0-9. ]+$|^[: ]+", "").trim();
+            String rest = s.replaceAll("\\[[^\\]]*\\]", "").replaceAll("test-[0-9]+|[0-9]+ [A-Z][a-z]+ 20[0-9]{2}|[0-9.,]+ GB|robolectric|DeX TV|Dutch \\(Belgium\\)|[✓·:•,?0-9. ]+$|^[: ]+", "").trim();
             if (rest.replaceAll("[^a-zA-Z]", "").length() > 1 && !names.contains(rest)) bad.add(s);
         }
         assertTrue(bad.toString(), bad.isEmpty()); be.dextv.link.Taal.set(ctx, "nl");
@@ -656,6 +656,7 @@ public class TvTest {
         desktop(s, "android.widget.FrameLayout", 2); assertNull(started()); // taakbalk
         desktop(s, D, 2); assertEquals(TvActivity.class.getName(), started().getComponent().getClassName());
         desktop(s, D, 2); assertNull(started());            // geen lus
+        seen(2); hidden();
         SystemClockAdvance(); new Store(ctx).paused(true);
         desktop(s, D, 2); assertNull(started());            // bureaublad gekozen
         KeyEvent g = new KeyEvent(0, KeyEvent.KEYCODE_BUTTON_MODE);
@@ -714,7 +715,7 @@ public class TvTest {
         on(e, 2);
         s.onAccessibilityEvent(e); run(200);
         event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.set", "t.set.Main"); run(3000); assertNull(started()); // app komt erna
-        TvActivity.resumed = true; desktop(s, D, 2); assertNull(started()); TvActivity.resumed = false;
+        seen(2); desktop(s, D, 2); assertNull(started()); hidden(); run(1000);
         desktop(s, D, 2); assertEquals(TvActivity.class.getName(), started().getComponent().getClassName()); // echt terug naar het bureaublad
         assertFalse(Dex.isDesktop(ctx, "com.sec.android.app.launcher", "com.android.quickstep.RecentsActivity"));
         dex = -1;
@@ -740,13 +741,55 @@ public class TvTest {
             new android.content.ComponentName(ctx, DexHomeService.class).flattenToString());
         assertTrue(setup().contains("staat aan")); start(); run(1500); assertFalse(a.overlayForTest());
     }
+    /** Een hub met HDMI: de hele weg van het scherm tot ons tv-scherm. */
+    int opened() { int n = 0; for (Intent i = started(); i != null; i = started()) if (i.getComponent() != null && i.getComponent().getClassName().equals(TvActivity.class.getName())) n++; return n; }
+    void seen(int display) { TvActivity.shownOn = display; TvActivity.lastResumed = android.os.SystemClock.uptimeMillis(); TvActivity.resumed = true; }
+    void hidden() { TvActivity.resumed = false; }
+    @Test @Config(shadows = ShDex.class) public void hubPluggedIn() {
+        Store st = new Store(ctx); st.serviceSeen(true); dex = -1; hidden(); DexHomeService s = service(); opened(); String D = "com.sec.android.app.desktoplauncher.Main";
+        dex = 2; s.onDisplayAdded(2); run(2000); assertEquals(0, opened()); run(1000); assertEquals(1, opened());          // DeX start meteen
+        run(3500); assertEquals("nog eens geprobeerd", 1, opened()); seen(2); run(30000); assertEquals("stond er", 0, opened());
+        // meteen uittrekken en weer insteken: een nieuw nummer
+        dex = -1; hidden(); s.onDisplayRemoved(2); dex = 3; s.onDisplayAdded(3); run(3000); assertEquals("opnieuw ingestoken", 1, opened()); seen(3); run(30000); assertEquals(0, opened());
+        // je sloot DeX TV af: weg tot de volgende keer
+        hidden(); st.paused(true); desktop(s, D, 3); run(30000); assertEquals(0, opened()); dex = -1; s.onDisplayRemoved(3); assertFalse(st.paused()); dex = 4; s.onDisplayAdded(4); run(3000); assertEquals(1, opened());
+        // zelf een app geopend voor ons scherm er was: niet overheen springen
+        event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main"); opened(); app("Chrome", "t.chrome", -1, 0); event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main"); opened(); run(30000); assertEquals("in een app", 0, opened());
+        dex = -1; s.onDisplayRemoved(4); s.onDestroy();
+    }
+    /** Eerst gespiegeld, en je kiest pas later voor DeX: soms met een bericht, soms blijft het scherm gewoon hetzelfde. */
+    @Test @Config(shadows = ShDex.class) public void dexChosenLater() {
+        new Store(ctx).serviceSeen(true); dex = -1; hidden(); DexHomeService s = service(); opened();
+        s.onDisplayAdded(2); run(60000); assertEquals("gespiegeld", 0, opened());
+        dex = 2; s.onDisplayChanged(2); run(3000); assertEquals("scherm veranderde", 1, opened()); seen(2); run(30000);
+        dex = -1; hidden(); s.onDisplayRemoved(2); s.onDisplayAdded(3); run(60000); assertEquals(0, opened());
+        dex = 3; ctx.sendBroadcast(new Intent(Dex.ENTER)); run(3000); assertEquals("bericht", 1, opened()); ctx.sendBroadcast(new Intent(Dex.ENTER)); seen(3); run(30000); assertEquals(0, opened());
+        ctx.sendBroadcast(new Intent(Dex.EXIT)); dex = -1; hidden(); s.onDisplayRemoved(3); s.onDisplayAdded(4); run(60000); assertEquals(0, opened());
+        dex = 4; event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.android.systemui", "x"); run(3000); assertEquals("enkel een teken van leven", 1, opened());
+        dex = -1; s.onDisplayRemoved(4); s.onDestroy();
+    }
+    /** Herstart met het scherm er al aan, een vergrendeld toestel, en een dienst die door het toestel stilgelegd werd. */
+    @Test @Config(shadows = ShDex.class) public void restartLockAndBattery() {
+        Store st = new Store(ctx); android.content.ContentResolver r = ctx.getContentResolver(); android.provider.Settings.Global.putInt(r, "boot_count", 7); hidden();
+        dex = 1; DexHomeService s = service(); assertEquals("dienst net voor het eerst aangezet, je staat in de instellingen", 0, opened()); run(30000); assertEquals(0, opened()); s.onDestroy();
+        android.provider.Settings.Global.putInt(r, "boot_count", 8); s = service(); run(1000); assertTrue("herstart met het scherm eraan", opened() > 0); hidden();
+        // vergrendeld: geen enkele poging lukt; na het ontgrendelen wel
+        run(60000); opened(); ctx.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT)); run(3000); assertEquals("ontgrendeld", 1, opened()); seen(1); run(30000); hidden();
+        ctx.sendBroadcast(new Intent(Intent.ACTION_USER_PRESENT)); run(30000); assertEquals("later ontgrendelen stoort niet", 0, opened());
+        // stilgelegd en terug, zelfde DeX: niet over je app springen
+        s.onDestroy(); s = service(); run(30000); assertEquals("zelfde DeX", 0, opened()); s.onDestroy();
+        // stilgelegd, en intussen opnieuw ingestoken
+        st.paused(true); dex = 5; s = service(); run(1000); assertTrue("gemist en ingehaald", opened() > 0); s.onDestroy(); dex = -1;
+        // uitgezet blijft uit
+        st.auto(false); s = service(); dex = 6; s.onDisplayAdded(6); run(60000); assertEquals(0, opened()); dex = -1; s.onDisplayRemoved(6); s.onDestroy();
+    }
     @Test @Config(shadows = ShTablet.class) public void opensOnTabletScreen() {
         String D = "com.sec.android.app.desktoplauncher.Main";
         ShTablet.on = false; DexHomeService s = service();
         desktop(s, D, 0); assertNull(started());                                    // gewone tablet
         ShTablet.on = true; s.onConfigurationChanged(ctx.getResources().getConfiguration());
         assertNull(started()); run(3000); assertEquals(TvActivity.class.getName(), started().getComponent().getClassName());
-        s.onConfigurationChanged(ctx.getResources().getConfiguration()); run(3000); assertNull(started()); // niet opnieuw
+        seen(0); hidden(); s.onConfigurationChanged(ctx.getResources().getConfiguration()); run(3000); assertNull(started()); // niet opnieuw
         desktop(s, D, 0); assertNotNull(started());                                 // Home in DeX
         SystemClockAdvance(); new Store(ctx).autoInternal(false);
         desktop(s, D, 0); assertNull(started());                                    // uitgezet
@@ -1292,7 +1335,7 @@ public class TvTest {
         ActivityController<TvActivity> c = Robolectric.buildActivity(TvActivity.class).setup(); a = c.get();
         c.windowFocusChanged(true);
         assertNotNull(a.splashForTest()); run(1000); assertFalse(a.splashForTest().begunForTest());
-        run(2000); assertNull(started());                                      // al open: niet nog eens openen
+        TvActivity.shownOn = 2; run(2000); assertNull(started());              // al open: niet nog eens openen
         desktop(s, "com.sec.android.app.desktoplauncher.Main", 2); assertNull(started());
         c.pause(); assertNull(a.splashForTest()); c.newIntent(new Intent()); c.resume(); c.windowFocusChanged(true);
         assertNotNull(a.splashForTest());                                      // onderbroken: opnieuw
