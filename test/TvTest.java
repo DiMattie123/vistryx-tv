@@ -850,6 +850,7 @@ public class TvTest {
         ShTablet.on = false;
     }
     @Test public void taskbarPage() {
+        if (Can.newDex()) { start(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Samsung DeX"); assertNull(starts(a.getWindow().getDecorView(), "Taakbalk van DeX: ")); return; } // Samsung haalde die keuze weg
         start(); key(KeyEvent.KEYCODE_BUTTON_START);
         choose("Samsung DeX"); go("Dienst van TV Launcher: Staat uit"); shot("60-hoofdmenu");
         choose("Taakbalk van DeX"); shot("61-taakbalk");
@@ -1421,7 +1422,8 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_START); assertEquals("Netwerk", focus()); assertFalse(a.paneForTest());
         for (int n = 1; n < SettingsMenu.SECTIONS.length; n++) {
             key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(SettingsMenu.SECTIONS[n], focus());
-            assertNotNull(find(a.getWindow().getDecorView(), new String[] {"", "Bluetooth-scherm van Android: Uitzetten, verbinden of vergeten", "Controller koppelen: Via bluetooth", "Gsm als afstandsbediening: uit",
+            if (n == 7 && Can.newDex()) assertNull(starts(a.getWindow().getDecorView(), "Taakbalk van DeX: ")); // die keuze bestaat niet in het nieuwe DeX
+            else assertNotNull(find(a.getWindow().getDecorView(), new String[] {"", "Bluetooth-scherm van Android: Uitzetten, verbinden of vergeten", "Controller koppelen: Via bluetooth", "Gsm als afstandsbediening: uit",
                 "Dempen: uit", "Beeldrand: Geen", "Alle apps beheren: Opent Android", "Taakbalk van DeX: Verbergen of tonen in apps", "Datum en tijd"}[n]));
             shot("80-venster-" + n);
         }
