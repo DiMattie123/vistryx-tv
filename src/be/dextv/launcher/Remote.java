@@ -44,7 +44,7 @@ final class Remote {
         /** Op de gsm gekozen: schermbeeld aan of uit, en vlot of gewoon. */
         void picture(boolean mirror, boolean fast);
         /** Een gsm met een oudere app wil koppelen; dat kan niet meer. */
-        void tooOld();
+        boolean tooOld();
     }
 
     private static final int MAX = 8, HELLO = 6000, SILENCE = 10000, TRIES = 3, PAIR_TIME = 90000;
@@ -78,7 +78,9 @@ final class Remote {
     private static int tries, paused;
     private static long pausedUntil;
     private static final java.util.ArrayDeque<Long> windows = new java.util.ArrayDeque<Long>();
-    private long toldOld;
+    /** Wanneer de uitleg over een te oude gsm-app verscheen. Static: uit- en aanzetten van de afstandsbediening telt niet opnieuw. */
+    private static final int OLD_WINDOWS = 3, OLD_WINDOW_TIME = 3600000;
+    private static final java.util.ArrayDeque<Long> oldWindows = new java.util.ArrayDeque<Long>();
 
     /** De gsm-app die DeX TV bij zich heeft, om een oudere bij te werken. */
     private final AssetManager assets;
@@ -453,9 +455,11 @@ final class Remote {
 
     private void old() {
         long now = SystemClock.elapsedRealtime();
-        if (stopped || toldOld != 0 && now - toldOld < OLD_TIME) return;
-        toldOld = now;
-        host.tooOld();
+        if (stopped || !oldWindows.isEmpty() && now - oldWindows.peekLast() < OLD_TIME) return;
+        // Iedereen op de wifi kan zich als een oude app voordoen. Drie keer per uur volstaat, tenzij je zelf bij Instellingen > Gsm staat.
+        while (!oldWindows.isEmpty() && now - oldWindows.peek() > OLD_WINDOW_TIME) oldWindows.poll();
+        if (oldWindows.size() >= OLD_WINDOWS && listener == null) return;
+        if (host.tooOld()) oldWindows.add(now);
     }
 
     private void endPairing() {
@@ -473,7 +477,7 @@ final class Remote {
     }
 
     static byte[] apkForTest;
-    static void resetPauseForTest() { pausedUntil = 0; tries = paused = 0; windows.clear(); }
+    static void resetPauseForTest() { pausedUntil = 0; tries = paused = 0; windows.clear(); oldWindows.clear(); }
 
     private final class Client {
         private final Socket socket;

@@ -262,7 +262,7 @@ public final class RemoteActivity extends Activity {
             @Override public void update(byte[] apk) {
                 if (!updating) return; // enkel als je er zelf om vroeg
                 updating = false;
-                try { Updater.install(RemoteActivity.this, apk); }
+                try { Updater.install(RemoteActivity.this, apk); updateResult(); }
                 catch (java.io.IOException e) { say("Bijwerken lukte niet. Probeer het later opnieuw."); }
                 catch (RuntimeException e) { say("Je gsm hield de update tegen. Staat Auto Blocker nog aan?"); }
             }
@@ -526,9 +526,51 @@ public final class RemoteActivity extends Activity {
     /** later: je wil het nu niet. allowing: je bent in de instellingen van Android. updating: het bestand is onderweg. */
     private boolean later, allowing, updating;
 
-    private long code() {
-        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
-        catch (android.content.pm.PackageManager.NameNotFoundException e) { return 0; }
+    private long code() { return Updater.code(this); }
+
+    /** Zolang wachten we na het venster van Android op een antwoord, voor we zeggen dat er niets gebeurde. */
+    private static final int NO_ANSWER = 10000;
+    private final Runnable noAnswer = new Runnable() {
+        @Override public void run() { if (Updater.open(RemoteActivity.this)) updateFailed(Updater.BLOCKED); }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Updater.screen = this;
+        updateResult();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (Updater.screen == this) Updater.screen = null;
+        handler.removeCallbacks(noAnswer); // het venster van Android staat open
+    }
+
+    /** Toont hoe het bijwerken afliep: gelukt, mislukt, of na even wachten geen antwoord. */
+    void updateResult() {
+        handler.removeCallbacks(noAnswer);
+        if (!Updater.open(this)) return;
+        if (Updater.done(this)) {
+            Updater.seen(this);
+            new AlertDialog.Builder(this).setTitle("Bijwerken is gelukt")
+                    .setMessage("Je gebruikt nu DeX TV Remote " + versionName() + ". Wat er nieuw is, lees je bij Instellingen > Updatelog.")
+                    .setPositiveButton("Oké", null).show();
+        } else if (Updater.failure(this) != null) updateFailed(Updater.failure(this));
+        else handler.postDelayed(noAnswer, NO_ANSWER);
+    }
+
+    private void updateFailed(String why) {
+        Updater.seen(this);
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this).setTitle("Bijwerken is niet gelukt").setMessage(why)
+                .setNegativeButton("Sluiten", null).setPositiveButton("Opnieuw", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        if (conn != null && conn.up()) allowOrFetch();
+                        else { later = false; say("Verbind eerst met je tablet. Dan komt de vraag vanzelf terug."); }
+                    }
+                }).show();
     }
 
     /** De tablet heeft een nieuwere versie van deze app bij zich. */

@@ -416,6 +416,35 @@ public class TvTest {
         Thread.sleep(300); shot("17-eigen-foto");
     }
 
+    void icon(String label, String pkg, String file) throws Exception {
+        app(label, pkg, ApplicationInfo.CATEGORY_VIDEO, 0xFF336699);
+        Bitmap b = android.graphics.BitmapFactory.decodeFile("/tmp/iconen/" + file + ".png"); if (b == null) return; // zonder de echte iconen test de rest nog altijd
+        shadowOf(ctx.getPackageManager()).addDrawableResolution(pkg, 0x7f990001, new android.graphics.drawable.BitmapDrawable(ctx.getResources(), b));
+    }
+    App card(String pkg) { for (App x : a.appsForTest()) if (x.component.getPackageName().equals(pkg)) return x; return null; }
+    void apps(int style) throws Exception { for (int i = 0; i < 200 && a.appsForTest().get(0).style != style; i++) { Thread.sleep(50); run(20); } assertEquals(style, a.appsForTest().get(0).style); }
+
+    /** Huidige tegels, A of B: voorbeelden van je eigen apps, en ook apps die later komen passen zich aan. */
+    @Test public void tileStyles() throws Exception {
+        icon("Spotify", "t.spot", "com.spotify.music"); icon("YouTube", "t.yt", "com.google.android.youtube"); icon("Netflix", "t.netflix", "com.netflix.mediaclient"); icon("Disney+", "t.disney", "com.disney.disneyplus");
+        icon("Google TV", "t.gtv", "com.google.android.videos"); icon("Stremio", "t.stremio", "com.stremio.one"); icon("VRT MAX", "t.vrt", "be.vrt.vrtnu");
+        Store st = new Store(ctx); assertEquals(App.CURRENT, st.tiles());
+        st.save(Store.FAV, Arrays.asList("t.spot/.Main", "t.yt/.Main", "t.disney/.Main", "t.netflix/.Main", "t.gtv/.Main", "t.stremio/.Main", "t.vrt/.Main")); start(); Bitmap was = card("t.spot").card; shot("t0-huidige");
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Tegels van je apps: Huidige"); assertEquals("Huidige  ✓", focus()); for (int i = 0; i < 25; i++) { Thread.sleep(100); run(20); } shot("t1-keuze");
+        choose("A: Doorlopend"); assertEquals("A: Doorlopend  ✓", focus()); assertEquals(App.FLOW, st.tiles()); apps(App.FLOW); shot("t2-gekozen");
+        key(KeyEvent.KEYCODE_BUTTON_B); assertEquals("Tegels van je apps: A: Doorlopend", focus()); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_B); assertFalse(a.overlayForTest()); shot("t3-startscherm-A");
+        App x = card("t.spot"); assertFalse(x.card.sameAs(was)); assertEquals(was.getWidth(), x.card.getWidth()); assertEquals(was.getHeight(), x.card.getHeight()); assertEquals(255, Color.alpha(x.card.getPixel(0, 0)));
+        // bewaard: de tweede keer komt ze van de opslag, en ze is gelijk
+        java.io.File[] kept = new java.io.File(ctx.getCacheDir(), "tegels").listFiles(); assertTrue("" + kept.length, kept.length >= a.appsForTest().size());
+        App again = App.some(ctx, Arrays.asList("t.spot/.Main"), was.getWidth(), was.getHeight()).get(0); assertTrue(again.card.sameAs(x.card)); assertEquals(x.color, again.color);
+        // een kapot bewaard bestand geeft gewoon een nieuwe tegel
+        for (java.io.File f : kept) try (FileOutputStream o = new FileOutputStream(f)) { o.write(1); } assertTrue(App.some(ctx, Arrays.asList("t.spot/.Main"), was.getWidth(), was.getHeight()).get(0).card.sameAs(x.card));
+        // een app die later geïnstalleerd wordt
+        icon("Clash", "t.clash", "com.supercell.clashofclans"); List<App> l = App.load(ctx, was.getWidth(), was.getHeight(), a.appsForTest(), new HashSet<String>()); boolean found = false; for (App n : l) if (n.id.equals("t.clash/.Main")) { found = true; assertEquals(App.FLOW, n.style); } assertTrue(found);
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Tegels van je apps"); choose("B: Icoon op kleur"); apps(App.ICON); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_B); shot("t4-startscherm-B"); assertFalse(card("t.spot").card.sameAs(x.card));
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Tegels van je apps"); choose("Huidige"); apps(App.CURRENT); assertTrue(card("t.spot").card.sameAs(was));
+    }
+
     @Test public void builtInBackgroundsLoad() throws Exception {
         for (int n = 1; n <= Background.IMAGES.length; n++) {
             Bitmap b = Background.load(ctx, n, false);
@@ -1022,8 +1051,9 @@ public class TvTest {
         ph.send("set picture 1 1"); wait("vlot via gsm", new Ok() { public boolean yes() { return p.has("fast 2") && p.has("picture 1 1"); } }); assertTrue(st.fast());
         // niet te vinden: de gsm valt terug op het gewone beeld
         open[0] = false; p.got.clear(); ph.send("v 2"); wait("mislukt", new Ok() { public boolean yes() { for (String x : p.got.toArray(new String[0])) if (x.startsWith("nofast Ik vind draadloze")) return true; return false; } }); ph.send("v 1"); wait("gewoon beeld", new Ok() { public boolean yes() { return p.image != null; } });
-        ph.close(); s.onDestroy(); Fast.portsForTest = null;
-        st.adbLeft(true); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1); RemoteFake t = Robolectric.buildService(RemoteFake.class).create().get(); t.onServiceConnected();
+        java.lang.reflect.Field ff = DexHomeService.class.getDeclaredField("fast"); ff.setAccessible(true); Fast old = (Fast) ff.get(s); ff = Fast.class.getDeclaredField("worker"); ff.setAccessible(true);
+        ph.close(); s.onDestroy(); if (old != null) assertTrue(((java.util.concurrent.ExecutorService) ff.get(old)).awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS)); // de vorige dienst ruimt eerst zelf op
+        Fast.portsForTest = null; st.adbLeft(true); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1); RemoteFake t = Robolectric.buildService(RemoteFake.class).create().get(); t.onServiceConnected();
         wait("uit na herstart", new Ok() { public boolean yes() { return android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0 && !st.adbLeft(); } }); t.onDestroy(); // na een herstart zeker uit
     }
 
@@ -1067,8 +1097,8 @@ public class TvTest {
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
         int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
-        ph.send("version 7"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.6"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer 1.6")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 8"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.7"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.7")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1090,6 +1120,7 @@ public class TvTest {
         ph.send("g t.kodi/.Main"); ph.send("g t.chrome/.Main"); got[0] = null; wait("gekozen app open", new Ok() { public boolean yes() { got[0] = started(); return got[0] != null; } }); assertEquals("t.chrome", got[0].getComponent().getPackageName());
         p.got.clear(); ph.send("choose"); ph.send("q"); wait("leeg", new Ok() { public boolean yes() { return p.has("apps 0"); } }); assertTrue(st.ownPhoneApps());
         p.got.clear(); ph.send("follow"); ph.send("q"); wait("weer de rij", new Ok() { public boolean yes() { return p.has("app t.kodi/.Main Kodi 360"); } }); assertFalse(st.ownPhoneApps());
+        p.got.clear(); st.tiles(App.ICON); DexHomeService.tilesChanged(); wait("tegels in de nieuwe stijl", new Ok() { public boolean yes() { return p.has("app t.kodi/.Main Kodi 360"); } }); st.tiles(App.CURRENT);
         // beeld: pas na de schakelaar, en enkel zolang je kijkt
         ph.send("v 1"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals(0, s.shots);
         st.remoteMirror(true); DexHomeService.refresh(); wait("schakelaar", new Ok() { public boolean yes() { return p.has("mirror 1"); } });
@@ -1285,7 +1316,7 @@ public class TvTest {
     }
 
     @Test public void historyAndPicture() {
-        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(26, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(25).version);
+        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(27, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(26).version);
         for (be.dextv.link.History x : h) assertTrue(x.version, x.added.size() + x.changed.size() > 0);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Ontwikkelaarsopties"); choose("Updatelog"); shot("a1-log"); choose("DeX TV 1.18"); shot("a2-versie"); key(KeyEvent.KEYCODE_BACK); assertTrue(focus(), focus().startsWith("DeX TV 1.18"));
         key(KeyEvent.KEYCODE_BACK); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); shot("a3-gsm");

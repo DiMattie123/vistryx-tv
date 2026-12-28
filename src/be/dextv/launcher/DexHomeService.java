@@ -1051,7 +1051,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             });
         }
 
-        @Override public void tooOld() { showOld(); }
+        @Override public boolean tooOld() { return showOld(); }
 
         @Override public void picture(boolean mirror, boolean vlot) {
             store.remoteMirror(mirror);
@@ -1077,12 +1077,13 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     /** Een gsm-app van voor 1.4 kan niet veilig koppelen, en weet zelf niet waarom het niet lukt. */
-    private void showOld() {
-        if (pinView != null || !screen()) return;
+    private boolean showOld() {
+        if (pinView != null || !screen()) return false;
         hideOld.run();
         oldView = box(170, new float[] {20, 14, 14}, "Werk eerst de app op je gsm bij", "Je gsm heeft een oude versie van DeX TV Remote, en die kan niet veilig koppelen.",
                 "Installeer op je gsm versie " + (remote == null ? "1.4 of nieuwer" : remote.newest()) + ", en koppel dan opnieuw.");
         handler.postDelayed(hideOld, Remote.OLD_TIME);
+        return oldView != null;
     }
 
     private final Runnable hideOld = new Runnable() {
@@ -1219,6 +1220,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             @Override public void onCancelled(GestureDescription g) { swiping = false; scrollX = scrollY = 0; }
         });
     }
+
+    /** Er is een andere soort tegels gekozen: een verbonden gsm krijgt ze meteen. */
+    static void tilesChanged() { if (instance != null && instance.remote != null) instance.sendApps(); }
 
     /** De gekozen apps als tegels naar de gsm. */
     private void sendApps() {

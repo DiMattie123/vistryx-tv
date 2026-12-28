@@ -712,6 +712,9 @@ final class SettingsMenu {
         p.item("Oplaadanimatie", CHARGES[chargeAt()], new Runnable() {
             @Override public void run() { chargeRow = a.panelFocus(); charging(chargeAt()); }
         });
+        p.item("Tegels van je apps", TILES[store.tiles()], new Runnable() {
+            @Override public void run() { tileRow = a.panelFocus(); examples.clear(); tiles(store.tiles()); }
+        });
         p.item("Logo", Logo.name(store.logo()), new Runnable() { @Override public void run() { logoRow = a.panelFocus(); logos(); } });
         p.item("Beeldrand", edge == 0 ? "Geen" : edge + "%, voor tv's die de randen afsnijden", new Runnable() {
             @Override public void run() {
@@ -724,6 +727,65 @@ final class SettingsMenu {
         });
         p.item("Beeldscherm van Android", "Resolutie, lettergrootte en meer", android(Settings.ACTION_DISPLAY_SETTINGS));
         p.show(focus);
+    }
+
+    // In de volgorde van App.CURRENT, FLOW en ICON.
+    private static final String[] TILES = {"Huidige", "A: Doorlopend", "B: Icoon op kleur"};
+    private int tileRow;
+    /** De voorbeelden per soort, opnieuw gemaakt telkens je de pagina opent. */
+    private final java.util.Map<Integer, Bitmap> examples = new java.util.HashMap<Integer, Bitmap>();
+
+    /** Elke soort met een voorbeeld van je eigen apps. */
+    private void tiles(int focus) {
+        TvActivity.Panel p = a.panel("Tegels van je apps", new Runnable() { @Override public void run() { look(tileRow); } });
+        p.note("De voorbeelden tonen je eigen apps. A en B maakt DeX TV zelf uit het icoon van elke app. "
+                + "Past een icoon niet bij A, dan krijgt die app een tegel zoals in B. Je gsm toont dezelfde tegels.");
+        for (int i = 0; i < TILES.length; i++) {
+            final int n = i;
+            example(p.picture(null, TILES[i] + (i == store.tiles() ? "  ✓" : ""), new Runnable() {
+                @Override public void run() {
+                    if (n != store.tiles()) {
+                        store.tiles(n);
+                        a.loadApps();
+                        DexHomeService.tilesChanged();
+                    }
+                    tiles(n);
+                }
+            }), i);
+        }
+        p.show(focus);
+        page = null;
+    }
+
+    private void example(final android.widget.ImageView v, final int style) {
+        Bitmap b = examples.get(style);
+        if (b != null) { v.setImageBitmap(b); return; }
+        final java.util.List<String> ids = a.exampleApps();
+        loader.execute(new Runnable() {
+            @Override public void run() {
+                final Bitmap got = mosaic(App.some(a, ids, 320, 180, style));
+                v.post(new Runnable() { @Override public void run() { examples.put(style, got); v.setImageBitmap(got); } });
+            }
+        });
+    }
+
+    /** Vier tegels, twee aan twee. */
+    private static Bitmap mosaic(java.util.List<App> apps) {
+        int gap = 16;
+        Bitmap out = Bitmap.createBitmap(640 + 3 * gap, 360 + 3 * gap, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        c.drawColor(0xFF0E1116);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        for (int i = 0; i < apps.size() && i < 4; i++) {
+            int x = gap + i % 2 * (320 + gap), y = gap + i / 2 * (180 + gap);
+            android.graphics.BitmapShader s = new android.graphics.BitmapShader(apps.get(i).card, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setTranslate(x, y);
+            s.setLocalMatrix(m);
+            p.setShader(s);
+            c.drawRoundRect(x, y, x + 320, y + 180, 20, 20, p);
+        }
+        return out;
     }
 
     /** Volgorde in de lijst. */

@@ -50,6 +50,8 @@ public class PhoneTest {
     View find(String s) { return find(a.getWindow().getDecorView(), s); }
     void tap(String s) { View v = find(s); assertNotNull(s, v); v.performClick(); idle(); }
     android.app.AlertDialog dialog() { android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); return d instanceof android.app.AlertDialog && d.isShowing() ? (android.app.AlertDialog) d : null; }
+    static String message(android.app.AlertDialog d) { return ((TextView) d.findViewById(android.R.id.message)).getText().toString(); }
+    android.content.SharedPreferences.Editor up() { return org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences("bijwerken", 0).edit(); }
     void idle() { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300)); }
     void touch(View v, int act, float x, float y, long t) { v.dispatchTouchEvent(MotionEvent.obtain(0, t, act, x * v.getWidth(), y * v.getHeight(), 0)); }
 
@@ -69,7 +71,7 @@ public class PhoneTest {
             public void pin(String n, String p) { pin = p; }
             public void fast(String c, Fast.Paired out) { code = c; out.done(null); }
             public void picture(boolean m, boolean f) { sets.add(m + " " + f); tv.mirror(m); tv.fast(m && f ? 1 : 0); tv.picture(m, f); }
-            public void tooOld() {}
+            public boolean tooOld() { return true; }
         });
         tv.field(0); tv.mirror(false);
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Galaxy van Tester");
@@ -188,10 +190,25 @@ public class PhoneTest {
         wait("terug", new Ok() { public boolean yes() { return joined > w3 && find("Verbonden") != null; } });
         tv.tellAll("newer 1.1"); wait("sessie", new Ok() { public boolean yes() { return made.size() > 0; } }); idle();
         assertEquals("be.dextv.remote", made.get(0)); final int had = made.size();
+        if (dialog() != null) dialog().dismiss(); up().clear().commit(); // de nagemaakte installatie antwoordt meteen, zonder status
+        ac.pause(); // het venster van Android komt ervoor
         while (shadowOf(ctx).getNextStartedActivity() != null) { }
         new Updater().onReceive(ctx, new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION).putExtra(android.content.Intent.EXTRA_INTENT, new android.content.Intent("bevestig")));
         assertEquals("bevestig", shadowOf(ctx).getNextStartedActivity().getAction());
-        tv.tellAll("newer 1.1"); idle(); idle(); assertNull(dialog()); assertEquals(had, made.size()); Remote.apkForTest = null;   // niet blijven vragen
+        tv.tellAll("newer 1.1"); idle(); idle(); assertNull(dialog()); assertEquals(had, made.size());
+        // de afloop altijd tonen: tegengehouden, geen antwoord, te weinig plaats, gelukt
+        final long mine = ctx.getPackageManager().getPackageInfo("be.dextv.remote", 0).versionCode; ac.resume();
+        up().putLong("van", mine).commit();
+        new Updater().onReceive(ctx, new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED)); idle();
+        assertTrue(message(dialog()).contains("Auto Blocker")); final int m0 = made.size(); dialog().getButton(-1).performClick(); // Opnieuw
+        wait("opnieuw", new Ok() { public boolean yes() { return made.size() > m0; } }); idle(); if (dialog() != null) dialog().dismiss(); up().clear().putLong("van", mine).commit(); ac.pause(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(30)); assertNull(dialog());
+        ac.resume(); idle(); assertNull(dialog()); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11)); assertTrue(message(dialog()).contains("Auto Blocker")); dialog().getButton(-2).performClick(); idle();
+        ac.pause().resume(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11)); assertNull(dialog()); // één keer
+        up().putLong("van", mine).commit(); ac.pause();
+        new Updater().onReceive(ctx, new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE_STORAGE)); assertNull(dialog());
+        ac.resume(); idle(); assertTrue(message(dialog()).contains("opslagruimte")); dialog().getButton(-2).performClick(); idle();
+        up().putLong("van", mine - 1).commit(); ac.pause().resume(); idle(); assertTrue(message(dialog()).contains("Je gebruikt nu")); dialog().getButton(-1).performClick(); idle();
+        final Ok back = new Ok() { public boolean yes() { return find("Verbonden") != null; } }; wait("nog verbonden", back); Remote.apkForTest = null;   // niet blijven vragen
         // op de tablet vergeten
         tv.forget(st.phones().get(0)[0]); wait("melding", new Ok() { public boolean yes() { return dialog() != null; } }); assertNull(pin); dialog().getButton(-1).performClick(); wait("nieuwe pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } });
         tap("Annuleren"); wait("lijst", new Ok() { public boolean yes() { return find("Zelf een adres") != null && pin == null; } });
@@ -200,7 +217,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Versie 1.6 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.6  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
+        assertNotNull(find("Versie 1.7 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.7  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));

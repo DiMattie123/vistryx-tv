@@ -115,13 +115,23 @@ public class AttackTest {
         int shown = 0; for (int i = 0; i < 9; i++) { Socket x = socket(); Link l = Link.connect(x, ME, null); l.write("hi gast"); if (next(l).equals("pin")) shown++; x.close(); t.run(100); Thread.sleep(80); t.run(100); } assertEquals(5, shown);
     }
 
+    /** Doet zich voor als een app van voor 1.4. Verscheen de uitleg op de tv? */
+    boolean old() throws Exception {
+        Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585431); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); x.close();
+        for (int i = 0; i < 8 && s.oldForTest() == null; i++) { Thread.sleep(50); t.run(50); } return s.oldForTest() != null;
+    }
+
     /** De oude manier van koppelen wordt geweigerd, en een oudere tablet brengt de gsm niet terug naar de oude manier. */
     @Test public void oldWay() throws Exception {
         Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585431); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
-        TvTest.wait("uitleg op de tv", new TvTest.Ok() { public boolean yes() { return s.oldForTest() != null; } }); android.view.View v = s.oldForTest(); assertTrue(((android.widget.TextView) ((android.widget.LinearLayout) v).getChildAt(2)).getText().toString().contains("versie 1.6"));
+        TvTest.wait("uitleg op de tv", new TvTest.Ok() { public boolean yes() { return s.oldForTest() != null; } }); android.view.View v = s.oldForTest(); assertTrue(((android.widget.TextView) ((android.widget.LinearLayout) v).getChildAt(2)).getText().toString().contains("versie 1.7"));
         android.view.ViewGroup.LayoutParams lp = v.getLayoutParams(); v.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, 1 << 30), android.view.View.MeasureSpec.makeMeasureSpec(lp.height, 1 << 30)); v.layout(0, 0, lp.width, lp.height); android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(lp.width, lp.height, android.graphics.Bitmap.Config.ARGB_8888); v.draw(new android.graphics.Canvas(bm));
         try (java.io.FileOutputStream f = new java.io.FileOutputStream("/tmp/shots/m2-oud.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, f); }
         t.run(21000); assertNull(s.oldForTest());
+        // blijven storen lukt niet: hoogstens drie keer per uur, ook na uit- en aanzetten; met de instellingen open wel
+        int seen = 1; for (int i = 0; i < 8; i++) { if (old()) seen++; t.run(21000); assertNull(s.oldForTest()); } assertEquals(3, seen);
+        Remote.listener = new Runnable() { @Override public void run() { } }; assertTrue(old()); t.run(21000); Remote.listener = null; assertFalse(old());
+        t.run(3600000); assertTrue(old()); t.run(21000); assertNull(s.oldForTest());
         final ServerSocket later = new ServerSocket(0); new Thread() { @Override public void run() { try { Socket y = later.accept(); y.getOutputStream().write(2); y.getOutputStream().flush(); Thread.sleep(300); y.close(); } catch (Exception e) { } } }.start();
         ph.open("127.0.0.1", later.getLocalPort()); until("gsm te oud", "mislukt"); assertTrue(p.got.toString(), p.got.toString().contains("nieuwere versie van DeX TV Remote")); later.close(); p.got.clear();
         final ServerSocket old = new ServerSocket(0); final int[] calls = {0}, mode = {-1};

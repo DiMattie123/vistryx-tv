@@ -401,7 +401,18 @@ public class TvActivity extends Activity {
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
     }
 
-    private void loadApps() {
+    /** Vier apps voor de voorbeelden in de instellingen: eerst uit Jouw apps, aangevuld met andere. */
+    List<String> exampleApps() {
+        List<String> out = new ArrayList<String>();
+        if (apps == null) return out;
+        Set<String> there = new HashSet<String>();
+        for (App a : apps) there.add(a.id);
+        for (String id : store.list(Store.FAV)) if (out.size() < 4 && there.contains(id)) out.add(id);
+        for (App a : apps) if (out.size() < 4 && !out.contains(a.id)) out.add(a.id);
+        return out;
+    }
+
+    void loadApps() {
         final int seq = ++loadSeq;
         final int w = Math.round(150 * u), h = Math.round(84 * u);
         final List<App> old = apps;

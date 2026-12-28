@@ -154,6 +154,9 @@ final class Store {
     void serviceSeen(boolean v) { p.edit().putBoolean("serviceSeen", v).apply(); }
 
     /** Zie Theme: 0 = donker, 1 = licht, 2 = zoals de tablet. */
+    /** Welke tegels: App.CURRENT, App.FLOW of App.ICON. */
+    int tiles() { return p.getInt("tiles", App.CURRENT); }
+    void tiles(int v) { p.edit().putInt("tiles", v).apply(); }
     int theme() { return p.getInt("theme", Theme.DARK); }
     void theme(int v) { p.edit().putInt("theme", v).apply(); }
 

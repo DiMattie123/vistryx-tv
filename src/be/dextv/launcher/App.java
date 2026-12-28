@@ -31,6 +31,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** Eén app die je kunt openen. */
 final class App {
     static final int OTHER = 0, MEDIA = 1, GAME = 2;
+    /** Soorten tegels: de huidige, of vanzelf gemaakt uit het icoon (A loopt door over de tegel, B is het icoon op een kleur). */
+    static final int CURRENT = 0, FLOW = 1, ICON = 2;
 
     /** Herkenning op naam, omdat veel streaming-apps geen categorie opgeven. */
     private static final String[] MEDIA_NAMES = {
@@ -43,16 +45,18 @@ final class App {
     String id, label, key;
     ComponentName component;
     /** kind is wat we zelf herkennen; Store.kind houdt ook rekening met je eigen keuze. */
-    int kind, color;
+    int kind, color, style;
     Drawable icon;
     Bitmap card;
 
     /** Alle apps. Van old blijven apps staan waarvan het pakket niet in changed zit, want iconen laden kost tijd. */
     static List<App> load(final Context c, final int w, final int h, List<App> old, Set<String> changed) {
+        final int style = new Store(c).tiles();
+        final Map<String, String> tiles = Tiles.index(c);
         final PackageManager pm = c.getPackageManager();
         Map<String, App> ready = new HashMap<String, App>();
         if (old != null) for (App a : old) {
-            if (!changed.contains(a.component.getPackageName()) && a.card.getWidth() == w && a.card.getHeight() == h) ready.put(a.id, a);
+            if (a.style == style && !changed.contains(a.component.getPackageName()) && a.card.getWidth() == w && a.card.getHeight() == h) ready.put(a.id, a);
         }
         final List<App> out = Collections.synchronizedList(new ArrayList<App>());
         final List<ResolveInfo> todo = new ArrayList<ResolveInfo>();
@@ -63,17 +67,17 @@ final class App {
             App a = ready.get(id);
             if (a != null) out.add(a); else todo.add(r);
         }
-        final Map<String, String> tiles = Tiles.index(c);
         final AtomicInteger next = new AtomicInteger();
         Runnable work = new Runnable() {
             @Override public void run() {
-                for (int i = next.getAndIncrement(); i < todo.size(); i = next.getAndIncrement()) out.add(read(c, pm, todo.get(i), w, h, tiles));
+                for (int i = next.getAndIncrement(); i < todo.size(); i = next.getAndIncrement()) out.add(read(c, pm, todo.get(i), w, h, tiles, style));
             }
         };
         Thread[] help = new Thread[Math.min(3, todo.size() / 8)];
         for (int i = 0; i < help.length; i++) { help[i] = new Thread(work); help[i].start(); }
         work.run();
         for (Thread t : help) try { t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        if (!todo.isEmpty()) Tiles.tidy(c);
         final Collator col = Collator.getInstance(new Locale("nl", "BE"));
         Collections.sort(out, new Comparator<App>() {
             @Override public int compare(App x, App y) { return col.compare(x.label, y.label); }
@@ -102,7 +106,9 @@ final class App {
     }
 
     /** Enkel deze apps, in deze volgorde; wat niet meer geïnstalleerd is, valt weg. */
-    static List<App> some(Context c, List<String> ids, int w, int h) {
+    static List<App> some(Context c, List<String> ids, int w, int h) { return some(c, ids, w, h, new Store(c).tiles()); }
+
+    static List<App> some(Context c, List<String> ids, int w, int h, int style) {
         PackageManager pm = c.getPackageManager();
         Map<String, String> tiles = Tiles.index(c);
         Map<String, ResolveInfo> all = new HashMap<String, ResolveInfo>();
@@ -110,7 +116,7 @@ final class App {
             all.put(new ComponentName(r.activityInfo.packageName, r.activityInfo.name).flattenToShortString(), r);
         }
         List<App> out = new ArrayList<App>();
-        for (String id : ids) if (all.containsKey(id)) out.add(read(c, pm, all.get(id), w, h, tiles));
+        for (String id : ids) if (all.containsKey(id)) out.add(read(c, pm, all.get(id), w, h, tiles, style));
         return out;
     }
 
@@ -120,8 +126,9 @@ final class App {
         return running ? i : i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
     }
 
-    private static App read(Context c, PackageManager pm, ResolveInfo r, int w, int h, Map<String, String> tiles) {
+    private static App read(Context c, PackageManager pm, ResolveInfo r, int w, int h, Map<String, String> tiles, int style) {
         App a = new App();
+        a.style = style;
         a.component = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
         a.id = a.component.flattenToShortString();
         a.label = String.valueOf(r.loadLabel(pm)).trim();
@@ -134,6 +141,7 @@ final class App {
         } catch (RuntimeException | OutOfMemoryError e) {
             a.icon = pm.getDefaultActivityIcon();
         }
+        if (style != CURRENT && a.auto(c, w, h)) return a;
         a.render(w, h, Tiles.load(c, tiles.get(r.activityInfo.packageName)), banner);
         return a;
     }
@@ -160,6 +168,42 @@ final class App {
         if (key.startsWith(q)) return 0;
         if (key.contains(" " + q)) return 1;
         return key.contains(q) ? 2 : -1;
+    }
+
+    /** De tegel uit het icoon zelf, zie AutoTile. Lukt dat niet, dan blijft de gewone tegel over. */
+    private boolean auto(Context c, int w, int h) {
+        try {
+            int n = AutoTile.N;
+            Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+            square(new Canvas(b), n);
+            int[] in = new int[n * n];
+            b.getPixels(in, 0, n, 0, 0, n, n);
+            // Een tegel maken kost rekenwerk, dus ze worden bewaard. Een nieuw icoon geeft een andere naam, en dus een nieuwe tegel.
+            java.io.File f = Tiles.kept(c, java.util.Arrays.hashCode(in), style, w, h);
+            card = Tiles.read(f, w, h);
+            if (card == null) {
+                int[] out = AutoTile.make(in, n, w, h, style == FLOW);
+                if (out == null) return false; // leeg icoon
+                card = Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888);
+                Tiles.keep(f, card);
+            }
+            color = dominant(card);
+            return true;
+        } catch (RuntimeException | OutOfMemoryError e) {
+            android.util.Log.w("DexTV", "Tegel maken mislukt: " + id, e);
+            return false;
+        }
+    }
+
+    /** Het hele icoon als vierkant, zonder het masker van Android: van de lagen blijft het zichtbare midden (72 van 108) over. */
+    private void square(Canvas c, int s) {
+        if (!(icon instanceof AdaptiveIconDrawable)) { icon.setBounds(0, 0, s, s); icon.draw(c); return; }
+        AdaptiveIconDrawable a = (AdaptiveIconDrawable) icon;
+        for (Drawable d : new Drawable[] {a.getBackground(), a.getForeground()}) {
+            if (d == null) continue;
+            d.setBounds(-s / 4, -s / 4, s + s / 4, s + s / 4);
+            d.draw(c);
+        }
     }
 
     /** Tekent de brede tegel: onze eigen tegel, tv-banner, uitgerekt adaptief icoon, of icoon op zijn eigen kleur. */
