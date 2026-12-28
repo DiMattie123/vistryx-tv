@@ -59,7 +59,6 @@ Trillen bij aanraken	Vibrate on touch	Vibrer au toucher	Vibrar al tocar
 Aan, licht zoals bij typen	On, light as when typing	Activé, léger comme en tapant	Activado, suave como al escribir
 Uit	Off	Désactivé	Desactivado
 Taal van de app	App language	Langue de l'appli	Idioma de la app
- op je tablet	 on your tablet	 sur votre tablette	 en la tableta
 \nGaat ook in DeX TV in zodra je verbindt	\nAlso applies to DeX TV once you connect	\nS'applique aussi à DeX TV dès que vous vous connectez	\nTambién se aplica en DeX TV cuando te conectes
 Thema	Theme	Thème	Tema
 Annuleren	Cancel	Annuler	Cancelar

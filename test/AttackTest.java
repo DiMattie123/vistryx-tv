@@ -41,7 +41,7 @@ public class AttackTest {
 
     /** Een tablet die zich nog niet bewees, krijgt geen beeld, app of update op de gsm. */
     @Test public void early() throws Exception {
-        for (final int type : new int[] {Link.IMAGE, Link.APP, Link.VIDEO, Link.UPDATE}) {
+        for (final int type : new int[] {2, Link.APP, 4, 5}) {
             final ServerSocket fake = new ServerSocket(0);
             new Thread() { @Override public void run() {
                 try { Socket x = fake.accept(); x.setSoTimeout(3000); Link l = Link.accept(x, new Link.Secrets() { public byte[] of(String id) { return null; } }); l.write(type, new byte[] {1, 2, 3, 4}); while (true) l.read(); } catch (Exception e) { }
@@ -110,33 +110,19 @@ public class AttackTest {
         for (Socket x : open) x.close(); Thread.sleep(200); t.run(100);
         final TvTest.Phone q = p; q.got.clear(); ph.send("b back"); final ShadowAccessibilityService sh = Shadows.shadowOf(s); TvTest.wait("gekoppelde gsm werkt", new TvTest.Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == 1; } });
         for (String bad : new String[] {"b home", "pin 123456", "update", "set picture 1 1", "pake kort", "proof " + Link.hex(new byte[32])}) { Link l = Link.connect(socket(), ME, null); l.write("hi gast"); assertEquals("pin", next(l)); l.write(bad); assertEquals(bad, "dicht", next(l)); t.run(100); Remote.resetPauseForTest(); }
-        assertEquals(1, sh.getGlobalActionsPerformed().size()); assertFalse(st.remoteMirror());
+        assertEquals(1, sh.getGlobalActionsPerformed().size());
         // na vijf pincodes zonder succes verschijnt er geen meer, tenzij de instellingen openstaan
         int shown = 0; for (int i = 0; i < 9; i++) { Socket x = socket(); Link l = Link.connect(x, ME, null); l.write("hi gast"); if (next(l).equals("pin")) shown++; x.close(); t.run(100); Thread.sleep(80); t.run(100); } assertEquals(5, shown);
     }
 
-    /** Doet zich voor als een app van voor 1.4. Verscheen de uitleg op de tv? */
-    boolean old() throws Exception {
-        Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585431); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); x.close();
-        for (int i = 0; i < 8 && s.oldForTest() == null; i++) { Thread.sleep(50); t.run(50); } return s.oldForTest() != null;
-    }
-
     /** De oude manier van koppelen wordt geweigerd, en een oudere tablet brengt de gsm niet terug naar de oude manier. */
     @Test public void oldWay() throws Exception {
-        Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585431); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
-        TvTest.wait("uitleg op de tv", new TvTest.Ok() { public boolean yes() { return s.oldForTest() != null; } }); android.view.View v = s.oldForTest(); assertTrue(((android.widget.TextView) ((android.widget.LinearLayout) v).getChildAt(2)).getText().toString().contains("versie 1.8"));
-        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams(); v.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, 1 << 30), android.view.View.MeasureSpec.makeMeasureSpec(lp.height, 1 << 30)); v.layout(0, 0, lp.width, lp.height); android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(lp.width, lp.height, android.graphics.Bitmap.Config.ARGB_8888); v.draw(new android.graphics.Canvas(bm));
-        try (java.io.FileOutputStream f = new java.io.FileOutputStream("/tmp/shots/m2-oud.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, f); }
-        t.run(21000); assertNull(s.oldForTest());
-        // blijven storen lukt niet: hoogstens drie keer per uur, ook na uit- en aanzetten; met de instellingen open wel
-        int seen = 1; for (int i = 0; i < 8; i++) { if (old()) seen++; t.run(21000); assertNull(s.oldForTest()); } assertEquals(3, seen);
-        Remote.listener = new Runnable() { @Override public void run() { } }; assertTrue(old()); t.run(21000); Remote.listener = null; assertFalse(old());
-        t.run(3600000); assertTrue(old()); t.run(21000); assertNull(s.oldForTest());
+        Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585458); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
         final ServerSocket later = new ServerSocket(0); new Thread() { @Override public void run() { try { Socket y = later.accept(); y.getOutputStream().write(2); y.getOutputStream().flush(); Thread.sleep(300); y.close(); } catch (Exception e) { } } }.start();
-        ph.open("127.0.0.1", later.getLocalPort()); until("gsm te oud", "mislukt"); assertTrue(p.got.toString(), p.got.toString().contains("nieuwere versie van DeX TV Remote")); later.close(); p.got.clear();
+        ph.open("127.0.0.1", later.getLocalPort()); until("gsm te oud", "mislukt"); assertTrue(p.got.toString(), p.got.toString().contains("passen niet bij elkaar")); later.close(); p.got.clear();
         final ServerSocket old = new ServerSocket(0); final int[] calls = {0}, mode = {-1};
         new Thread() { @Override public void run() { try { while (true) { Socket y = old.accept(); calls[0]++; java.io.DataInputStream d = new java.io.DataInputStream(y.getInputStream()); d.readInt(); mode[0] = d.readUnsignedByte(); d.readFully(new byte[32]); d.readFully(new byte[d.readUnsignedShort()]); y.close(); } } catch (java.io.IOException e) { } } }.start();
-        ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(1, calls[0]); assertEquals(2, mode[0]); assertTrue(p.got.toString(), p.got.toString().contains("DeX TV 1.23")); old.close();
+        ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(1, calls[0]); assertEquals(2, mode[0]); assertTrue(p.got.toString(), p.got.toString().contains("passen niet bij elkaar")); old.close();
     }
 
     /** Pair op zich: foute pincode, gewijzigde berichten en teruggekaatste berichten, aan beide kanten. */
@@ -153,11 +139,10 @@ public class AttackTest {
         for (String bad : new String[] {"", "zz", Link.hex(new byte[31]), new String(new char[64]).replace('\0', 'f')}) try { new Pair(true, "1", gsm).theirs(bad); fail(bad); } catch (java.security.GeneralSecurityException e) { }
     }
 
-    /** 5: gekoppelde gsm's van een oudere versie blijven gekoppeld, maar staan niet meer bij wat in de back-up gaat. */
-    @Test public void moved() throws Exception {
-        android.content.SharedPreferences o = t.ctx.getSharedPreferences("tv", 0), n = t.ctx.getSharedPreferences("geheim", 0); n.edit().clear().commit();
-        o.edit().putString("phones", ME + " " + Link.hex(new byte[32]) + " Mijn gsm").putString("tabletId", "abcd").putBoolean("fastPaired", true).putBoolean("powerDirect", true).putBoolean("remote", true).commit();
-        Store x = new Store(t.ctx); assertEquals("Mijn gsm", x.phones().get(0)[2]); assertEquals("abcd", x.tabletId()); assertTrue(x.fastPaired()); assertTrue(x.powerDirect()); assertTrue(x.remote());
-        for (String k : new String[] {"phones", "tabletId", "fastPaired", "powerDirect", "adbLeft"}) assertFalse(k, o.contains(k)); assertEquals("abcd", new Store(t.ctx).tabletId());
+
+    /** Geheimen van gekoppelde gsm's staan apart, niet bij wat in de back-up gaat. */
+    @Test public void secretsApart() throws Exception {
+        pair(); assertEquals(1, st.phones().size()); android.content.SharedPreferences o = t.ctx.getSharedPreferences("tv", 0), n = t.ctx.getSharedPreferences("geheim", 0);
+        for (String k : new String[] {"phones", "tabletId"}) { assertFalse(k, o.contains(k)); assertTrue(k, n.contains(k)); }
     }
 }

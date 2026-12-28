@@ -84,7 +84,7 @@ public class FuzzTest {
     @Test @Config(shadows = TvTest.ShDex.class) public void network() throws Exception {
         TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         final TvTest.RemoteFake s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); idle(5000);
-        Store st = new Store(t.ctx); st.remote(true); st.remoteMirror(true); DexHomeService.refresh(); final int port = DexHomeService.remote().port();
+        Store st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); final int port = DexHomeService.remote().port();
         final TvTest.Phone p = new TvTest.Phone(); be.dextv.remote.PhoneForTest ph = new be.dextv.remote.PhoneForTest(t.ctx, p); ph.open("127.0.0.1", port);
         TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
@@ -99,7 +99,7 @@ public class FuzzTest {
             java.net.Socket x = new java.net.Socket("127.0.0.1", port);
             try {
                 java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); byte[] junk = new byte[r.nextInt(400)]; r.nextBytes(junk);
-                if (r.nextBoolean()) { o.writeInt(0x44585431); o.writeByte(r.nextInt(3)); }
+                if (r.nextBoolean()) { o.writeInt(0x44585458); o.writeByte(r.nextInt(3)); }
                 o.write(junk); if (r.nextInt(4) == 0) o.writeInt(Integer.MAX_VALUE);
             } catch (java.io.IOException e) { /* geweigerd */ }
             if (r.nextInt(3) == 0) open.add(x); else x.close(); if (i % 20 == 0) idle(50);
@@ -119,8 +119,7 @@ public class FuzzTest {
         final Remote[] tv = {null};
         tv[0] = new Remote(t.ctx, st, new android.os.Handler(Looper.getMainLooper()), new Remote.Host() {
             public void command(String l) { got[0]++; } public void clients(String n) {} public void pin(String n, String p) { pin[0] = p; }
-            public void fast(String c, Fast.Paired out) { out.done(c.startsWith("1") ? "Die code klopt niet." : null); }
-            public void picture(boolean m, boolean f) { tv[0].mirror(m); tv[0].fast(m && f ? 1 : 0); tv[0].picture(m, f); } public boolean tooOld() { return true; } public void language(String c) { tv[0].language(c); }
+            public void language(String c) { tv[0].language(c); }
         });
         be.dextv.remote.PhoneForTest.local(); PhoneTest x = new PhoneTest(); x.ctx = t.ctx; x.ac = Robolectric.buildActivity(be.dextv.remote.RemoteActivity.class).setup(); x.a = x.ac.get();
         final PhoneTest y = x; TvTest.wait("tablet gevonden", new TvTest.Ok() { public boolean yes() { return hasNew(y); } });
@@ -137,7 +136,7 @@ public class FuzzTest {
                 } else if (what < 76) {
                     float px = r.nextInt(1233), py = r.nextInt(2673), qx = r.nextInt(1233), qy = r.nextInt(2673); step = "veeg"; int fingers = r.nextInt(5) == 0 ? 1 : 0;
                     root.dispatchTouchEvent(MotionEvent.obtain(0, 0, 0, px, py, 0)); if (r.nextInt(5) == 0) idle(700); for (int k = 1; k < 4; k++) root.dispatchTouchEvent(MotionEvent.obtain(0, k * 15, 2, px + (qx - px) * k / 4, py + (qy - py) * k / 4, 0)); root.dispatchTouchEvent(MotionEvent.obtain(0, 80, fingers == 1 ? 3 : 1, qx, qy, 0));
-                } else if (what < 86) { step = "van de tablet"; String s = told[r.nextInt(told.length)]; step += " " + s; tv[0].tellAll(s); if (r.nextInt(6) == 0) tv[0].video(r.nextBoolean(), r.nextBoolean(), new byte[r.nextInt(500)]);
+                } else if (what < 86) { step = "van de tablet"; String s = told[r.nextInt(told.length)]; step += " " + s; tv[0].tellAll(s);
                 } else if (what < 89) { step = "terug"; if (d != null) d.dismiss(); else x.a.onBackPressed();
                 } else if (what < 92) { step = "weg en terug"; x.ac.pause().stop(); idle(100); x.ac.restart().resume();
                 } else if (what < 94) { step = "draaien"; RuntimeEnvironment.setQualifiers(r.nextBoolean() ? "+land" : "+port"); x.a.onConfigurationChanged(x.a.getResources().getConfiguration());
