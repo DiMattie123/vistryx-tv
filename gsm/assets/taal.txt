@@ -208,3 +208,5 @@ Eerste versie: knoppen, muis, apps, scherm en typen	First version: buttons, mous
 Koppelen met een pincode, en vanzelf opnieuw verbinden	Pair with a PIN, and reconnect automatically	Association par code PIN, et reconnexion automatique	Vinculación con un PIN y reconexión automática
 Simulatiemodus om de app te bekijken zonder tablet	Simulation mode to see the app without a tablet	Mode simulation pour découvrir l'appli sans tablette	Modo simulación para ver la app sin tableta
 Bijwerken vanuit DeX TV op je tablet	Update from DeX TV on your tablet	Mise à jour depuis DeX TV sur votre tablette	Actualización desde DeX TV en la tableta
+Verbonden · vlot beeld, {0} beelden per seconde	Connected · smooth picture, {0} frames per second	Connecté · image fluide, {0} images par seconde	Conectado · imagen fluida, {0} imágenes por segundo
+Je gsm kan het vlotte beeld niet afspelen. Je ziet nu het gewone beeld.	Your phone can't play the smooth picture. You now see the normal picture.	Votre téléphone ne peut pas lire l'image fluide. Vous voyez maintenant l'image normale.	Tu móvil no puede reproducir la imagen fluida. Ahora ves la imagen normal.

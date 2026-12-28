@@ -26,7 +26,7 @@ import org.robolectric.annotation.*;
 @Config(sdk = 34, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
 public class PhoneTest {
     Application ctx; Remote tv; Store st; ActivityController<RemoteActivity> ac; RemoteActivity a;
-    final List<String> cmd = new ArrayList<String>(), sets = new ArrayList<String>(); String pin, code; int joined;
+    final List<String> cmd = new ArrayList<String>(), sets = new ArrayList<String>(), spoken = new ArrayList<String>(); String pin, code; int joined;
 
     interface Ok { boolean yes(); }
     void wait(String what, Ok ok) throws Exception {
@@ -71,10 +71,58 @@ public class PhoneTest {
             public void pin(String n, String p) { pin = p; }
             public void fast(String c, Fast.Paired out) { code = c; out.done(null); }
             public void picture(boolean m, boolean f) { sets.add(m + " " + f); tv.mirror(m); tv.fast(m && f ? 1 : 0); tv.picture(m, f); }
-            public boolean tooOld() { return true; } public void language(String c) { be.dextv.link.Taal.set(org.robolectric.RuntimeEnvironment.getApplication(), c); tv.language(c); }
+            public boolean tooOld() { return true; } public void language(String c) { spoken.add(c); be.dextv.link.Taal.set(org.robolectric.RuntimeEnvironment.getApplication(), c); tv.language(c); }
         });
         tv.field(0); tv.mirror(false);
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Galaxy van Tester");
+    }
+
+    void language(int n) { tap(be.dextv.link.Taal.t("Taal van de app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
+    interface Look { void at(String page) throws Exception; }
+    /** Langs elke pagina van de app, zonder tablet. */
+    void pages(Look l) throws Exception {
+        ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("remote", 0).edit().clear().commit(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); l.at("start");
+        String set = tr("Instellingen"); tap(set); l.at("instellingen");
+        for (String d : new String[] {"Thema", "Taal van de app", "Schermmodus"}) { tap(tr(d)); if (dialog() != null) { l.at("venster"); dialog().dismiss(); idle(); } }
+        tap(tr("Updatelog")); l.at("log"); a.onBackPressed(); idle(); tap(tr("Simulatiemodus")); l.at("knoppen");
+        for (String p : new String[] {"Muis", "Typen", "Scherm", "Apps", "Apps kiezen"}) { tap(tr(p)); l.at(p); }
+        ac.pause().stop().destroy();
+    }
+    static String tr(String s) { return be.dextv.link.Taal.t(s); }
+
+    @Test public void nothingForgottenInTranslation() throws Exception {
+        TvTest.fakeLanguage(); final java.util.Set<String> left = new java.util.TreeSet<String>();
+        pages(new Look() { public void at(String p) {
+            TvTest.texts(a.getWindow().getDecorView(), left); if (dialog() != null) TvTest.texts(dialog().getWindow().getDecorView(), left);
+        } });
+        be.dextv.link.Taal.set(ctx, "nl"); for (String s : left) System.out.println("ZONDER " + s);
+    }
+    void fits(final String code) throws Exception {
+        be.dextv.link.Taal.set(RuntimeEnvironment.getApplication(), code); final java.util.Set<String> out = new java.util.TreeSet<String>();
+        pages(new Look() { public void at(String p) throws Exception { shot("gsm-" + code + "-" + p.replace(" ", "")); TvTest.cut(a.getWindow().getDecorView(), out); } });
+        be.dextv.link.Taal.set(ctx, "nl"); for (String s : out) System.out.println("AFGEKAPT " + code + " " + s);
+    }
+    @Test public void fitsAll() throws Exception { for (String c : be.dextv.link.Taal.CODES) fits(c); }
+
+    /** De taal gaat naar beide kanten mee, ook als ze zonder tablet gekozen is; die van het toestel blijft. */
+    @Test public void languages() throws Exception {
+        ctx = RuntimeEnvironment.getApplication(); be.dextv.link.Taal.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
+        st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneForTest.local(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
+        wait("tablet", new Ok() { public boolean yes() { return find("Tab S7 FE van Tester: Nieuw") != null; } }); tap("Tab S7 FE van Tester: Nieuw");
+        wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin);
+        wait("verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle(); assertTrue(spoken.isEmpty());
+        tv.language("en"); wait("Engels van de tablet", new Ok() { public boolean yes() { return find("Connected") != null && find("Mouse") != null; } }); assertTrue(spoken.isEmpty());
+        ac.pause().stop(); idle(); ac.restart().resume(); final int j = joined; wait("terug", new Ok() { public boolean yes() { return joined > j || find("Connected") != null; } });
+        // op de gsm gekozen, met verbinding
+        tap("Settings"); language(2); wait("Frans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[fr]"); } }); assertNotNull(find("Paramètres"));
+        wait("wens vervuld", new Ok() { public boolean yes() { return !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
+        // zonder verbinding gekozen: de tablet volgt bij het verbinden, ook al zegt hij eerst zijn eigen taal
+        tv.stop(); final int w = joined; idle(); language(3); assertNotNull(find("Ajustes")); assertTrue(ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false));
+        a.onBackPressed(); idle(); spoken.clear(); tablet(); tv.language("fr"); be.dextv.link.Taal.set(ctx, "es");
+        for (int i = 0; i < 40 && joined == w; i++) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1)); Thread.sleep(50); }
+        wait("Spaans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[es]") && !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
+        assertEquals("es", be.dextv.link.Taal.code()); assertEquals(device, java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
+        be.dextv.link.Taal.set(ctx, "nl"); ac.pause().stop().destroy(); tv.stop();
     }
 
     @Test public void wholeRoute() throws Exception {
@@ -251,6 +299,8 @@ public class PhoneTest {
         View s = find("Beeld van DeX"); assertTrue(s.getHeight() > a.getWindow().getDecorView().getHeight() * .9f); touch(s, 0, .5f, .4f, 0); touch(s, 1, .5f, .4f, 60); idle(); shot("q7-dwars-app");
         tap("Staand scherm"); assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, a.getRequestedOrientation()); tap("Startscherm"); ac.pause().stop().destroy();
     }
+
+    @org.junit.Before public void dutch() { be.dextv.link.Taal.set(RuntimeEnvironment.getApplication(), "nl"); }
 
     @Test public void addresses() {
         for (String s : new String[] {"192.168.0.25", " 10.0.0.4:8766 ", "172.20.1.1"}) assertTrue(s, PhoneForTest.address(s));

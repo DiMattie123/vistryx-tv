@@ -73,7 +73,7 @@ public class TvTest {
         ShadowLog.stream = new java.io.PrintStream(System.out) {
             @Override public void println(String x) { if (x != null && x.contains("DexTV")) super.println(x); }
         };
-        ctx = RuntimeEnvironment.getApplication();
+        ctx = RuntimeEnvironment.getApplication(); be.dextv.link.Taal.set(ctx, "nl");
         int V = ApplicationInfo.CATEGORY_VIDEO, G = ApplicationInfo.CATEGORY_GAME, U = ApplicationInfo.CATEGORY_UNDEFINED;
         app("Netflix", "t.netflix", U, 0xFFB20710); app("YouTube", "t.yt", V, 0xFFE62117);
         app("VRT MAX", "t.vrt", U, 0xFF1C2B8C); app("VTM GO", "t.vtm", U, 0xFFD6336C);
@@ -443,6 +443,68 @@ public class TvTest {
         icon("Clash", "t.clash", "com.supercell.clashofclans"); List<App> l = App.load(ctx, was.getWidth(), was.getHeight(), a.appsForTest(), new HashSet<String>()); boolean found = false; for (App n : l) if (n.id.equals("t.clash/.Main")) { found = true; assertEquals(App.FLOW, n.style); } assertTrue(found);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Tegels van je apps"); choose("B: Icoon op kleur"); apps(App.ICON); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_B); shot("t4-startscherm-B"); assertFalse(card("t.spot").card.sameAs(x.card));
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Tegels van je apps"); choose("Huidige"); apps(App.CURRENT); assertTrue(card("t.spot").card.sameAs(was));
+    }
+
+    /** Een nagemaakte taal die elke vertaalde tekst tussen haken zet; wat zonder haken in beeld komt, is vergeten. */
+    static void fakeLanguage() throws Exception {
+        java.lang.reflect.Field w = be.dextv.link.Taal.class.getDeclaredField("words"), n = be.dextv.link.Taal.class.getDeclaredField("now"); w.setAccessible(true); n.setAccessible(true);
+        w.set(null, new HashMap<String, String>() { @Override public String get(Object k) { return "[" + k + "]"; } }); n.set(null, 1);
+    }
+    static void texts(View v, Set<String> out) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        for (CharSequence s : new CharSequence[] {v.getContentDescription(), v instanceof android.widget.TextView ? ((android.widget.TextView) v).getText() : null, v instanceof android.widget.TextView ? ((android.widget.TextView) v).getHint() : null})
+            if (s != null && s.toString().replaceAll("(?s)\\[.*?\\]", "").matches("(?s).*[a-zA-Z]{2}.*")) out.add(s.toString().replace("\n", " / "));
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) texts(((android.view.ViewGroup) v).getChildAt(i), out);
+    }
+    static void clickable(View v, List<View> out) { if (v.isClickable() && v.isFocusable()) out.add(v); if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) clickable(((android.view.ViewGroup) v).getChildAt(i), out); }
+    SettingsMenu menu() throws Exception { java.lang.reflect.Field f = TvActivity.class.getDeclaredField("menu"); f.setAccessible(true); return (SettingsMenu) f.get(a); }
+    /** Loopt alle instellingen af, twee stappen diep. each krijgt elk scherm te zien. */
+    void walk(Runnable each) throws Exception {
+        java.lang.reflect.Field o = TvActivity.class.getDeclaredField("overlay"); o.setAccessible(true); each.run();
+        for (int s = 0; s < SettingsMenu.SECTIONS.length; s++) {
+            menu().main(s); run(60); each.run(); List<View> l = new ArrayList<View>(); clickable((View) o.get(a), l); int n = l.size();
+            for (int i = 0; i < n; i++) {
+                menu().main(s); run(40); l.clear(); clickable((View) o.get(a), l); if (i >= l.size()) break; String d = String.valueOf(l.get(i).getContentDescription()); l.get(i).performClick(); run(60); if (a.isFinishing()) throw new AssertionError(d); each.run();
+                if (!a.overlayForTest()) continue;
+                l.clear(); clickable((View) o.get(a), l); int m = Math.min(l.size(), 24); menu();
+                for (int j = 10; j < m; j++) { l.clear(); clickable((View) o.get(a), l); if (j >= l.size()) break; l.get(j).performClick(); run(40); each.run(); }
+            }
+            st().tiles(0); be.dextv.link.Taal.start(ctx);
+        }
+        a.closeOverlay(); settle(); menu().closed();
+    }
+    Store st() { return new Store(ctx); }
+
+    /** Teksten die niet in hun vak passen. */
+    static void cut(View v, Set<String> out) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        if (v instanceof android.widget.TextView && v.getWidth() > 0) {
+            android.widget.TextView x = (android.widget.TextView) v; android.text.Layout l = x.getLayout();
+            if (l != null) { boolean e = false; for (int i = 0; i < l.getLineCount(); i++) e |= l.getEllipsisCount(i) > 0; if (e || l.getHeight() > x.getHeight() - x.getPaddingTop() - x.getPaddingBottom() + 3) out.add(x.getText().toString()); }
+        }
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) cut(((android.view.ViewGroup) v).getChildAt(i), out);
+    }
+    void fits(String code) throws Exception {
+        be.dextv.link.Taal.set(ctx, code); start(); final Set<String> out = new TreeSet<String>(); final View root = a.getWindow().getDecorView();
+        shot("taal-" + code + "-start"); for (int s : new int[] {3, 5, 8}) { menu().main(s); shot("taal-" + code + "-" + s); } key(KeyEvent.KEYCODE_BUTTON_START);
+        walk(new Runnable() { @Override public void run() { cut(root, out); } }); key(KeyEvent.KEYCODE_BUTTON_X); shot("taal-" + code + "-zoeken"); cut(root, out);
+        for (String s : out) System.out.println("AFGEKAPT " + code + " " + s); be.dextv.link.Taal.set(ctx, "nl");
+    }
+    @Test public void fitsDutch() throws Exception { fits("nl"); }
+    @Test public void fitsEnglish() throws Exception { fits("en"); }
+    @Test public void fitsFrench() throws Exception { fits("fr"); }
+    @Test public void fitsSpanish() throws Exception { fits("es"); }
+
+    @Test public void nothingForgottenInTranslation() throws Exception {
+        fakeLanguage(); new Store(ctx).auto(true); start(); final Set<String> left = new TreeSet<String>(); final View root = a.getWindow().getDecorView();
+        walk(new Runnable() { @Override public void run() { if (be.dextv.link.Taal.t("x").equals("[x]")) texts(root, left); else try { fakeLanguage(); } catch (Exception e) { } } });
+        key(KeyEvent.KEYCODE_BUTTON_Y); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_R1); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_R1); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_X); texts(root, left);
+        Set<String> names = new HashSet<String>(Arrays.asList(be.dextv.link.Taal.NAMES)); for (App x : a.appsForTest()) names.add(x.label); List<String> bad = new ArrayList<String>();
+        for (String s : left) { // namen, datums en maten horen niet vertaald te worden
+            String rest = s.replaceAll("\\[[^\\]]*\\]", "").replaceAll("[0-9]+ [A-Z][a-z]+ 20[0-9]{2}|[0-9.,]+ GB|robolectric|DeX TV|Dutch \\(Belgium\\)|[✓·:•,?0-9. ]+$|^[: ]+", "").trim();
+            if (rest.replaceAll("[^a-zA-Z]", "").length() > 1 && !names.contains(rest)) bad.add(s);
+        }
+        assertTrue(bad.toString(), bad.isEmpty()); be.dextv.link.Taal.set(ctx, "nl");
     }
 
     @Test public void builtInBackgroundsLoad() throws Exception {
@@ -1057,6 +1119,26 @@ public class TvTest {
         wait("uit na herstart", new Ok() { public boolean yes() { return android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0 && !st.adbLeft(); } }); t.onDestroy(); // na een herstart zeker uit
     }
 
+    /** Taal kiezen op de tv en op de gsm: de andere volgt, open instellingen blijven open, en de taal van de tablet blijft. */
+    @Test @Config(shadows = ShDex.class) public void languages() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Remote.resetPauseForTest(); String device = Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
+        final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); start(); run(5000); TvActivity.current = a; TvActivity.focused = true;
+        st().remote(true); DexHomeService.refresh(); final Phone p = new Phone(); be.dextv.remote.PhoneForTest ph = new be.dextv.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
+        wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
+        ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
+        wait("taal bij het verbinden", new Ok() { public boolean yes() { return p.has("lang nl"); } });
+        // op de tv, langs het scherm
+        final View root = a.getWindow().getDecorView(); menu().main(8); settle(); View v = starts(root, "Taal van de app"); assertNotNull(v); press(v); settle(); v = starts(root, "English"); assertNotNull(v); press(v); settle();
+        assertEquals("en", be.dextv.link.Taal.code()); wait("gsm volgt", new Ok() { public boolean yes() { return p.has("lang en"); } }); assertNotNull("rij", starts(root, "English  ✓")); assertTrue(focus(), String.valueOf(root.findFocus().getContentDescription()).startsWith("English")); assertNotNull("venster", starts(root, "Appearance")); assertNotNull("tab", starts(root, "For you")); assertTrue("open", a.overlayForTest());
+        // op de gsm
+        ph.send("set lang fr"); wait("tv volgt", new Ok() { public boolean yes() { return be.dextv.link.Taal.code().equals("fr") && p.has("lang fr"); } }); settle(); assertNotNull(starts(root, "Pour vous")); assertTrue(a.overlayForTest());
+        for (String x : new String[] {"set lang ", "set lang xx", "set lang ../nl", "set lang FR"}) ph.send(x); ph.send("b nix"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals("fr", be.dextv.link.Taal.code());
+        assertEquals("fr", ctx.getSharedPreferences("taal", 0).getString("taal", "")); assertEquals(device, Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
+        // een vers begin leest de bewaarde keuze
+        java.lang.reflect.Field n = be.dextv.link.Taal.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false); be.dextv.link.Taal.start(ctx); assertEquals("Pour vous", be.dextv.link.Taal.t("Voor jou"));
+        be.dextv.link.Taal.set(ctx, "nl"); ph.close(); s.onDestroy(); TvActivity.current = null; TvActivity.focused = false; dex = -1;
+    }
+
     @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Tab van Tester");
@@ -1360,6 +1442,12 @@ public class TvTest {
         run(3000); c.pause(); c.stop(); c.destroy(); ShDex.on = false; dex = -1; a = null;
     }
 
+    static void press(View v) { while (!v.isClickable()) v = (View) v.getParent(); v.performClick(); }
+    static View starts(View v, String d) {
+        if (v.getVisibility() == View.VISIBLE && (String.valueOf(v.getContentDescription()).startsWith(d) || v instanceof android.widget.TextView && ((android.widget.TextView) v).getText().toString().startsWith(d))) return v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { View f = starts(((ViewGroup) v).getChildAt(i), d); if (f != null) return f; }
+        return null;
+    }
     View find(View v, String d) {
         if (d.equals(String.valueOf(v.getContentDescription()))) return v;
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { View f = find(((ViewGroup) v).getChildAt(i), d); if (f != null) return f; }

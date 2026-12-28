@@ -1023,8 +1023,9 @@ final class SettingsMenu {
                 @Override public void run() {
                     be.dextv.link.Taal.set(a, be.dextv.link.Taal.CODES[n]);
                     DexHomeService.refresh(); // ook naar een verbonden gsm
-                    a.build();
-                    language(n);
+                    a.rebuildLanguage(); // eerst het venster van de instellingen terug, daarin hoort deze pagina
+                    a.toPane();
+                    a.menu.language(n);
                 }
             });
         }

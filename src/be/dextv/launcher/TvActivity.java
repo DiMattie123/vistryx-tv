@@ -82,7 +82,7 @@ public class TvActivity extends Activity {
     private Nav overlayNav;
     private View beforeOverlay;
     private Runnable overlayBack;
-    private SettingsMenu menu;
+    SettingsMenu menu;
     private Updates updates;
 
     private ScrollView overlayScroll;
@@ -115,11 +115,14 @@ public class TvActivity extends Activity {
     /** Een andere taal, hier of op de gsm gekozen: alles opnieuw opbouwen, en open instellingen blijven open. */
     static void languageChanged() {
         TvActivity a = current;
-        if (a == null || a.root == null) return;
-        boolean open = a.window != null;
-        int section = open ? a.window.section : 0;
-        a.build();
-        if (open) a.menu.main(section);
+        if (a != null && a.root != null) a.rebuildLanguage();
+    }
+
+    void rebuildLanguage() {
+        boolean open = window != null;
+        int section = open ? window.section : 0;
+        build();
+        if (open) menu.main(section);
     }
 
     int batteryLevel() { return batteryLevel < 0 ? 64 : batteryLevel; }
@@ -1554,6 +1557,7 @@ public class TvActivity extends Activity {
 
     /** Zet de keuze bij de rubrieken voor de volgende pagina getoond wordt. */
     void toRail() { inPane = false; }
+    void toPane() { inPane = true; }
 
     boolean windowShows(int section) { return window != null && window.top && window.section == section; }
 

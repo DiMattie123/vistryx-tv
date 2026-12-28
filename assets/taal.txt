@@ -340,7 +340,7 @@ Uiterlijk	Appearance	Apparence	Apariencia
 Apps	Apps	Applis	Apps
 Samsung DeX	Samsung DeX	Samsung DeX	Samsung DeX
 Systeem	System	Système	Sistema
-Ontwikkelaarsopties	Developer options	Options développeur	Opciones de desarrollador
+Ontwikkelaarsopties	Developer options	Développeur	Desarrollador
 Gelijkmatig	Even	Constante	Uniforme
 Normaal	Normal	Normale	Normal
 Precies	Precise	Précise	Precisa
@@ -494,7 +494,7 @@ Tablet uitschakelen, bij het afsluiticoon naast het tandwiel, altijd met een bev
 Rechtstreeks uitschakelen zonder het menu van Android, aan te zetten bij Instellingen > Systeem	Turn off directly without Android's menu, to be enabled in Settings > System	Éteindre directement sans le menu d'Android, à activer dans Paramètres > Système	Apagado directo sin el menú de Android, se activa en Ajustes > Sistema
 Brengt DeX TV Remote 1.2 mee voor je gsm	Includes DeX TV Remote 1.2 for your phone	Apporte DeX TV Remote 1.2 pour votre téléphone	Incluye DeX TV Remote 1.2 para tu móvil
 Vlot schermbeeld op je gsm, experimenteel met scrcpy: tot 60 beelden per seconde	Smooth screen picture on your phone, experimental with scrcpy: up to 60 pictures per second	Image fluide de l'écran sur votre téléphone, expérimentale avec scrcpy : jusqu'à 60 images par seconde	Imagen fluida de la pantalla en el móvil, experimental con scrcpy: hasta 60 imágenes por segundo
-Updatelog bij Ontwikkelaarsopties	Update log in Developer options	Journal des mises à jour dans Options développeur	Registro de actualizaciones en Opciones de desarrollador
+Updatelog bij Ontwikkelaarsopties	Update log in Developer options	Journal des mises à jour sous Développeur	Registro de actualizaciones en Desarrollador
 Bij Instellingen > Gsm kies je tussen gewoon en vlot beeld	In Settings > Phone you choose between normal and smooth picture	Dans Paramètres > Téléphone, vous choisissez entre image normale et fluide	En Ajustes > Móvil eliges entre imagen normal y fluida
 Volume in beeld als je het harder of zachter zet: Capsule of Balkje	Volume on screen when you turn it up or down: Capsule or Bar	Volume à l'écran quand vous le montez ou le baissez : Capsule ou Barre	Volumen en pantalla al subirlo o bajarlo: Cápsula o Barra
 Je gsm als afstandsbediening, met de app DeX TV Remote	Your phone as a remote, with the DeX TV Remote app	Votre téléphone comme télécommande, avec l'appli DeX TV Remote	Tu móvil como mando a distancia, con la app DeX TV Remote
@@ -504,7 +504,7 @@ Oplaadanimatie: Capsule, Origineel of Ring	Charging animation: Capsule, Original
 DeX TV kan de app op je gsm bijwerken	DeX TV can update the app on your phone	DeX TV peut mettre à jour l'appli de votre téléphone	DeX TV puede actualizar la app del móvil
 Opgelost: de startpagina scrolde mee als je in de instellingen scrolde	Fixed: the home page scrolled along when you scrolled in the settings	Corrigé : la page d'accueil défilait en même temps que les paramètres	Corregido: la página de inicio se desplazaba al desplazarte por los ajustes
 Schakelaar voor de rij Onlangs geopend	Switch for the Recently opened row	Interrupteur pour la rangée Récemment ouvertes	Interruptor para la fila Abiertas recientemente
-Ontwikkelaarsopties, met de testpagina Sluiten herkennen	Developer options, with the test page Detect closing	Options développeur, avec la page de test Détecter la fermeture	Opciones de desarrollador, con la página de prueba Detectar el cierre
+Ontwikkelaarsopties, met de testpagina Sluiten herkennen	Developer options, with the test page Detect closing	Développeur, avec la page de test Détecter la fermeture	Desarrollador, con la página de prueba Detectar el cierre
 Apps verplaatsen in Streaming en muziek, Games en Meer apps	Move apps in Streaming and music, Games and More apps	Déplacer des applis dans Streaming et musique, Jeux et Plus d'applis	Mover apps en Streaming y música, Juegos y Más apps
 DeX TV merkt het als je een app sluit met de knoppen van DeX	DeX TV notices when you close an app with the buttons of DeX	DeX TV remarque quand vous fermez une appli avec les boutons de DeX	DeX TV detecta cuando cierras una app con los botones de DeX
 Apps sluiten vanuit DeX TV zelf is weggehaald	Closing apps from DeX TV itself has been removed	La fermeture d'applis depuis DeX TV a été retirée	Se ha quitado la opción de cerrar apps desde DeX TV

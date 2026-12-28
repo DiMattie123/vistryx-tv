@@ -211,7 +211,7 @@ public final class RemoteActivity extends Activity {
         demo = null;
         if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
         tablet = t;
-        mirror = noFast = syncs = opens = chooses = false;
+        mirror = noFast = syncs = opens = chooses = langs = false;
         field = fast = 0;
         if (t.secret != null) showRemote(); else showPin();
         conn = new Conn(this, store, t, new Conn.Listener() {
@@ -679,8 +679,8 @@ public final class RemoteActivity extends Activity {
     private Film film() {
         return new Film(this, new Film.Listener() {
             @Override public void playing(float ratio) { if (picture != null) picture.live(ratio); }
-            @Override public void speed(int fps) { if (status != null && up()) status.setText("Verbonden · vlot beeld, " + fps + " beelden per seconde"); }
-            @Override public void broken() { slowly("Je gsm kan het vlotte beeld niet afspelen. Je ziet nu het gewone beeld."); }
+            @Override public void speed(int fps) { if (status != null && up()) status.setText(t("Verbonden · vlot beeld, {0} beelden per seconde", fps)); }
+            @Override public void broken() { slowly(t("Je gsm kan het vlotte beeld niet afspelen. Je ziet nu het gewone beeld.")); }
         });
     }
 
