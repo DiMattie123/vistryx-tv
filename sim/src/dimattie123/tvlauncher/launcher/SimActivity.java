@@ -39,6 +39,7 @@ public final class SimActivity extends Activity {
         box.setPadding(dp(20), dp(20), dp(20), dp(32));
         s.addView(box);
         setContentView(s);
+        dimattie123.tvlauncher.link.AskLanguage.show(this, new Runnable() { @Override public void run() { fill(); } });
     }
 
     @Override protected void onResume() { super.onResume(); fill(); }

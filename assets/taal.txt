@@ -462,3 +462,5 @@ Letters in de opstartanimatie: 	Lettering in the startup animation: 	Lettres de 
 De volledige tekst van die licentie staat hieronder.	The full text of that licence is below.	Le texte complet de cette licence figure ci-dessous.	El texto completo de esa licencia está más abajo.
 Alle berghoogtes: 	All mountain heights: 	Tout le relief : 	Todo el relieve: 
 Bewerkt: 	Modified: 	Modifié : 	Modificado: 
+Kies je taal	Choose your language	Choisissez votre langue	Elige tu idioma
+Je kan dit later veranderen bij Instellingen > Systeem.	You can change this later under Settings > System.	Vous pourrez changer cela plus tard dans Paramètres > Système.	Puedes cambiarlo más tarde en Ajustes > Sistema.

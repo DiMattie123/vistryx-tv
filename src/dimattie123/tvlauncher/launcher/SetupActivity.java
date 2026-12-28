@@ -45,6 +45,9 @@ public class SetupActivity extends Activity {
         box.setPadding(dp(28), dp(28), dp(28), dp(40));
         s.addView(box);
         setContentView(s);
+        dimattie123.tvlauncher.link.AskLanguage.show(this, new Runnable() {
+            @Override public void run() { DexHomeService.refresh(); TvActivity.languageChanged(); fill(); }
+        });
     }
 
     @Override protected void onResume() { super.onResume(); fill(); }

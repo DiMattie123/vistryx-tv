@@ -1,0 +1,28 @@
+// Gemaakt door DiMattie123 · © 2026
+package dimattie123.tvlauncher.link;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+
+/** De eerste keer: eerst een taal kiezen, met Engels al aangeduid. */
+public final class AskLanguage {
+    private AskLanguage() {}
+
+    /** Doet niets als er al een taal gekozen is. Na de keuze loopt done. */
+    public static void show(final Activity a, final Runnable done) {
+        if (Taal.chosen(a)) return;
+        String[] names = new String[Taal.ORDER.length];
+        for (int i = 0; i < names.length; i++) names[i] = Taal.NAMES[Taal.ORDER[i]];
+        final int[] at = {0};
+        new AlertDialog.Builder(a).setTitle(Taal.t("Kies je taal")).setCancelable(false)
+                .setSingleChoiceItems(names, 0, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int n) { at[0] = n; }
+                }).setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int n) {
+                        Taal.set(a, Taal.CODES[Taal.ORDER[at[0]]]);
+                        done.run();
+                    }
+                }).show();
+    }
+}

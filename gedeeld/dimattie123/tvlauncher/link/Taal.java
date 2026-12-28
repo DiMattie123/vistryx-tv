@@ -28,18 +28,18 @@ public final class Taal {
 
     private Taal() {}
 
-    /** Eén keer per start van de app; daarna geldt wat set koos. */
+    /** De volgorde bij de vraag van de eerste keer: Engels eerst. */
+    public static final int[] ORDER = {1, 0, 2, 3};
+
+    /** Eén keer per start van de app; daarna geldt wat set koos. Tot je zelf kiest is het Engels, ook als je toestel in een andere taal staat. */
     public static synchronized void start(Context c) {
         if (started) return;
         started = true;
-        use(c, c.getSharedPreferences("taal", Context.MODE_PRIVATE).getString("taal", device()));
+        use(c, c.getSharedPreferences("taal", Context.MODE_PRIVATE).getString("taal", CODES[1]));
     }
 
-    /** Tot je zelf kiest: de taal van het toestel, of Engels als we die niet hebben. */
-    private static String device() {
-        String s = Locale.getDefault().getLanguage();
-        return Arrays.asList(CODES).contains(s) ? s : CODES[1];
-    }
+    /** Koos je al een taal, hier of op je andere toestel? */
+    public static boolean chosen(Context c) { return c.getSharedPreferences("taal", Context.MODE_PRIVATE).contains("taal"); }
 
     public static synchronized void set(Context c, String code) {
         started = true;

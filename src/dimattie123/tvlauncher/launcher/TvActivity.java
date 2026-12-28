@@ -222,6 +222,28 @@ public class TvActivity extends Activity {
         p.item(label, how, new Runnable() { @Override public void run() { if (!start(new Intent(to), false)) start(new Intent(Settings.ACTION_SETTINGS), true); } });
     }
 
+    /** De vraag naar de taal staat in beeld; die kan je niet wegklikken. */
+    private boolean asking;
+
+    /** De allereerste keer: kies een taal, voor de opstartanimatie en het startscherm. */
+    private void askLanguage() {
+        Panel p = panel(t("Kies je taal"), null);
+        p.note(t("Je kan dit later veranderen bij Instellingen > Systeem."));
+        for (int i : dimattie123.tvlauncher.link.Taal.ORDER) {
+            final String code = dimattie123.tvlauncher.link.Taal.CODES[i];
+            p.item(dimattie123.tvlauncher.link.Taal.NAMES[i], new Runnable() {
+                @Override public void run() {
+                    dimattie123.tvlauncher.link.Taal.set(TvActivity.this, code);
+                    DexHomeService.refresh();
+                    rebuildLanguage(); // gaat daarna verder met opstarten, zie build
+                }
+            });
+        }
+        p.show(0);
+        overlay.setBackgroundColor(0xFF05080F); // het startscherm nog niet tonen
+        asking = true;
+    }
+
     /** De eerste keer: wat voor versie dit is. */
     private void notice() {
         final boolean service = SetupActivity.hasService(this) && !SetupActivity.serviceOn(this);
@@ -295,7 +317,7 @@ public class TvActivity extends Activity {
     private void cover() {
         if (splash != null) splash.stop();
         hideCursor();
-        splash = new Splash(this, Logo.VIDEO, store.intro() != 1, new Runnable() {
+        splash = new Splash(this, Logo.video(), store.intro() != 1, new Runnable() {
             @Override public void run() { Rumble.intro(store, Logo.BASS); }
         }, new Runnable() {
             @Override public void run() { splash = null; Rumble.stop(); move(); handler.postDelayed(askService, 700); }
@@ -338,7 +360,9 @@ public class TvActivity extends Activity {
         current = this;
         if (resumed) { lastResumed = SystemClock.uptimeMillis(); shownOn = Dex.display(this).getDisplayId(); }
         front = true;
-        introIfDue();
+        if (!dimattie123.tvlauncher.link.Taal.chosen(this)) { if (!asking) askLanguage(); }
+        else if (asking) rebuildLanguage(); // intussen op een ander scherm of op de gsm gekozen
+        else introIfDue();
         move();
         watch();
         rotate(false);
@@ -393,6 +417,7 @@ public class TvActivity extends Activity {
         super.onNewIntent(i);
         // Home-knop terwijl we al open zijn: terug naar het begin.
         active();
+        if (asking) return;
         closeOverlay();
         show(HOME, false);
         if (splash == null) Sounds.play(Sounds.HOME);
@@ -522,6 +547,8 @@ public class TvActivity extends Activity {
         measureScreen();
         builtWidth = width;
         builtHeight = height;
+        boolean asked = asking;
+        asking = false;
         overlay = null;
         overlayNav = null;
         window = null;
@@ -567,6 +594,10 @@ public class TvActivity extends Activity {
         hideBars();
         loadBackground();
         rebuild();
+        if (!asked) return;
+        if (!dimattie123.tvlauncher.link.Taal.chosen(this)) { askLanguage(); return; }
+        if (front) introIfDue();
+        handler.postDelayed(askService, 700);
     }
 
     private void updateDim() {
@@ -1932,6 +1963,7 @@ public class TvActivity extends Activity {
     interface Slide { String text(int v); void set(int v); }
 
     private void openOverlay(Theme th) {
+        asking = false;
         closeOverlay();
         beforeOverlay = focused();
         overlay = new FrameLayout(this);
@@ -1948,7 +1980,7 @@ public class TvActivity extends Activity {
     }
 
     boolean closeOverlay() {
-        if (overlay == null) return false;
+        if (overlay == null || asking) return false;
         View back = beforeOverlay;
         // Eerst de focus terugzetten, anders springt ze even naar een willekeurige plek.
         overlayNav = null;
@@ -2208,6 +2240,12 @@ public class TvActivity extends Activity {
         pressedView = null;
     }
 
+    /** De toetsen waarmee je de vraag naar de taal beantwoordt. */
+    private static boolean answers(int k) {
+        return k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_TAB || k == KeyEvent.KEYCODE_BUTTON_A
+                || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER;
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
@@ -2244,6 +2282,7 @@ public class TvActivity extends Activity {
             if (k == 0) return true;
         }
         if (down) input(DexHomeService.fromPad(e) ? PAD : KEYBOARD);
+        if (asking && !answers(k)) return !e.isSystem() || k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_MENU || k == KeyEvent.KEYCODE_SEARCH || super.dispatchKeyEvent(e);
         if (k == KeyEvent.KEYCODE_BUTTON_A && first && cursorShown() && hoverCursor() == null) {
             android.graphics.Rect r = new android.graphics.Rect();
             if (overlayTitle != null && overlayTitle.getGlobalVisibleRect(r) && r.contains((int) cx, (int) cy)) back();
@@ -2421,6 +2460,7 @@ public class TvActivity extends Activity {
 
     /** Terug sluit nooit het startscherm zelf. */
     private void back() {
+        if (asking) return;
         mouse = false;
         if (overlayBack != null && !(window != null && window.top && !inPane)) { Sounds.play(Sounds.BACK); overlayBack.run(); return; }
         if (closeOverlay()) { Sounds.play(Sounds.BACK); return; }

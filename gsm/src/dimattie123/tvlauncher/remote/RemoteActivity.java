@@ -83,6 +83,8 @@ public final class RemoteActivity extends Activity {
         // Uit de lijst met recente apps komt dezelfde opdracht terug; die is dan al uitgevoerd.
         if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) take(getIntent());
         if (Demo.does != null) startDemo();
+        // Eenmaal verbonden neemt deze app de taal van de tv over.
+        dimattie123.tvlauncher.link.AskLanguage.show(this, new Runnable() { @Override public void run() { recreate(); } });
     }
 
     @Override

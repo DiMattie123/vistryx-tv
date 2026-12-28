@@ -164,3 +164,4 @@ Enter kan niet op dit toestel met DeX. Kies de zoekknop op de tv.	Enter is not p
 Typen op de tv. Kies daarna daar de zoekknop, want Enter kan niet.	Typing on the TV. Then choose the search button there, because Enter is not possible.	Saisie sur la télé. Choisissez-y ensuite le bouton de recherche, car Entrée n'est pas possible.	Escribir en la tele. Después elige allí el botón de búsqueda, porque Intro no es posible.
 De volledige tekst van de Apache-licentie:	The full text of the Apache licence:	Le texte complet de la licence Apache :	El texto completo de la licencia Apache:
 Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan.	The play and pause icon is composed of shapes from it.	L'icône lecture et pause est composée de formes de cette série.	El icono de reproducir y pausar está compuesto con formas de esa serie.
+Kies je taal	Choose your language	Choisissez votre langue	Elige tu idioma
