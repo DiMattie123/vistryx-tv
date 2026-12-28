@@ -18,10 +18,10 @@ def keys(files, extra):
             if l.count('=') == 2 and not l.startswith('#'): out += [x.strip() for x in l.split('=')[1:]]
     return list(dict.fromkeys(k for k in out if re.search('[A-Za-z]{2}', k)))
 LISTS = 'NAMES ABOUT ACTIONS LABELS SHORT SECTIONS CURVES STRENGTHS THEMES  EFFECT_NAMES TILES  TABS ROWS LOOKS APPS'.split()
-SHARED = [f for f in glob.glob('gedeeld/dimattie123/tvlauncher/link/*.java') if not f.endswith('Taal.java')]
-SETS = {'assets/taal.txt': (glob.glob('src/dimattie123/tvlauncher/**/*.java', recursive=True) + SHARED, ['assets/geluid/index.txt', 'assets/bediening/index.txt']),
-        'gsm/assets/taal.txt': (glob.glob('gsm/src/dimattie123/tvlauncher/remote/*.java') + SHARED, []),
-        'sim/assets/taal.txt': (glob.glob('sim/src/dimattie123/tvlauncher/launcher/*.java'), [])}
+SHARED = [f for f in glob.glob('gedeeld/dimattie123/vistryx/link/*.java') if not f.endswith('Taal.java')]
+SETS = {'assets/taal.txt': (glob.glob('src/dimattie123/vistryx/**/*.java', recursive=True) + SHARED, ['assets/geluid/index.txt', 'assets/bediening/index.txt']),
+        'gsm/assets/taal.txt': (glob.glob('gsm/src/dimattie123/vistryx/remote/*.java') + SHARED, []),
+        'sim/assets/taal.txt': (glob.glob('sim/src/dimattie123/vistryx/launcher/*.java'), [])}
 bad = 0
 for target, (files, extra) in SETS.items():
     have = {}

@@ -1,6 +1,6 @@
 # Gemaakt door DiMattie123 · © 2026
 # test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
-# test/runtest.sh tv <argumenten>     draait met de resources van TV Launcher; gsm <argumenten> met die van de gsm-app
+# test/runtest.sh tv <argumenten>     draait met de resources van VISTRYX TV; gsm <argumenten> met die van de gsm-app
 # LIB=<map> kiest een andere Robolectric: 4.16 voor Android 16 (S26Test, S26PhoneTest), 4.18 voor Android 17 (A17Test, A17PhoneTest)
 set -e
 cd "$(dirname "$0")/.."; mkdir -p /tmp/shots /tmp/rl
@@ -12,7 +12,7 @@ if [ "$WHAT" = compile ]; then
   javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d "$TC" $(find src gedeeld gsm/src out/gen gsm/out/gen test sim/src -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
   exit
 fi
-if [ "$WHAT" = sim ]; then DIR=sim PKG=dimattie123.tvlauncher.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=gsm PKG=dimattie123.tvlauncher.remote MIN=26; else DIR=. PKG=dimattie123.tvlauncher.launcher MIN=26; fi
+if [ "$WHAT" = sim ]; then DIR=sim PKG=dimattie123.vistryx.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=gsm PKG=dimattie123.vistryx.remote MIN=26; else DIR=. PKG=dimattie123.vistryx.launcher MIN=26; fi
 C=/tmp/tc-$WHAT/com/android/tools; mkdir -p $C
 cat > $C/test_config.properties <<P
 android_merged_manifest=$R/$DIR/out/AndroidManifest.xml

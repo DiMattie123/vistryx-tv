@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Simulatie: de schermen van TV Launcher en de afstandsbediening bekijken. Bewust zonder internet, dienst of andere toestemmingen. -->
+<!-- Simulatie: de schermen van VISTRYX TV en de afstandsbediening bekijken. Bewust zonder internet, dienst of andere toestemmingen. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dimattie123.tvlauncher.launcher">
+    package="dimattie123.vistryx.launcher">
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -24,7 +24,7 @@
         <activity android:name=".PreviewActivity" android:exported="false" android:theme="@style/Tv"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|touchscreen|colorMode|fontScale" />
         <activity android:name=".SetupActivity" android:exported="false" android:theme="@style/Setup" />
-        <activity android:name="dimattie123.tvlauncher.remote.RemoteActivity" android:exported="false" android:theme="@style/App"
+        <activity android:name="dimattie123.vistryx.remote.RemoteActivity" android:exported="false" android:theme="@style/App"
             android:windowSoftInputMode="adjustResize" android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|fontScale" />
     </application>

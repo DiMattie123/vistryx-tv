@@ -1,8 +1,8 @@
-TV Launcher Test, TV Launcher Remote Test en TV Launcher Simulatie
+VISTRYX TV Test, VISTRYX TV Remote Test en VISTRYX TV Simulatie
 © 2026 DiMattie123. Licentie van de eigen code: zie LICENSE.
 
 Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 december 2026.
-TV Launcher is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
+VISTRYX TV is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
 
 Pictogrammen (res/drawable en gsm/res/drawable)
   Material Icons, Google, Apache License 2.0, zie assets/licenties/apache-2.0.txt

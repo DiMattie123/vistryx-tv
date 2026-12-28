@@ -1,6 +1,6 @@
 #!/bin/bash
 # Gemaakt door DiMattie123 · © 2026
-# Bouwt de simulatie-app uit de broncode van TV Launcher en de afstandsbediening. Zelfde gereedschap en variabelen als ../build.sh.
+# Bouwt de simulatie-app uit de broncode van VISTRYX TV en de afstandsbediening. Zelfde gereedschap en variabelen als ../build.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
@@ -13,11 +13,11 @@ aapt2 compile --dir ../res -o out/tv.zip
 aapt2 compile --dir ../gsm/res -o out/gsm.zip
 aapt2 compile --dir res -o out/sim.zip
 link() {
-  aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A out/assets --auto-add-overlay --extra-packages dimattie123.tvlauncher.remote \
+  aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A out/assets --auto-add-overlay --extra-packages dimattie123.vistryx.remote \
     --min-sdk-version 26 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$@" out/tv.zip -R out/gsm.zip -R out/sim.zip
 }
 link -o out/test.apk
-link -o out/base.apk --java out/gen --rename-manifest-package dimattie123.tvlauncher.simulation
+link -o out/base.apk --java out/gen --rename-manifest-package dimattie123.vistryx.simulation
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
   $(find src ../src ../gsm/src ../gedeeld out/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes

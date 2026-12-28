@@ -1,5 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
-package dimattie123.tvlauncher.launcher;
+package dimattie123.vistryx.launcher;
 
 import org.junit.runner.*;
 import org.junit.runner.manipulation.Filter;

@@ -36,7 +36,7 @@ Jouw apps	Your apps	Vos applis	Tus apps	Deine Apps
 Pijltjes en OK	Arrows and OK	Flèches et OK	Flechas y OK	Pfeiltasten und OK
 Je kan enkel een YouTube-link naar je tv sturen.	You can only send a YouTube link to your TV.	Vous ne pouvez envoyer qu'un lien YouTube à votre téléviseur.	Solo puedes enviar un enlace de YouTube al televisor.	Du kannst nur einen YouTube-Link an deinen Fernseher senden.
 Koppel eerst je toestel met DeX, en deel de video dan opnieuw.	Pair your DeX device first, then share the video again.	Associez d'abord votre appareil avec DeX, puis partagez à nouveau la vidéo.	Vincula primero tu dispositivo con DeX y vuelve a compartir el vídeo.	Kopple zuerst dein Gerät mit DeX und teile das Video dann erneut.
-Veeg je snelle instellingen open, kies bewerken en sleep TV Launcher Remote erbij.	Swipe open your quick settings, choose edit and drag TV Launcher Remote into them.	Ouvrez les réglages rapides, choisissez modifier et faites-y glisser TV Launcher Remote.	Abre los ajustes rápidos, elige editar y arrastra TV Launcher Remote.	Öffne deine Schnelleinstellungen, wähle Bearbeiten und ziehe TV Launcher Remote hinein.
+Veeg je snelle instellingen open, kies bewerken en sleep VISTRYX TV Remote erbij.	Swipe open your quick settings, choose edit and drag VISTRYX TV Remote into them.	Ouvrez les réglages rapides, choisissez modifier et faites-y glisser VISTRYX TV Remote.	Abre los ajustes rápidos, elige editar y arrastra VISTRYX TV Remote.	Öffne deine Schnelleinstellungen, wähle Bearbeiten und ziehe VISTRYX TV Remote hinein.
 De tegel staat al in je snelle instellingen.	The tile is already in your quick settings.	Le bouton est déjà dans vos réglages rapides.	El botón ya está en tus ajustes rápidos.	Die Kachel ist schon in deinen Schnelleinstellungen.
 De tegel staat nu in je snelle instellingen.	The tile is now in your quick settings.	Le bouton est maintenant dans vos réglages rapides.	El botón ya aparece en tus ajustes rápidos.	Die Kachel ist jetzt in deinen Schnelleinstellungen.
 Dat lukte niet. Voeg de tegel zelf toe via bewerken in je snelle instellingen.	That didn't work. Add the tile yourself by editing your quick settings.	Échec. Ajoutez vous-même le bouton en modifiant vos réglages rapides.	No ha funcionado. Añade el botón tú mismo editando los ajustes rápidos.	Das hat nicht geklappt. Füge die Kachel selbst über Bearbeiten in deinen Schnelleinstellungen hinzu.
@@ -47,7 +47,7 @@ Die app kon niet openen op de tv.	That app could not open on the TV.	Cette appli
 Voorbeeld-tv	Example TV	Téléviseur d'exemple	Televisor de ejemplo	Beispiel-TV
 Simulatie: 	Simulation: 	Simulation : 	Simulación: 	Simulation: 
 Instellingen	Settings	Paramètres	Ajustes	Einstellungen
-TV Launcher Remote	TV Launcher Remote	TV Launcher Remote	TV Launcher Remote	TV Launcher Remote
+VISTRYX TV Remote	VISTRYX TV Remote	VISTRYX TV Remote	VISTRYX TV Remote	VISTRYX TV Remote
 Simulatiemodus	Simulation mode	Mode simulation	Modo simulación	Simulationsmodus
 Bekijk de app met een nagebootste tv, zonder verbinding	See the app with an imitation TV, without a connection	Découvrez l'appli avec un téléviseur simulé, sans connexion	Prueba la app con un televisor simulado, sin conexión	Sieh dir die App mit einem simulierten Fernseher an, ohne Verbindung
 Volumeknoppen	Volume keys	Touches de volume	Botones de volumen	Lautstärketasten
@@ -59,7 +59,7 @@ Trillen bij aanraken	Vibrate on touch	Vibrer au toucher	Vibrar al tocar	Vibriere
 Aan, licht zoals bij typen	On, light as when typing	Activé, léger comme en tapant	Activado, suave como al escribir	Ein, leicht wie beim Tippen
 Uit	Off	Désactivé	Desactivado	Aus
 Taal van de app	App language	Langue de l'appli	Idioma de la app	Sprache der App
-\nGaat ook in TV Launcher in zodra je verbindt	\nAlso applies to TV Launcher once you connect	\nS'applique aussi à TV Launcher dès que vous vous connectez	\nTambién se aplica en TV Launcher cuando te conectes	\nGilt auch in TV Launcher, sobald du verbunden bist
+\nGaat ook in VISTRYX TV in zodra je verbindt	\nAlso applies to VISTRYX TV once you connect	\nS'applique aussi à VISTRYX TV dès que vous vous connectez	\nTambién se aplica en VISTRYX TV cuando te conectes	\nGilt auch in VISTRYX TV, sobald du verbunden bist
 Thema	Theme	Thème	Tema	Design
 Annuleren	Cancel	Annuler	Cancelar	Abbrechen
 Sluiten	Close	Fermer	Cerrar	Schließen
@@ -70,13 +70,13 @@ Apps laden…	Loading apps…	Chargement des applis…	Cargando apps…	Apps wer
 Hier komen de apps die je kiest. Er staan er nu nog geen in.	The apps you choose appear here. There are none yet.	Les applis que vous choisissez apparaissent ici. Il n'y en a pas encore.	Aquí aparecen las apps que elijas. Todavía no hay ninguna.	Hier erscheinen die Apps, die du auswählst. Es sind noch keine da.
 {0} openen op tv	Open {0} on TV	Ouvrir {0} sur le téléviseur	Abrir {0} en el televisor	{0} auf dem Fernseher öffnen
 Apps kiezen	Choose apps	Choisir des applis	Elegir apps	Apps auswählen
-Er is nu even geen verbinding met TV Launcher.	There is no connection to TV Launcher right now.	Il n'y a pas de connexion à TV Launcher pour le moment.	Ahora mismo no hay conexión con TV Launcher.	Im Moment gibt es keine Verbindung zu TV Launcher.
+Er is nu even geen verbinding met VISTRYX TV.	There is no connection to VISTRYX TV right now.	Il n'y a pas de connexion à VISTRYX TV pour le moment.	Ahora mismo no hay conexión con VISTRYX TV.	Im Moment gibt es keine Verbindung zu VISTRYX TV.
 Wat je aanvinkt, komt in het tabblad Apps op je gsm. De rijen op je tv blijven zoals ze zijn.	What you tick appears in the Apps tab on your phone. The rows on your TV stay as they are.	Ce que vous cochez apparaît dans l'onglet Applis de votre téléphone. Les rangées du téléviseur ne changent pas.	Lo que marques aparece en la pestaña Apps del móvil. Las filas del televisor no cambian.	Was du ankreuzt, erscheint im Tab Apps auf deinem Handy. Die Reihen auf deinem Fernseher bleiben, wie sie sind.
 Zelfde apps als de rij Jouw apps op je tv	Same apps as the Your apps row on your TV	Mêmes applis que la rangée Vos applis du téléviseur	Las mismas apps que la fila Tus apps del televisor	Dieselben Apps wie in der Reihe Deine Apps auf deinem Fernseher
 Klaar	Done	Terminé	Listo	Fertig
 , gekozen	, selected	, sélectionnée	, elegida	, ausgewählt
 , niet gekozen	, not selected	, non sélectionnée	, no elegida	, nicht ausgewählt
-Toestellen met TV Launcher op je wifi	Devices with TV Launcher on your Wi-Fi	Appareils avec TV Launcher sur votre Wi-Fi	Dispositivos con TV Launcher en tu wifi	Geräte mit TV Launcher in deinem WLAN
+Toestellen met VISTRYX TV op je wifi	Devices with VISTRYX TV on your Wi-Fi	Appareils avec VISTRYX TV sur votre Wi-Fi	Dispositivos con VISTRYX TV en tu wifi	Geräte mit VISTRYX TV in deinem WLAN
 Zelf een adres ingeven	Enter an address yourself	Saisir une adresse	Introducir una dirección	Adresse selbst eingeben
 Gekoppeld, nu niet gevonden	Paired, not found right now	Associée, introuvable pour le moment	Vinculada, ahora no se encuentra	Gekoppelt, gerade nicht gefunden
 Gekoppeld, klaar om te verbinden	Paired, ready to connect	Associée, prête à se connecter	Vinculada, lista para conectar	Gekoppelt, bereit zum Verbinden
@@ -105,9 +105,9 @@ Toestellen	Devices	Appareils	Dispositivos	Geräte
 Knoppen	Buttons	Boutons	Botones	Tasten
 Muis	Mouse	Souris	Ratón	Maus
 Apps	Apps	Applis	Apps	Apps
-Simulatie, niet verbonden met TV Launcher	Simulation, not connected to TV Launcher	Simulation, non connecté à TV Launcher	Simulación, sin conexión con TV Launcher	Simulation, nicht mit TV Launcher verbunden
+Simulatie, niet verbonden met VISTRYX TV	Simulation, not connected to VISTRYX TV	Simulation, non connecté à VISTRYX TV	Simulación, sin conexión con VISTRYX TV	Simulation, nicht mit VISTRYX TV verbunden
 Verbonden	Connected	Connecté	Conectado	Verbunden
-Startscherm van TV Launcher	TV Launcher home screen	Écran d'accueil de TV Launcher	Pantalla de inicio de TV Launcher	Startbildschirm von TV Launcher
+Startscherm van VISTRYX TV	VISTRYX TV home screen	Écran d'accueil de VISTRYX TV	Pantalla de inicio de VISTRYX TV	Startbildschirm von VISTRYX TV
 Afspelen of pauzeren	Play or pause	Lecture ou pause	Reproducir o pausar	Wiedergabe oder Pause
 Zachter	Quieter	Moins fort	Más bajo	Leiser
 Dempen	Mute	Couper le son	Silenciar	Stumm
@@ -116,38 +116,38 @@ Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast vo
 Typ hier	Type here	Écrivez ici	Escribe aquí	Hier tippen
 Wissen op de tv	Erase on the TV	Effacer sur le téléviseur	Borrar en el televisor	Am Fernseher löschen
 Kies eerst een tekstveld op de tv	First select a text field on the TV	Choisissez d'abord un champ de texte sur le téléviseur	Elige primero un campo de texto en el televisor	Wähle zuerst ein Textfeld am Fernseher
-Zoeken in TV Launcher	Search in TV Launcher	Rechercher dans TV Launcher	Buscar en TV Launcher	In TV Launcher suchen
+Zoeken in VISTRYX TV	Search in VISTRYX TV	Rechercher dans VISTRYX TV	Buscar en VISTRYX TV	In VISTRYX TV suchen
 Wachtwoord op de tv	Password on the TV	Mot de passe sur le téléviseur	Contraseña en el televisor	Passwort am Fernseher
 Typen op de tv	Type on the TV	Écrire sur le téléviseur	Escribir en el televisor	Am Fernseher tippen
 Donker	Dark	Sombre	Oscuro	Dunkel
 Licht	Light	Clair	Claro	Hell
 Zoals mijn gsm	Same as my phone	Comme mon téléphone	Como mi móvil	Wie mein Handy
 Muismat	Touchpad	Pavé tactile	Panel táctil	Touchpad
-TV Launcher en TV Launcher Remote passen niet bij elkaar. Installeer van allebei de nieuwste testversie.	TV Launcher and TV Launcher Remote don't match. Install the latest test version of both.	TV Launcher et TV Launcher Remote ne sont pas compatibles. Installez la dernière version de test des deux.	TV Launcher y TV Launcher Remote no son compatibles. Instala la última versión de prueba de ambas.	TV Launcher und TV Launcher Remote passen nicht zusammen. Installiere von beiden die neueste Testversion.
+VISTRYX TV en VISTRYX TV Remote passen niet bij elkaar. Installeer van allebei de nieuwste testversie.	VISTRYX TV and VISTRYX TV Remote don't match. Install the latest test version of both.	VISTRYX TV et VISTRYX TV Remote ne sont pas compatibles. Installez la dernière version de test des deux.	VISTRYX TV y VISTRYX TV Remote no son compatibles. Instala la última versión de prueba de ambas.	VISTRYX TV und VISTRYX TV Remote passen nicht zusammen. Installiere von beiden die neueste Testversion.
 Films	Films	Films	Películas	Filme
 Series	Series	Séries	Series	Serien
 Muziek	Music	Musique	Música	Musik
 Foto's	Photos	Photos	Fotos	Fotos
 Games	Games	Jeux	Juegos	Spiele
 Nieuws	News	Actualités	Noticias	Nachrichten
-Je tv kon deze video niet openen. Installeer van TV Launcher en TV Launcher Remote de nieuwste testversie.	Your TV couldn't open this video. Install the latest test version of TV Launcher and TV Launcher Remote.	Votre téléviseur n'a pas pu ouvrir cette vidéo. Installez la dernière version de test de TV Launcher et de TV Launcher Remote.	Tu televisor no pudo abrir este vídeo. Instala la última versión de prueba de TV Launcher y TV Launcher Remote.	Dein Fernseher konnte dieses Video nicht öffnen. Installiere die neueste Testversion von TV Launcher und TV Launcher Remote.
+Je tv kon deze video niet openen. Installeer van VISTRYX TV en VISTRYX TV Remote de nieuwste testversie.	Your TV couldn't open this video. Install the latest test version of VISTRYX TV and VISTRYX TV Remote.	Votre téléviseur n'a pas pu ouvrir cette vidéo. Installez la dernière version de test de VISTRYX TV et de VISTRYX TV Remote.	Tu televisor no pudo abrir este vídeo. Instala la última versión de prueba de VISTRYX TV y VISTRYX TV Remote.	Dein Fernseher konnte dieses Video nicht öffnen. Installiere die neueste Testversion von VISTRYX TV und VISTRYX TV Remote.
 Licenties	Licences	Licences	Licencias	Lizenzen
 Wat van anderen is	What was made by others	Ce qui vient d'autres auteurs	Lo que es obra de otros	Was von anderen stammt
-TV Launcher Remote, gemaakt door DiMattie123	TV Launcher Remote, made by DiMattie123	TV Launcher Remote, créé par DiMattie123	TV Launcher Remote, creado por DiMattie123	TV Launcher Remote, gemacht von DiMattie123
+VISTRYX TV Remote, gemaakt door DiMattie123	VISTRYX TV Remote, made by DiMattie123	VISTRYX TV Remote, créé par DiMattie123	VISTRYX TV Remote, creado por DiMattie123	VISTRYX TV Remote, gemacht von DiMattie123
 Testversie 	Test version 	Version de test 	Versión de prueba 	Testversion 
  DiMattie123 · Op eigen risico	 DiMattie123 · At your own risk	 DiMattie123 · À vos propres risques	 DiMattie123 · Bajo tu propia responsabilidad	 DiMattie123 · Auf eigene Gefahr
-Werkt enkel met de testversie van TV Launcher. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.	Only works with the test version of TV Launcher. Not a Samsung product. Samsung, Samsung DeX and DeX are trademarks of Samsung Electronics.	Fonctionne uniquement avec la version de test de TV Launcher. N'est pas un produit Samsung. Samsung, Samsung DeX et DeX sont des marques de Samsung Electronics.	Solo funciona con la versión de prueba de TV Launcher. No es un producto de Samsung. Samsung, Samsung DeX y DeX son marcas de Samsung Electronics.	Funktioniert nur mit der Testversion von TV Launcher. Kein Produkt von Samsung. Samsung, Samsung DeX und DeX sind Marken von Samsung Electronics.
+Werkt enkel met de testversie van VISTRYX TV. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.	Only works with the test version of VISTRYX TV. Not a Samsung product. Samsung, Samsung DeX and DeX are trademarks of Samsung Electronics.	Fonctionne uniquement avec la version de test de VISTRYX TV. N'est pas un produit Samsung. Samsung, Samsung DeX et DeX sont des marques de Samsung Electronics.	Solo funciona con la versión de prueba de VISTRYX TV. No es un producto de Samsung. Samsung, Samsung DeX y DeX son marcas de Samsung Electronics.	Funktioniert nur mit der Testversion von VISTRYX TV. Kein Produkt von Samsung. Samsung, Samsung DeX und DeX sind Marken von Samsung Electronics.
 Pictogrammen: 	Icons: 	Icônes : 	Iconos: 	Symbole: 
- · werkt enkel met de testversie van TV Launcher	 · only works with the TV Launcher test version	 · fonctionne uniquement avec la version de test de TV Launcher	 · solo funciona con la versión de prueba de TV Launcher	 · funktioniert nur mit der Testversion von TV Launcher
+ · werkt enkel met de testversie van VISTRYX TV	 · only works with the VISTRYX TV test version	 · fonctionne uniquement avec la version de test de VISTRYX TV	 · solo funciona con la versión de prueba de VISTRYX TV	 · funktioniert nur mit der Testversion von VISTRYX TV
 Verbind eerst met je toestel met DeX. Dan zegt het zelf wat het kan.	Connect to your device with DeX first. It will then say what it can do.	Connectez-vous d'abord à votre appareil avec DeX. Il indiquera alors ce qu'il peut faire.	Conéctate primero a tu dispositivo con DeX. Entonces dirá qué puede hacer.	Verbinde dich zuerst mit deinem Gerät mit DeX. Dann sagt es selbst, was es kann.
 Op {0} met Android {1}:	On {0} with Android {1}:	Sur {0} avec Android {1} :	En {0} con Android {1}:	Auf {0} mit Android {1}:
-Alles in TV Launcher zelf, apps openen, volume, afspelen, terug en startscherm	Everything in TV Launcher itself, opening apps, volume, playback, back and home	Tout dans TV Launcher, ouvrir des apps, volume, lecture, retour et accueil	Todo en TV Launcher, abrir apps, volumen, reproducción, atrás e inicio	Alles in TV Launcher selbst, Apps öffnen, Lautstärke, Wiedergabe, zurück und Startbildschirm
+Alles in VISTRYX TV zelf, apps openen, volume, afspelen, terug en startscherm	Everything in VISTRYX TV itself, opening apps, volume, playback, back and home	Tout dans VISTRYX TV, ouvrir des apps, volume, lecture, retour et accueil	Todo en VISTRYX TV, abrir apps, volumen, reproducción, atrás e inicio	Alles in VISTRYX TV selbst, Apps öffnen, Lautstärke, Wiedergabe, zurück und Startbildschirm
 Pijltjes en OK in andere apps	Arrows and OK in other apps	Flèches et OK dans les autres apps	Flechas y OK en otras apps	Pfeiltasten und OK in anderen Apps
 Pijltjes en OK in andere apps: ze springen van knop naar knop. Lukt dat niet in een app, gebruik dan de muis.	Arrows and OK in other apps: they jump from button to button. If that fails in an app, use the mouse.	Flèches et OK dans les autres apps : elles passent de bouton en bouton. Si cela échoue dans une app, utilisez la souris.	Flechas y OK en otras apps: saltan de botón en botón. Si no funciona en una app, usa el ratón.	Pfeiltasten und OK in anderen Apps: Sie springen von Taste zu Taste. Klappt das in einer App nicht, nimm die Maus.
 Muis: klikken, lang drukken, scrollen en slepen	Mouse: click, long press, scroll and drag	Souris : cliquer, appuyer longuement, faire défiler et glisser	Ratón: hacer clic, mantener pulsado, desplazar y arrastrar	Maus: klicken, lang drücken, scrollen und ziehen
 Muis: klikken, lang drukken en scrollen gaan. Slepen kan daar niet.	Mouse: clicking, long pressing and scrolling work. Dragging is not possible there.	Souris : cliquer, appuyer longuement et faire défiler marchent. Glisser n'y est pas possible.	Ratón: hacer clic, mantener pulsado y desplazar funciona. Arrastrar no es posible ahí.	Maus: Klicken, lang drücken und scrollen gehen. Ziehen geht dort nicht.
 Muispijl op de tv	Pointer on the TV	Pointeur sur la télé	Puntero en la tele	Mauszeiger auf dem Fernseher
-Muispijl: enkel te zien in TV Launcher zelf. Sta op dat toestel Weergeven over andere apps toe om hem overal te zien.	Pointer: only visible in TV Launcher itself. Allow Appear on top on that device to see it everywhere.	Pointeur : visible seulement dans TV Launcher. Autorisez Superposition aux autres apps sur cet appareil pour le voir partout.	Puntero: solo visible en TV Launcher. Permite Mostrar sobre otras apps en ese dispositivo para verlo en todas partes.	Mauszeiger: nur in TV Launcher selbst zu sehen. Erlaube auf dem Gerät Über anderen Apps einblenden, um ihn überall zu sehen.
+Muispijl: enkel te zien in VISTRYX TV zelf. Sta op dat toestel Weergeven over andere apps toe om hem overal te zien.	Pointer: only visible in VISTRYX TV itself. Allow Appear on top on that device to see it everywhere.	Pointeur : visible seulement dans VISTRYX TV. Autorisez Superposition aux autres apps sur cet appareil pour le voir partout.	Puntero: solo visible en VISTRYX TV. Permite Mostrar sobre otras apps en ese dispositivo para verlo en todas partes.	Mauszeiger: nur in VISTRYX TV selbst zu sehen. Erlaube auf dem Gerät Über anderen Apps einblenden, um ihn überall zu sehen.
 Typen in andere apps	Typing in other apps	Saisie dans les autres apps	Escribir en otras apps	Tippen in anderen Apps
 Typen in andere apps gaat in de meeste apps, niet in alle.	Typing in other apps works in most apps, not in all.	La saisie marche dans la plupart des apps, pas dans toutes.	Escribir funciona en la mayoría de las apps, no en todas.	Tippen in anderen Apps geht in den meisten Apps, nicht in allen.
 Typen in andere apps gaat in de meeste apps. Enter bestaat daar niet, kies de zoekknop op de tv.	Typing in other apps works in most apps. Enter does not exist there, choose the search button on the TV.	La saisie marche dans la plupart des apps. Entrée n'y existe pas, choisissez le bouton de recherche sur la télé.	Escribir funciona en la mayoría de las apps. Allí no existe Intro, elige el botón de búsqueda en la tele.	Tippen in anderen Apps geht in den meisten Apps. Enter gibt es dort nicht, wähle die Suchtaste am Fernseher.

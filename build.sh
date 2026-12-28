@@ -21,7 +21,7 @@ fi
 aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/test.apk out/res.zip
 aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --java out/gen \
-  --rename-manifest-package dimattie123.tvlauncher \
+  --rename-manifest-package dimattie123.vistryx \
   --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \

@@ -1,5 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
-package dimattie123.tvlauncher.launcher;
+package dimattie123.vistryx.launcher;
 
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
@@ -55,7 +55,7 @@ public class OldTest extends TvTest {
             android.view.accessibility.AccessibilityWindowInfo w = android.view.accessibility.AccessibilityWindowInfo.obtain(); ShadowAccessibilityWindowInfo sw = shadowOf(w); sw.setType(1); sw.setFocused(true); sw.setRoot(root);
             shadowOf(s).setWindowsOnDisplay(dex, Collections.singletonList(w));
         }
-        new Store(ctx).remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.tvlauncher.remote.PhoneForTest ph = new dimattie123.tvlauncher.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
+        new Store(ctx).remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
         wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
         // de gsm hoort wat hier kan
