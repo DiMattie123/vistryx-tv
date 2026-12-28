@@ -1085,10 +1085,39 @@ public class TvActivity extends Activity {
         if (isPreview()) { leave(); return; }
         Panel p = panel("DeX TV afsluiten?", null);
         p.small = true;
-        p.note("Je ziet dan het gewone DeX-bureaublad.");
+        p.note("Na Afsluiten zie je het gewone DeX-bureaublad.");
         p.button("Annuleren", false, new Runnable() { @Override public void run() { closeOverlay(); } });
         p.button("Afsluiten", true, new Runnable() { @Override public void run() { leave(); } });
+        p.item("Tablet uitschakelen", store.powerDirect() && store.fastPaired() ? "Je tablet gaat helemaal uit, we vragen het eerst nog eens" : "Opent het aan/uit-menu van Android", new Runnable() {
+            @Override public void run() { if (store.powerDirect() && store.fastPaired()) askPowerOff(); else powerOff(); }
+        });
         p.show(0);
+    }
+
+    /** Hierna gaat de tablet echt uit, dus altijd nog een aparte vraag, met de keuze op Annuleren. Het menu van Android vraagt het zelf. */
+    private void askPowerOff() {
+        Panel p = panel("Tablet uitschakelen?", null);
+        p.small = true;
+        p.note("Alle apps sluiten en je tablet gaat helemaal uit. Aanzetten doe je met de knop op de tablet.");
+        p.button("Annuleren", false, new Runnable() { @Override public void run() { closeOverlay(); } });
+        p.button("Uitschakelen", true, new Runnable() { @Override public void run() { powerOff(); } });
+        p.show(0);
+    }
+
+    /** Het menu van Android staat niet op de tv, dus wacht hier niet voor niets. */
+    void lookAtTablet() {
+        if (overlay != null) { say("Kies Power off in het aan/uit-menu op je tablet."); return; } // niet door een ander venster heen
+        Panel p = panel("Kijk op je tablet", null);
+        p.small = true;
+        p.note("Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je tablet. Kies daar Power off.");
+        p.note("Liever alles op de tv? Zet dan Rechtstreeks uitschakelen aan bij Instellingen > Systeem.");
+        p.button("Oké", false, new Runnable() { @Override public void run() { closeOverlay(); } });
+        p.show(0);
+    }
+
+    private void powerOff() {
+        closeOverlay();
+        if (!DexHomeService.powerOff()) say("Zet eerst de dienst van DeX TV aan bij Instellingen > Samsung DeX.");
     }
 
     /** Sluit af. De dienst opent ons pas weer als DeX opnieuw start of als je er zelf om vraagt. */

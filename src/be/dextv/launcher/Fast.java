@@ -47,6 +47,8 @@ final class Fast {
     /** 960 x 540, dus meer dan 480p, en tot 60 beelden per seconde. */
     private static final String OPTIONS = "tunnel_forward=true audio=false control=false cleanup=false send_dummy_byte=false send_device_meta=false "
             + "video_codec=h264 max_size=960 max_fps=60 video_bit_rate=5000000 video_codec_options=i-frame-interval=1";
+    /** Zo lang krijgt de afsluiting om te beginnen, voor wij de verbinding dichtdoen. */
+    private static final int STARTS = 3000;
     private static final int LINGER = 60000, BIGGEST = 4 << 20;
 
     private final Context c;
@@ -78,6 +80,7 @@ final class Fast {
 
     static void forget(Context c, Store store) {
         store.fastPaired(false);
+        store.powerDirect(false);
         if (!key(c).delete()) Log.i("DexTV", "Geen adb-sleutel om te wissen");
     }
 
@@ -108,6 +111,33 @@ final class Fast {
                     Log.w("DexTV", "Koppelen met foutopsporing mislukt", e);
                     problem = "Koppelen werkt niet op deze tablet.";
                 }
+                final String p = problem;
+                main.post(new Runnable() { @Override public void run() { out.done(p); } });
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- tablet uitschakelen
+
+    /** Schakelt de tablet uit via de koppeling. De tekst zegt waarom dat niet lukte; anders is de opdracht gegeven. */
+    void powerOff(final Paired out) {
+        work(new Runnable() {
+            @Override public void run() {
+                String problem = null;
+                try {
+                    Adb a = connect();
+                    store.adbLeft(true);
+                    // Dit is de gewone afsluiting van Android. Het commando wacht tot de tablet uit is, dus wij wachten er niet op.
+                    a.open("exec:svc power shutdown");
+                    SystemClock.sleep(STARTS);
+                } catch (Adb.NotPaired e) {
+                    store.fastPaired(false);
+                    problem = "Android kent DeX TV niet meer.";
+                } catch (IOException | RuntimeException | LinkageError e) {
+                    Log.w("DexTV", "Uitschakelen mislukt", e);
+                    problem = "De koppeling werkt nu niet.";
+                }
+                rest(); // foutopsporing blijft niet aanstaan voor de volgende start
                 final String p = problem;
                 main.post(new Runnable() { @Override public void run() { out.done(p); } });
             }
@@ -175,7 +205,16 @@ final class Fast {
         if (ours && allowed()) Settings.Global.putInt(c.getContentResolver(), WIFI, 0);
     }
 
-    private boolean allowed() {
+    /** Ging de tablet uit voor foutopsporing dicht was, dan doen we dat nu. */
+    static void tidy(Context c, Store store) {
+        if (!store.adbLeft()) return;
+        store.adbLeft(false);
+        if (allowed(c)) Settings.Global.putInt(c.getContentResolver(), WIFI, 0);
+    }
+
+    private boolean allowed() { return allowed(c); }
+
+    private static boolean allowed(Context c) {
         return c.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED;
     }
 

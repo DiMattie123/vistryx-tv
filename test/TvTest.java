@@ -429,6 +429,8 @@ public class TvTest {
         start(); shot("21-tegels");
     }
 
+    static final class Asked implements Fast.Ports { volatile int n; public int find(String t, int ms) { n++; return 0; } }
+
     @Test @Config(shadows = ShDex.class) public void closeFromSettings() {
         String D = "com.sec.android.app.desktoplauncher.Main"; dex = 2; ShDex.on = true; Store st = new Store(ctx); st.intro(0);
         ActivityController<TvActivity> c = Robolectric.buildActivity(TvActivity.class).setup(); a = c.get(); settle();
@@ -440,7 +442,28 @@ public class TvTest {
         assertEquals("DeX TV afsluiten", focus()); shot("43-pictogram");
         key(KeyEvent.KEYCODE_BUTTON_A); assertEquals("Annuleren", focus()); shot("42-afsluiten");
         key(KeyEvent.KEYCODE_BUTTON_A); assertFalse(a.isFinishing()); assertFalse(a.overlayForTest()); assertEquals("DeX TV afsluiten", focus());
-        key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("Afsluiten", focus()); shot("44-afsluiten-rood"); key(KeyEvent.KEYCODE_BUTTON_A);
+        key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("Afsluiten", focus()); shot("44-afsluiten-rood");
+        key(KeyEvent.KEYCODE_DPAD_DOWN); assertTrue(focus(), focus().contains("Tablet uitschakelen")); shot("45-uitschakelen"); key(KeyEvent.KEYCODE_BUTTON_A); assertFalse(a.isFinishing());
+        assertEquals("[6]", shadowOf(s).getGlobalActionsPerformed().toString());
+        // gekoppeld: eerst een aparte vraag die op Annuleren staat
+        final Asked asked = new Asked(); Fast.portsForTest = asked; st.fastPaired(true);
+        run(1500); assertEquals("Oké", focus()); shot("47-kijk-op-tablet"); key(KeyEvent.KEYCODE_BUTTON_A); assertFalse(a.overlayForTest());
+        // gekoppeld maar de schakelaar staat uit: enkel het menu van Android; staat dat op de tv, dan geen uitleg
+        assertTrue(DexHomeService.powerOff()); assertEquals("[6, 6]", shadowOf(s).getGlobalActionsPerformed().toString()); assertEquals(0, asked.n); assertEquals("DeX TV afsluiten", focus());
+        AccessibilityEvent menu = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED); menu.setPackageName("com.android.systemui"); menu.setClassName("android.app.Dialog");
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(menu, "setDisplayId", org.robolectric.util.ReflectionHelpers.ClassParameter.from(int.class, 2)); s.onAccessibilityEvent(menu); run(1500); assertFalse(a.overlayForTest());
+        st.powerDirect(true);
+        for (int go = 0; go < 2; go++) {
+            key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_BUTTON_A); assertEquals("Annuleren", focus()); assertTrue(a.overlayForTest()); if (go == 0) shot("46-uitschakelen-zeker");
+            if (go == 1) key(KeyEvent.KEYCODE_BUTTON_B); else key(KeyEvent.KEYCODE_BUTTON_A);
+            assertFalse(a.overlayForTest()); try { Thread.sleep(200); } catch (InterruptedException e) { } assertEquals(0, asked.n);
+        }
+        android.provider.Settings.Global.putInt(ctx.getContentResolver(), "adb_wifi_enabled", 1);
+        key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("Uitschakelen", focus()); key(KeyEvent.KEYCODE_BUTTON_A); assertFalse(a.overlayForTest());
+        for (int i = 0; i < 100 && asked.n == 0; i++) try { Thread.sleep(20); } catch (InterruptedException e) { } assertTrue(asked.n > 0); st.fastPaired(false);
+        for (int i = 0; i < 200 && !"Oké".equals(focus()); i++) { run(100); try { Thread.sleep(10); } catch (InterruptedException e) { } } assertEquals("Oké", focus()); assertEquals("[6, 6, 6]", shadowOf(s).getGlobalActionsPerformed().toString()); // lukte niet: menu van Android
+        key(KeyEvent.KEYCODE_BUTTON_A); Fast.portsForTest = null;
+        key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("Afsluiten", focus()); key(KeyEvent.KEYCODE_BUTTON_A);
         assertTrue(a.isFinishing()); assertTrue(st.auto());                             // de instelling blijft zoals ze was
         TvActivity.focused = false; c.pause().stop().destroy();
         desktop(s, D, 2); assertNull(started());                                       // blijft dicht
@@ -963,9 +986,18 @@ public class TvTest {
         p.got.clear(); ph.send("v 2"); wait("opnieuw codec", new Ok() { public boolean yes() { return p.has("size 960 540") && p.has("video 1 100"); } }); assertFalse(p.has("video 0 103"));
         ph.send("v 0"); wait("gestopt", new Ok() { public boolean yes() { return !DexHomeService.remote().filmed(); } }); assertEquals(1, android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9));
         run(61000); wait("uit", new Ok() { public boolean yes() { return android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0; } });
+        // de tablet uitschakelen: met koppeling meteen, anders of als het niet lukt via het menu van Android
+        final ShadowAccessibilityService sh = shadowOf(s); int g = sh.getGlobalActionsPerformed().size(); st.powerDirect(true);
+        assertTrue(DexHomeService.powerOff()); wait("uitschakelen", new Ok() { public boolean yes() { return be.dextv.adb.AdbTest.services.contains("exec:svc power shutdown") && android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0; } });
+        for (int i = 0; i < 10; i++) { run(20); Thread.sleep(10); } assertEquals(g, sh.getGlobalActionsPerformed().size()); run(21000); assertEquals(g + 1, sh.getGlobalActionsPerformed().size()); assertEquals(6, (int) sh.getGlobalActionsPerformed().get(g));
+        open[0] = false; final int before = sh.getGlobalActionsPerformed().size(); assertTrue(DexHomeService.powerOff()); wait("menu", new Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == before + 1; } }); open[0] = true;
+        int calls = Collections.frequency(be.dextv.adb.AdbTest.services, "exec:svc power shutdown"); st.fastPaired(false); g = sh.getGlobalActionsPerformed().size(); assertTrue(DexHomeService.powerOff()); assertEquals(g + 1, sh.getGlobalActionsPerformed().size());
+        assertEquals(calls, Collections.frequency(be.dextv.adb.AdbTest.services, "exec:svc power shutdown")); st.fastPaired(true); assertEquals(1, calls);
         // niet te vinden: de gsm valt terug op het gewone beeld
         open[0] = false; p.got.clear(); ph.send("v 2"); wait("mislukt", new Ok() { public boolean yes() { for (String x : p.got.toArray(new String[0])) if (x.startsWith("nofast Ik vind draadloze")) return true; return false; } }); ph.send("v 1"); wait("gewoon beeld", new Ok() { public boolean yes() { return p.image != null; } });
         ph.close(); s.onDestroy(); Fast.portsForTest = null;
+        assertTrue(st.adbLeft()); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1); RemoteFake t = Robolectric.buildService(RemoteFake.class).create().get(); t.onServiceConnected();
+        assertEquals(0, android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9)); assertFalse(st.adbLeft()); t.onDestroy(); // na een herstart zeker uit
     }
 
     @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception {
@@ -1008,8 +1040,8 @@ public class TvTest {
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
         int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
-        ph.send("version 2"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.1"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer 1.1")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 3"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.2"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.2")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1211,7 +1243,7 @@ public class TvTest {
     }
 
     @Test public void historyAndPicture() {
-        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(21, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(20).version);
+        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(22, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(21).version);
         for (be.dextv.link.History x : h) assertTrue(x.version, x.added.size() + x.changed.size() > 0);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Ontwikkelaarsopties"); choose("Updatelog"); shot("a1-log"); choose("DeX TV 1.18"); shot("a2-versie"); key(KeyEvent.KEYCODE_BACK); assertTrue(focus(), focus().startsWith("DeX TV 1.18"));
         key(KeyEvent.KEYCODE_BACK); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); shot("a3-gsm");
@@ -1287,6 +1319,9 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_START); click("Geluid"); assertTrue(a.overlayForTest());
         click("Opstartanimatie: Uit"); assertEquals("Opstartanimatie: Met geluid", focus()); click("Uiterlijk"); click("Achtergrond: Kleur van de app");
         assertTrue(focus(), focus().contains("✓")); click("Systeem"); assertNotNull(find(a.getWindow().getDecorView(), "Datum en tijd"));
+        Store po = new Store(ctx); assertFalse(po.powerDirect()); click("Rechtstreeks uitschakelen: uit"); assertNotNull(find(a.getWindow().getDecorView(), "Vlot met scrcpy: Experimentele functie, tot 60 beelden per seconde")); assertFalse(po.powerDirect()); // eerst koppelen
+        po.fastPaired(true); click("Systeem"); click("Rechtstreeks uitschakelen: uit"); assertTrue(po.powerDirect()); shot("48-systeem"); click("Rechtstreeks uitschakelen: aan"); assertFalse(po.powerDirect());
+        po.powerDirect(true); Fast.forget(ctx, po); assertFalse(po.powerDirect());
         key(KeyEvent.KEYCODE_BUTTON_START); assertFalse(a.overlayForTest());
     }
 

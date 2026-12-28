@@ -161,7 +161,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Versie 1.1 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); tap("Updatelog"); assertNotNull(find("Versie 1.1  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
+        assertNotNull(find("Versie 1.2 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.2  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));
@@ -175,6 +175,12 @@ public class PhoneTest {
         tap("Apps"); shot("q4-apps"); tap("Spotify openen"); assertNotNull(find("Simulatie: Spotify"));
         ac.pause().stop(); idle(); ac.restart().resume(); idle(); assertNotNull(find("Voorbeeld-tv"));  // andere app en terug
         a.onBackPressed(); idle(); assertNotNull(find("Simulatiemodus")); tap("Terug"); assertNotNull(find("Zelf een adres"));
+        // trillen: aan, uit en weer aan
+        for (int want : new int[] {3, -1, 3}) {
+            tap("Instellingen"); if (find("Trillen bij aanraken: " + (want == 3 ? "Aan" : "Uit")) == null) tap("Trillen bij aanraken"); assertNotNull(find("Trillen bij aanraken: " + (want == 3 ? "Aan" : "Uit")));
+            tap("Simulatiemodus"); for (String n : new String[] {"Pijltjes en OK", "Startscherm", "Muis"}) { View v = find(n); touch(v, 0, .5f, .5f, 0); assertEquals(n, want, shadowOf(v).lastHapticFeedbackPerformed()); touch(v, 3, .5f, .5f, 50); idle(); }
+            tap("Muis"); View v = find("Muismat"); touch(v, 0, .5f, .5f, 0); assertEquals(-1, shadowOf(v).lastHapticFeedbackPerformed()); touch(v, 1, .5f, .5f, 50); assertEquals(want, shadowOf(v).lastHapticFeedbackPerformed()); tap("Knoppen"); a.onBackPressed(); idle(); tap("Terug");
+        }
         assertNull(find("Voorbeeld-tv")); assertEquals("", ctx.getSharedPreferences("remote", 0).getString("tablets", ""));  // niets bewaard
         ac.pause().stop().destroy();
     }

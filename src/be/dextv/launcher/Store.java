@@ -170,6 +170,12 @@ final class Store {
     boolean remoteMirror() { return p.getBoolean("remoteMirror", false); }
     void remoteMirror(boolean v) { p.edit().putBoolean("remoteMirror", v).apply(); }
     /** Experimenteel: het schermbeeld met scrcpy. */
+    /** We schakelden de tablet uit terwijl draadloze foutopsporing nog aanstond. */
+    boolean adbLeft() { return p.getBoolean("adbLeft", false); }
+    void adbLeft(boolean v) { p.edit().putBoolean("adbLeft", v).apply(); }
+    /** Mag DeX TV de tablet zelf uitschakelen via de koppeling? Anders opent het menu van Android. */
+    boolean powerDirect() { return p.getBoolean("powerDirect", false); }
+    void powerDirect(boolean v) { p.edit().putBoolean("powerDirect", v).apply(); }
     boolean fast() { return p.getBoolean("fast", false); }
     void fast(boolean v) { p.edit().putBoolean("fast", v).apply(); }
     boolean fastPaired() { return p.getBoolean("fastPaired", false); }

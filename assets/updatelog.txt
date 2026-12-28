@@ -1,4 +1,8 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.21 | 28 december 2026
++ Tablet uitschakelen, bij het afsluiticoon naast het tandwiel, altijd met een bevestiging
++ Rechtstreeks uitschakelen zonder het menu van Android, aan te zetten bij Instellingen > Systeem
++ Brengt DeX TV Remote 1.2 mee voor je gsm
 1.20 | 28 december 2026
 + Vlot schermbeeld op je gsm, experimenteel met scrcpy: tot 60 beelden per seconde
 + Updatelog bij Ontwikkelaarsopties

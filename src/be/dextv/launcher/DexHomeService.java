@@ -130,6 +130,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store = new Store(this);
         closing = new Closing(this, store);
         instance = this;
+        Fast.tidy(this, store);
         store.serviceSeen(true);
         tabletDex = Dex.onTablet(this);
         // Stopte DeX terwijl de dienst niet draaide, dan telt afsluiten niet meer.
@@ -270,6 +271,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (cls != null && cls.toString().contains("EditText")) fieldChosen();
             return;
         }
+        if (Build.VERSION.SDK_INT >= 34 && e.getDisplayId() == target && "com.android.systemui".contentEquals(e.getPackageName() == null ? "" : e.getPackageName())) menuOnTv = true;
         if (!isActivity(e.getPackageName(), e.getClassName())) return;
         String p = e.getPackageName().toString();
         boolean desktop = Dex.isDesktop(this, p, e.getClassName().toString());
@@ -930,6 +932,45 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         film();
         tellField();
     }
+
+    /** Schakelt de tablet uit via de koppeling van het vlotte beeld, of opent anders het aan/uit-menu. False: de dienst staat uit. */
+    static boolean powerOff() {
+        final DexHomeService s = instance;
+        if (s == null) return false;
+        if (!s.store.powerDirect() || !s.store.fastPaired()) { s.powerMenu(); return true; }
+        s.tell("Je tablet wordt uitgeschakeld…");
+        if (s.fast == null) s.fast = new Fast(s, s.store, s.handler);
+        s.fast.powerOff(new Fast.Paired() {
+            @Override public void done(String problem) {
+                if (problem != null) s.powerMenu();
+                else s.handler.postDelayed(new Runnable() { @Override public void run() { if (instance == s) s.powerMenu(); } }, STILL_ON);
+            }
+        });
+        return true;
+    }
+
+    /** Draait de dienst zo lang na de opdracht nog, dan ging de tablet niet uit. */
+    private static final int STILL_ON = 20000;
+
+    /**
+     * Het menu van Android zelf. Een app kan niet kiezen op welk scherm het komt: gewone Android neemt het hoofdscherm, dus de tablet.
+     * Merken we het niet op de tv, dan zeggen we daar waar je moet kijken.
+     */
+    private void powerMenu() {
+        menuOnTv = false;
+        if (!performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)) { tell("Het aan/uit-menu opent niet. Hou de aan/uit-knop van je tablet ingedrukt."); return; }
+        handler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (menuOnTv) return;
+                TvActivity a = ourScreen();
+                if (a != null) a.lookAtTablet(); else tell("Kies Power off in het aan/uit-menu op je tablet.");
+            }
+        }, 1200);
+    }
+
+    private boolean menuOnTv;
+
+    private void tell(String s) { Toast.makeText(screen() ? screen : this, s, Toast.LENGTH_LONG).show(); }
 
     // Vlot beeld met scrcpy, experimenteel; zie Fast.
     private Fast fast;

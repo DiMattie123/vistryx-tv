@@ -497,7 +497,7 @@ final class SettingsMenu {
             @Override public void run() { store.fast(true); DexHomeService.refresh(); picture(1); }
         });
         if (fast && paired) {
-            p.note("Gekoppeld. Draadloze foutopsporing staat enkel aan terwijl je op je gsm naar het scherm kijkt; DeX TV zet ze zelf aan en een minuut later weer uit.");
+            p.note("Gekoppeld. Draadloze foutopsporing staat enkel aan terwijl je op je gsm naar het scherm kijkt; DeX TV zet ze zelf aan en een minuut later weer uit. Rechtstreeks uitschakelen, bij Systeem, gebruikt deze koppeling ook even.");
             p.item("Koppeling wissen", "Daarna moet je opnieuw koppelen", new Runnable() {
                 @Override public void run() { Fast.forget(a, store); DexHomeService.refresh(); picture(1); }
             });
@@ -899,6 +899,15 @@ final class SettingsMenu {
         p.item("Datum en tijd", null, android(Settings.ACTION_DATE_SETTINGS));
         p.item("Toegankelijkheid", null, android(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         p.item("Software-update en info", "Android " + Build.VERSION.RELEASE + ", " + Build.MODEL, android(Settings.ACTION_DEVICE_INFO_SETTINGS));
+        final boolean direct = store.powerDirect() && store.fastPaired();
+        p.check("Rechtstreeks uitschakelen", !store.fastPaired() ? "Eerst één keer koppelen, kies om te zien hoe"
+                : direct ? "Tablet uitschakelen werkt volledig op de tv" : "Tablet uitschakelen opent het menu van Android", direct, new Runnable() {
+            @Override public void run() {
+                if (!store.fastPaired()) { picture(1); return; }
+                store.powerDirect(!direct);
+                system(a.panelFocus());
+            }
+        });
         p.item("Alle instellingen van Android", null, android(Settings.ACTION_SETTINGS));
         p.note("DeX TV " + About.version(a) + " · Achtergronden: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Pictogrammen: Material Icons van Google (Apache 2.0) · Vlot beeld: scrcpy van Genymobile en Romain Vimont, Conscrypt van Google (Apache 2.0) · Instrumenten: VSCO 2 Community Edition (CC0)");
         p.show(focus);

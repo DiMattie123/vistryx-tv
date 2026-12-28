@@ -5,7 +5,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import java.util.Locale;
@@ -51,7 +50,7 @@ final class TouchView extends View {
     private final Runnable hold = new Runnable() {
         @Override public void run() {
             held = true;
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            Tik.hold(TouchView.this);
             out.send(mirror ? "h " + place(downX, downY) : "l");
         }
     };
@@ -113,7 +112,7 @@ final class TouchView extends View {
                 removeCallbacks(hold);
                 if (dragging) out.send("u");
                 else if (!held && !moved && !scrolling && (mirror || e.getEventTime() - downAt < TAP)) {
-                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    Tik.tap(this);
                     out.send(mirror ? "p " + place(downX, downY) : "c");
                     tapAt = e.getEventTime();
                 } else if (mirror && moved && !held) {

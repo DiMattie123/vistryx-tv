@@ -61,6 +61,8 @@ final class Tablets {
         p.edit().putString("tablets", TextUtils.join("\n", l)).apply();
     }
 
+    boolean tik() { return p.getBoolean("tik", true); }
+    void tik(boolean v) { p.edit().putBoolean("tik", v).apply(); }
     int look() { return p.getInt("look", Look.DARK); }
     void look(int v) { p.edit().putInt("look", v).apply(); }
 

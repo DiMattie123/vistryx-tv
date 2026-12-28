@@ -17,7 +17,6 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -77,6 +76,7 @@ public final class RemoteActivity extends Activity {
     }
 
     private void look() {
+        Tik.on = store.tik();
         int n = store.look();
         Look.set(n == Look.LIGHT || n == Look.PHONE && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES);
         setTheme(Look.light ? R.style.AppLight : R.style.App); // voor de vensters met een vraag
@@ -268,6 +268,14 @@ public final class RemoteActivity extends Activity {
         rows.setGravity(Gravity.TOP);
         root.addView(rows, lp(-1, 0, 1));
         card("Simulatiemodus", "Bekijk de app met een nagebootste tv, zonder je tablet", new Runnable() { @Override public void run() { startDemo(); } }, null);
+        card("Trillen bij aanraken", Tik.on ? "Aan, licht zoals bij typen" : "Uit", new Runnable() {
+            @Override public void run() {
+                store.tik(!Tik.on);
+                Tik.on = store.tik();
+                showSettings();
+                Tik.tap(root);
+            }
+        }, null);
         card("Thema", LOOKS[store.look()], new Runnable() { @Override public void run() { askLook(); } }, null);
         TextView dev = label("Ontwikkelaarsopties", 15, Look.grey, false);
         dev.setPadding(px(4), px(14), 0, px(10));
@@ -491,7 +499,7 @@ public final class RemoteActivity extends Activity {
             l.addView(t);
             l.setContentDescription(a.name + " openen op tv");
             l.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View x) { x.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); send("g " + a.id); }
+                @Override public void onClick(View x) { Tik.tap(x); send("g " + a.id); }
             });
             row.addView(l, p);
         }
@@ -578,8 +586,9 @@ public final class RemoteActivity extends Activity {
         b.setContentDescription(name);
         b.setBackground(press(Look.card, 18));
         b.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); r.run(); }
+            @Override public void onClick(View v) { r.run(); }
         });
+        Tik.onDown(b);
         LinearLayout.LayoutParams p = row.getOrientation() == LinearLayout.HORIZONTAL ? lp(0, px(56), 1) : lp(px(60), 0, 1);
         p.setMargins(px(4), px(4), px(4), px(4));
         row.addView(b, p);
@@ -802,6 +811,7 @@ public final class RemoteActivity extends Activity {
             t.setGravity(Gravity.CENTER);
             t.setBackground(press(i == tab ? Look.text : 0, 22));
             t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(n); } });
+            Tik.onDown(t);
             l.addView(t, lp(0, px(44), 1));
         }
         root.addView(l, lp(-1, px(44), 0));
