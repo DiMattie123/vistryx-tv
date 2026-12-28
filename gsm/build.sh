@@ -1,6 +1,6 @@
 #!/bin/bash
 # Gemaakt door DiMattie123 · © 2026
-# Bouwt de gsm-app DeX TV Remote. Zelfde gereedschap en variabelen als ../build.sh.
+# Bouwt de gsm-app TV Launcher Remote. Zelfde gereedschap en variabelen als ../build.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
@@ -9,7 +9,7 @@ rm -rf out && mkdir -p out/gen out/classes
 aapt2 compile --dir res -o out/res.zip
 aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/test.apk out/res.zip
-aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --java out/gen --rename-manifest-package be.dextv.experiment.remote --min-sdk-version 26 --target-sdk-version 34 \
+aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --java out/gen --rename-manifest-package dimattie123.tvlauncher.remote --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
   $(find src ../gedeeld out/gen -name '*.java')
@@ -18,5 +18,5 @@ cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)
 zipalign -f -p 4 out/unaligned.apk out/aligned.apk
 apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KEYSTORE_PASS" \
-  --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out out/remote.apk out/aligned.apk
+  --min-sdk-version 24 --v1-signing-enabled true --v1-signer-name CERT --v2-signing-enabled true --v3-signing-enabled true --out out/remote.apk out/aligned.apk
 apksigner verify --min-sdk-version 26 out/remote.apk

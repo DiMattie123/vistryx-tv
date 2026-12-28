@@ -1,8 +1,8 @@
-DeX TV Test, DeX TV Remote Test en DeX TV Simulatie
+TV Launcher Test, TV Launcher Remote Test en TV Launcher Simulatie
 © 2026 DiMattie123. Licentie van de eigen code: zie LICENSE.
 
 Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 december 2026.
-DeX TV is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
+TV Launcher is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
 
 Pictogrammen (res/drawable en gsm/res/drawable)
   Material Icons, Google, Apache License 2.0, zie assets/licenties/apache-2.0.txt
@@ -30,9 +30,10 @@ Geluid
   https://github.com/sgossner/VSCO-2-CE
   assets/bediening (zacht): eigen werk.
 
-Letters in de logo's en de opstartanimatie
-  Naam: Outfit, Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1.
-  Label TEST: Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1.
-  Enkel als beeld gebruikt, de lettertypes zelf zitten niet in de apps.
+Logo, pictogrammen van de apps en opstartanimatie: eigen werk, op de letters en de instrumenten na.
+
+Letters in de opstartanimatie
+  Outfit, Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1.
+  Enkel als beeld gebruikt, het lettertype zelf zit niet in de apps.
 
 Er zit geen code of bibliotheek van anderen in de apps.

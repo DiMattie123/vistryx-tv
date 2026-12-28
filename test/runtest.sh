@@ -1,6 +1,6 @@
 # Gemaakt door DiMattie123 · © 2026
 # test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
-# test/runtest.sh tv <argumenten>     draait met de resources van DeX TV; gsm <argumenten> met die van de gsm-app
+# test/runtest.sh tv <argumenten>     draait met de resources van TV Launcher; gsm <argumenten> met die van de gsm-app
 set -e
 cd "$(dirname "$0")/.."; mkdir -p /tmp/shots /tmp/rl
 R=$PWD; L=$(ls /tmp/lib/*.jar | grep -v android-all | tr '\n' ':'); A=/tmp/lib/android-all-14-robolectric-10818077.jar
@@ -11,7 +11,7 @@ if [ "$WHAT" = compile ]; then
   javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d "$TC" $(find src gedeeld gsm/src out/gen gsm/out/gen test sim/src -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
   exit
 fi
-if [ "$WHAT" = sim ]; then DIR=sim PKG=be.dextv.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=gsm PKG=be.dextv.remote MIN=26; else DIR=. PKG=be.dextv.launcher MIN=26; fi
+if [ "$WHAT" = sim ]; then DIR=sim PKG=dimattie123.tvlauncher.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=gsm PKG=dimattie123.tvlauncher.remote MIN=26; else DIR=. PKG=dimattie123.tvlauncher.launcher MIN=26; fi
 C=/tmp/tc-$WHAT/com/android/tools; mkdir -p $C
 cat > $C/test_config.properties <<P
 android_merged_manifest=$R/$DIR/out/AndroidManifest.xml

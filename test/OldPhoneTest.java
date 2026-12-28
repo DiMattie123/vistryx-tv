@@ -1,5 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
-package be.dextv.launcher;
+package dimattie123.tvlauncher.launcher;
 
 import org.robolectric.annotation.Config;
 

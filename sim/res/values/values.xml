@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DeX TV Simulatie</string>
-    <color name="sim_bg">#5B3FC4</color>
+    <string name="app_name">TV Launcher Simulatie</string>
     <style name="Sim" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/icon_bg</item>
         <item name="android:statusBarColor">@color/icon_bg</item>

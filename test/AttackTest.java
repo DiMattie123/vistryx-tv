@@ -1,10 +1,10 @@
 // Gemaakt door DiMattie123 · © 2026
-package be.dextv.launcher;
+package dimattie123.tvlauncher.launcher;
 
 import static org.junit.Assert.*;
 
-import be.dextv.link.Link;
-import be.dextv.link.Pair;
+import dimattie123.tvlauncher.link.Link;
+import dimattie123.tvlauncher.link.Pair;
 import java.net.*;
 import java.util.*;
 import org.junit.*;
@@ -19,13 +19,13 @@ import org.robolectric.shadows.*;
 @LooperMode(LooperMode.Mode.PAUSED)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AttackTest {
-    TvTest t; TvTest.RemoteFake s; Store st; TvTest.Phone p; be.dextv.remote.PhoneForTest ph; int port;
+    TvTest t; TvTest.RemoteFake s; Store st; TvTest.Phone p; dimattie123.tvlauncher.remote.PhoneForTest ph; int port;
     static final String ME = "00112233445566778899aabbccddeeff";
 
     @Before public void up() throws Exception {
         t = new TvTest(); t.up(); TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest(); Remote.listener = null;
         s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); t.run(5000);
-        st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); port = DexHomeService.remote().port(); p = new TvTest.Phone(); ph = new be.dextv.remote.PhoneForTest(t.ctx, p);
+        st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); port = DexHomeService.remote().port(); p = new TvTest.Phone(); ph = new dimattie123.tvlauncher.remote.PhoneForTest(t.ctx, p);
     }
     @After public void down() { ph.close(); s.onDestroy(); TvTest.dex = -1; Remote.resetPauseForTest(); }
 
@@ -66,7 +66,7 @@ public class AttackTest {
         p.got.clear(); ph.at("127.0.0.1", fake.getLocalPort()); until("melding", "onbekend"); t.run(1500); Thread.sleep(500); t.run(100);
         assertEquals(1, calls[0]); assertFalse(p.got.toString(), p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
         // ook als je zelf opnieuw koppelt met de neptablet: "ok" zonder bewijs telt niet
-        p.got.clear(); be.dextv.remote.PhoneForTest two = ph; two.open("127.0.0.1", fake.getLocalPort()); until("afgebroken", "mislukt"); assertFalse(p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
+        p.got.clear(); dimattie123.tvlauncher.remote.PhoneForTest two = ph; two.open("127.0.0.1", fake.getLocalPort()); until("afgebroken", "mislukt"); assertFalse(p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
         fake.close(); p.got.clear(); ph.at("127.0.0.1", port); until("echte tablet werkt nog", "can open");
     }
 

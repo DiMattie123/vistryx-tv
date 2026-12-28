@@ -1,5 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
-package be.dextv.launcher;
+package dimattie123.tvlauncher.launcher;
 
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
@@ -10,7 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.*;
 import android.widget.TextView;
-import be.dextv.remote.*;
+import dimattie123.tvlauncher.remote.*;
 import java.io.FileOutputStream;
 import java.util.*;
 import org.junit.*;
@@ -58,8 +58,8 @@ public class PhoneTest {
 
     @Test public void videoLinks() {
         String[][] ok = {{"https://youtu.be/abc", "https://youtu.be/abc"}, {"Titel\nhttps://m.youtube.com/shorts/a-b_c?feature=share", "https://m.youtube.com/shorts/a-b_c?feature=share"}, {"\"https://www.youtube.com/playlist?list=PL1\"", "https://www.youtube.com/playlist?list=PL1"}, {"youtu.be/abc", "https://youtu.be/abc"}};
-        for (String[] x : ok) assertEquals(x[1], be.dextv.link.Video.find(x[0]));
-        for (String x : new String[] {null, "", "hallo", "https://youtube.com.slecht.be/x", "https://slecht.be/youtu.be/x", "https://slecht.be?u=youtube.com/x", "https://nepyoutube.com/x", "https://a@youtu.be/x", "intent://youtube.com/x", "https://www.youtube.com/redirect?q=https://slecht.be", "https://youtube.com/@kanaal", "https://youtube.com", "file:///x"}) assertNull(x, be.dextv.link.Video.find(x));
+        for (String[] x : ok) assertEquals(x[1], dimattie123.tvlauncher.link.Video.find(x[0]));
+        for (String x : new String[] {null, "", "hallo", "https://youtube.com.slecht.be/x", "https://slecht.be/youtu.be/x", "https://slecht.be?u=youtube.com/x", "https://nepyoutube.com/x", "https://a@youtu.be/x", "intent://youtube.com/x", "https://www.youtube.com/redirect?q=https://slecht.be", "https://youtube.com/@kanaal", "https://youtube.com", "file:///x"}) assertNull(x, dimattie123.tvlauncher.link.Video.find(x));
     }
 
     void tablet() throws Exception {
@@ -68,13 +68,13 @@ public class PhoneTest {
             public void command(String l) { cmd.add(l); }
             public void clients(String n) { if (n != null) joined++; }
             public void pin(String n, String p) { pin = p; }
-            public void language(String c) { spoken.add(c); be.dextv.link.Taal.set(org.robolectric.RuntimeEnvironment.getApplication(), c); tv.language(c); }
+            public void language(String c) { spoken.add(c); dimattie123.tvlauncher.link.Taal.set(org.robolectric.RuntimeEnvironment.getApplication(), c); tv.language(c); }
         });
         tv.field(0);
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn gsm");
     }
 
-    void language(int n) { tap(be.dextv.link.Taal.t("Taal van de app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
+    void language(int n) { tap(dimattie123.tvlauncher.link.Taal.t("Taal van de app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
     interface Look { void at(String page) throws Exception; }
     /** Langs elke pagina van de app, zonder tablet. */
     void pages(Look l) throws Exception {
@@ -85,25 +85,25 @@ public class PhoneTest {
         for (String p : new String[] {"Muis", "Typen", "Apps", "Apps kiezen"}) { tap(tr(p)); l.at(p); }
         ac.pause().stop().destroy();
     }
-    static String tr(String s) { return be.dextv.link.Taal.t(s); }
+    static String tr(String s) { return dimattie123.tvlauncher.link.Taal.t(s); }
 
     @Test public void nothingForgottenInTranslation() throws Exception {
         TvTest.fakeLanguage(); final java.util.Set<String> left = new java.util.TreeSet<String>();
         pages(new Look() { public void at(String p) {
             TvTest.texts(a.getWindow().getDecorView(), left); if (dialog() != null) TvTest.texts(dialog().getWindow().getDecorView(), left);
         } });
-        be.dextv.link.Taal.set(ctx, "nl"); for (String s : left) System.out.println("ZONDER " + s);
+        dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); for (String s : left) System.out.println("ZONDER " + s);
     }
     void fits(final String code) throws Exception {
-        be.dextv.link.Taal.set(RuntimeEnvironment.getApplication(), code); final java.util.Set<String> out = new java.util.TreeSet<String>();
+        dimattie123.tvlauncher.link.Taal.set(RuntimeEnvironment.getApplication(), code); final java.util.Set<String> out = new java.util.TreeSet<String>();
         pages(new Look() { public void at(String p) throws Exception { shot("gsm-" + code + "-" + p.replace(" ", "")); TvTest.cut(a.getWindow().getDecorView(), out); } });
-        be.dextv.link.Taal.set(ctx, "nl"); for (String s : out) System.out.println("AFGEKAPT " + code + " " + s);
+        dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); for (String s : out) System.out.println("AFGEKAPT " + code + " " + s);
     }
-    @Test public void fitsAll() throws Exception { for (String c : be.dextv.link.Taal.CODES) fits(c); }
+    @Test public void fitsAll() throws Exception { for (String c : dimattie123.tvlauncher.link.Taal.CODES) fits(c); }
 
     /** De taal gaat naar beide kanten mee, ook als ze zonder tablet gekozen is; die van het toestel blijft. */
     @Test public void languages() throws Exception {
-        ctx = RuntimeEnvironment.getApplication(); be.dextv.link.Taal.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
+        ctx = RuntimeEnvironment.getApplication(); dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
         st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneForTest.local(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
         wait("tablet", new Ok() { public boolean yes() { return find("Mijn tablet: Nieuw") != null; } }); tap("Mijn tablet: Nieuw");
         wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin);
@@ -115,11 +115,11 @@ public class PhoneTest {
         wait("wens vervuld", new Ok() { public boolean yes() { return !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
         // zonder verbinding gekozen: de tablet volgt bij het verbinden, ook al zegt hij eerst zijn eigen taal
         tv.stop(); final int w = joined; idle(); language(3); assertNotNull(find("Ajustes")); assertTrue(ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false));
-        a.onBackPressed(); idle(); spoken.clear(); tablet(); tv.language("fr"); be.dextv.link.Taal.set(ctx, "es");
+        a.onBackPressed(); idle(); spoken.clear(); tablet(); tv.language("fr"); dimattie123.tvlauncher.link.Taal.set(ctx, "es");
         for (int i = 0; i < 40 && joined == w; i++) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1)); Thread.sleep(50); }
         wait("Spaans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[es]") && !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
-        assertEquals("es", be.dextv.link.Taal.code()); assertEquals(device, java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
-        be.dextv.link.Taal.set(ctx, "nl"); ac.pause().stop().destroy(); tv.stop();
+        assertEquals("es", dimattie123.tvlauncher.link.Taal.code()); assertEquals(device, java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
+        dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); ac.pause().stop().destroy(); tv.stop();
     }
 
     @Test public void wholeRoute() throws Exception {
@@ -178,7 +178,7 @@ public class PhoneTest {
         tap("Instellingen"); ac.newIntent(share("http://WWW.youtube.com/watch?v=abc&t=5")); wait("link 2", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("open https://www.youtube.com/watch?v=abc&t=5", cmd.get(0)); assertNotNull(find("Verbonden")); cmd.clear();
         ac.pause().stop(); idle(); ac.newIntent(share(yt)); ac.restart().resume(); wait("link 3", new Ok() { public boolean yes() { return cmd.contains("open " + yt); } }); cmd.clear();
         // de tegel verbindt meteen, ook als je zelf naar de lijst ging
-        tap("Toestellen"); assertNull(find("Verbonden")); ac.newIntent(new android.content.Intent("be.dextv.remote.OPEN")); wait("tegel", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); assertTrue(cmd.isEmpty()); cmd.clear();
+        tap("Toestellen"); assertNull(find("Verbonden")); ac.newIntent(new android.content.Intent("dimattie123.tvlauncher.remote.OPEN")); wait("tegel", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); assertTrue(cmd.isEmpty()); cmd.clear();
         // app naar de achtergrond en terug, en helemaal opnieuw
         for (int i = 0; i < 5; i++) {
             final int was = joined; ac.pause().stop(); idle();
@@ -201,7 +201,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Testversie test-4 · werkt enkel met de testversie van DeX TV")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van DeX TV. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
+        assertNotNull(find("Testversie test-4 · werkt enkel met de testversie van TV Launcher")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("TV Launcher Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van TV Launcher. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));
@@ -229,7 +229,7 @@ public class PhoneTest {
     }
 
 
-    @org.junit.Before public void dutch() { be.dextv.link.Taal.set(RuntimeEnvironment.getApplication(), "nl"); }
+    @org.junit.Before public void dutch() { dimattie123.tvlauncher.link.Taal.set(RuntimeEnvironment.getApplication(), "nl"); }
 
     @Test public void addresses() {
         for (String s : new String[] {"192.168.0.25", " 10.0.0.4:8766 ", "172.20.1.1"}) assertTrue(s, PhoneForTest.address(s));
