@@ -928,6 +928,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             }
         }
         remote.mirror(store.remoteMirror());
+        remote.picture(store.remoteMirror(), store.fast());
         remote.fast(!store.fast() || !store.remoteMirror() ? 0 : store.fastPaired() ? 2 : 1);
         film();
         tellField();
@@ -1042,6 +1043,13 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                     if (Remote.listener != null) Remote.listener.run();
                 }
             });
+        }
+
+        @Override public void picture(boolean mirror, boolean vlot) {
+            store.remoteMirror(mirror);
+            store.fast(vlot);
+            updateRemote();
+            if (Remote.listener != null) Remote.listener.run(); // staan de instellingen open op de tv, dan volgen ze
         }
 
         @Override public void clients(String joined) {

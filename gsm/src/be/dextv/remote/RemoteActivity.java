@@ -39,7 +39,7 @@ public final class RemoteActivity extends Activity {
     static final int KEYS = 0, MOUSE = 1, APPS = 2, SCREEN = 3;
     private static final int SLOW = 7000;
     /** De eerste versie van DeX TV die deze app begrijpt; aanpassen zodra Link of de opdrachten veranderen. */
-    private static final String DEX_TV = "1.18", FAST_FROM = "1.20";
+    private static final String DEX_TV = "1.18", FAST_FROM = "1.20", SYNC_FROM = "1.22";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Tablets store;
@@ -127,7 +127,7 @@ public final class RemoteActivity extends Activity {
         demo = null;
         if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
         tablet = t;
-        mirror = noFast = false;
+        mirror = noFast = syncs = false;
         field = fast = 0;
         if (t.secret != null) showRemote(); else showPin();
         conn = new Conn(this, store, t, new Conn.Listener() {
@@ -144,9 +144,11 @@ public final class RemoteActivity extends Activity {
                 waiting = false;
                 tablet = now;
                 store.auto(true);
-                if (page != REMOTE) showRemote();
-                tabletName.setText(now.name);
-                updateStatus(null);
+                if (page != SETTINGS && page != HISTORY) {
+                    if (page != REMOTE) showRemote();
+                    tabletName.setText(now.name);
+                    updateStatus(null);
+                }
                 watch();
                 send("version " + code());
             }
@@ -187,8 +189,16 @@ public final class RemoteActivity extends Activity {
         if (s.startsWith("mirror ")) {
             mirror = s.endsWith("1");
             if (!mirror && tab == SCREEN) tab = KEYS;
-            showRemote();
-            if (tab == SCREEN) watch();
+            if (page == REMOTE) {
+                showRemote();
+                if (tab == SCREEN) watch();
+            }
+        } else if (s.startsWith("picture ")) {
+            syncs = true;
+            boolean m = s.charAt(8) == '1', f = s.charAt(10) == '1';
+            if (store.wish() && (m != store.mirror() || f != store.fast())) sendPicture();
+            else store.picture(m, f, false);
+            if (page == SETTINGS) showSettings();
         } else if (s.startsWith("field ")) {
             field = s.charAt(6) - '0';
             clearInput();
@@ -201,6 +211,7 @@ public final class RemoteActivity extends Activity {
             fast = s.charAt(5) - '0';
             noFast = false;
             if (page == REMOTE && tab == SCREEN) { showRemote(); watch(); }
+            if (page == SETTINGS) showSettings();
         } else if (s.startsWith("size ")) {
             String[] f = s.split(" ");
             if (film != null) film.size(Integer.parseInt(f[1]), Integer.parseInt(f[2]));
@@ -234,7 +245,7 @@ public final class RemoteActivity extends Activity {
         tablet = new Tablets.Tablet("simulatie", "Voorbeeld-tv", "", 0, null);
         shortcuts = new java.util.ArrayList<Shortcut>();
         for (int i = 0; i < Demo.APPS.length; i++) shortcuts.add(new Shortcut(String.valueOf(i), Demo.APPS[i], demo.tile(i)));
-        mirror = true;
+        mirror = store.mirror();
         field = 2;
         tab = KEYS;
         showRemote();
@@ -266,8 +277,11 @@ public final class RemoteActivity extends Activity {
         root.addView(sub);
         rows = line(LinearLayout.VERTICAL);
         rows.setGravity(Gravity.TOP);
-        root.addView(rows, lp(-1, 0, 1));
-        card("Simulatiemodus", "Bekijk de app met een nagebootste tv, zonder je tablet", new Runnable() { @Override public void run() { startDemo(); } }, null);
+        ScrollView s = new ScrollView(this);
+        s.addView(rows);
+        root.addView(s, lp(-1, 0, 1));
+        pictureCards();
+        if (demo == null) card("Simulatiemodus", "Bekijk de app met een nagebootste tv, zonder je tablet", new Runnable() { @Override public void run() { startDemo(); } }, null);
         card("Trillen bij aanraken", Tik.on ? "Aan, licht zoals bij typen" : "Uit", new Runnable() {
             @Override public void run() {
                 store.tik(!Tik.on);
@@ -281,7 +295,7 @@ public final class RemoteActivity extends Activity {
         dev.setPadding(px(4), px(14), 0, px(10));
         rows.addView(dev, lp(-1, -2, 0));
         card("Updatelog", "Wat er per versie nieuw en veranderd is", new Runnable() { @Override public void run() { showHistory(); } }, null);
-        root.addView(wide("Terug", false, new Runnable() { @Override public void run() { showList(); } }));
+        root.addView(wide("Terug", false, new Runnable() { @Override public void run() { leaveSettings(); } }));
         // Dezelfde voettekst als onder de instellingen van DeX TV.
         TextView maker = label("DeX TV Remote is gemaakt door DiMattie123", 13.5f, Look.text, true);
         maker.setGravity(Gravity.CENTER);
@@ -289,6 +303,49 @@ public final class RemoteActivity extends Activity {
         root.addView(maker, lp(-1, -2, 0));
         root.addView(small("Versie " + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + " · Licentie: zie LICENSE", 4));
         root.addView(small("Voor DeX TV " + DEX_TV + " of nieuwer, vlot beeld vanaf " + FAST_FROM, 4));
+    }
+
+    /** Kent de verbonden tablet deze instellingen? Vanaf DeX TV 1.22. */
+    private boolean syncs;
+
+    /** Dezelfde twee keuzes als op de tablet bij Instellingen > Gsm; wat je hier kiest, verandert ook daar. */
+    private void pictureCards() {
+        final boolean on = store.mirror(), vlot = store.fast(), linked = conn != null && conn.up();
+        String later = !store.wish() ? "" : linked && !syncs ? "\nVraagt DeX TV " + SYNC_FROM + " op je tablet" : linked ? "" : "\nGaat in zodra je verbindt met je tablet";
+        card("Schermmodus", (on ? "Aan, je ziet en bedient het DeX-scherm bij Scherm" : "Uit, enkel de afstandsbediening") + later, new Runnable() {
+            @Override public void run() { choosePicture(!on, vlot); }
+        }, null);
+        if (on) card("Soort beeld", KINDS[vlot ? 1 : 0] + (vlot && linked && fast == 1 ? "\nNog één keer koppelen, bij Scherm" : ""), new Runnable() {
+            @Override public void run() {
+                new AlertDialog.Builder(RemoteActivity.this).setTitle("Soort beeld").setSingleChoiceItems(KINDS, vlot ? 1 : 0, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int n) { d.dismiss(); choosePicture(true, n == 1); }
+                }).setNegativeButton("Annuleren", null).show();
+            }
+        }, null);
+    }
+
+    private static final String[] KINDS = {"Gewoon, ongeveer 3 beelden per seconde", "Vlot met scrcpy, experimenteel"};
+
+    private void choosePicture(boolean on, boolean vlot) {
+        if (on == store.mirror() && vlot == store.fast()) return;
+        store.picture(on, vlot, true);
+        if (syncs) sendPicture();
+        if (page == SETTINGS) showSettings();
+    }
+
+    private void sendPicture() {
+        if (conn != null && conn.up()) conn.send("set picture " + (store.mirror() ? 1 : 0) + " " + (store.fast() ? 1 : 0));
+    }
+
+    /** Terug naar waar je was: de afstandsbediening, de simulatie of de lijst. */
+    private void leaveSettings() {
+        if (tablet == null) { showList(); return; }
+        if (demo != null) {
+            mirror = store.mirror();
+            if (!mirror && tab == SCREEN) tab = KEYS;
+        } else if (conn == null) { open(tablet); return; }
+        showRemote();
+        watch();
     }
 
     private static final String[] LOOKS = {"Donker", "Licht", "Zoals mijn gsm"};
@@ -784,6 +841,13 @@ public final class RemoteActivity extends Activity {
         TextView other = label(demo != null ? "Stoppen" : "Tablets", 14, Look.accent, true);
         other.setPadding(px(14), px(8), px(4), px(8));
         other.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (demo != null) stopDemo(); else toList(); } });
+        ImageButton set = new ImageButton(this);
+        set.setImageResource(R.drawable.ic_settings);
+        set.setColorFilter(Look.accent);
+        set.setContentDescription("Instellingen");
+        set.setBackground(press(0, 18));
+        set.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showSettings(); watch(); } });
+        top.addView(set, lp(px(44), px(36), 0));
         top.addView(other);
         status = label("", 13.5f, Look.grey, false);
         status.setPadding(0, px(2), 0, px(10));
@@ -1003,7 +1067,7 @@ public final class RemoteActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (page == PIN) toList(); else if (flat()) hold(-1); else if (demo != null) stopDemo(); else if (page == HISTORY) showSettings(); else if (page == SETTINGS) showList(); else super.onBackPressed();
+        if (page == PIN) toList(); else if (flat()) hold(-1); else if (page == HISTORY) showSettings(); else if (page == SETTINGS) leaveSettings(); else if (demo != null) stopDemo(); else super.onBackPressed();
     }
 
     private abstract static class Watcher implements TextWatcher {

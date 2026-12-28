@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-22} VERSION_NAME=${VERSION_NAME:-1.21}
+VERSION_CODE=${VERSION_CODE:-23} VERSION_NAME=${VERSION_NAME:-1.22}
 grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in assets/updatelog.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat DeX TV een oudere versie op je gsm kan bijwerken. Verhoog haar versie in gsm/build.sh.

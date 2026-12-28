@@ -39,6 +39,8 @@ final class Remote {
         void pin(String name, String pin);
         /** Koppel met draadloze foutopsporing; out krijgt null als het lukte. */
         void fast(String code, Fast.Paired out);
+        /** Op de gsm gekozen: schermbeeld aan of uit, en vlot of gewoon. */
+        void picture(boolean mirror, boolean fast);
     }
 
     private static final int MAX = 8, HELLO = 6000, SILENCE = 10000, TRIES = 3, PAIR_TIME = 90000, PAUSE = 30000;
@@ -56,7 +58,7 @@ final class Remote {
     private DatagramSocket finder;
     private final List<Client> clients = new CopyOnWriteArrayList<Client>();
     private volatile boolean stopped;
-    private String fieldState = "field 0", mirrorState = "mirror 0", fastState = "fast 0", size;
+    private String fieldState = "field 0", mirrorState = "mirror 0", fastState = "fast 0", pictureState = "picture 0 0", size;
     private byte[] config;
 
     private Client pairing;
@@ -255,6 +257,11 @@ final class Remote {
         if (state != 2) for (Client c : clients) c.filming = false;
     }
 
+    /** Wat er in de instellingen staat, zodat gsm en tablet hetzelfde tonen. Een oudere gsm-app negeert dit. */
+    void picture(boolean mirror, boolean fast) {
+        pictureState = tell(pictureState, "picture " + (mirror ? 1 : 0) + " " + (fast ? 1 : 0));
+    }
+
     /** Kijkt er iemand naar het vlotte beeld? */
     boolean filmed() {
         for (Client c : clients) if (c.filming) return true;
@@ -329,6 +336,7 @@ final class Remote {
         c.text(first);
         c.text(mirrorState);
         c.text(fastState);
+        c.text(pictureState);
         c.text(fieldState);
         host.clients(c.name);
         if (listener != null) listener.run();
@@ -457,6 +465,8 @@ final class Remote {
                         host.fast(s.substring(4), new Fast.Paired() {
                             @Override public void done(String problem) { text(problem == null ? "adb ok" : "adb no " + problem); }
                         });
+                    } else if (s.matches("set picture [01] [01]")) {
+                        host.picture(s.charAt(12) == '1', s.charAt(14) == '1');
                     } else if (s.matches("version [0-9]{1,9}")) {
                         if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);
                     } else if (s.equals("update")) {

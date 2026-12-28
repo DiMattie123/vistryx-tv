@@ -993,6 +993,10 @@ public class TvTest {
         open[0] = false; final int before = sh.getGlobalActionsPerformed().size(); assertTrue(DexHomeService.powerOff()); wait("menu", new Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == before + 1; } }); open[0] = true;
         int calls = Collections.frequency(be.dextv.adb.AdbTest.services, "exec:svc power shutdown"); st.fastPaired(false); g = sh.getGlobalActionsPerformed().size(); assertTrue(DexHomeService.powerOff()); assertEquals(g + 1, sh.getGlobalActionsPerformed().size());
         assertEquals(calls, Collections.frequency(be.dextv.adb.AdbTest.services, "exec:svc power shutdown")); st.fastPaired(true); assertEquals(1, calls);
+        // de gsm kiest schermbeeld en soort beeld
+        p.got.clear(); ph.send("set picture 0 1"); wait("uit via gsm", new Ok() { public boolean yes() { return p.has("mirror 0") && p.has("fast 0") && p.has("picture 0 1"); } }); assertFalse(st.remoteMirror()); assertTrue(st.fast());
+        ph.send("set picture 1 0"); wait("gewoon via gsm", new Ok() { public boolean yes() { return p.has("mirror 1") && p.has("picture 1 0"); } }); assertTrue(st.remoteMirror()); assertFalse(st.fast()); ph.send("set picture 2 1"); ph.send("set picture 1");
+        ph.send("set picture 1 1"); wait("vlot via gsm", new Ok() { public boolean yes() { return p.has("fast 2") && p.has("picture 1 1"); } }); assertTrue(st.fast());
         // niet te vinden: de gsm valt terug op het gewone beeld
         open[0] = false; p.got.clear(); ph.send("v 2"); wait("mislukt", new Ok() { public boolean yes() { for (String x : p.got.toArray(new String[0])) if (x.startsWith("nofast Ik vind draadloze")) return true; return false; } }); ph.send("v 1"); wait("gewoon beeld", new Ok() { public boolean yes() { return p.image != null; } });
         ph.close(); s.onDestroy(); Fast.portsForTest = null;
@@ -1040,8 +1044,8 @@ public class TvTest {
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
         int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
-        ph.send("version 3"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.2"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer 1.2")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 4"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.3"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.3")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1243,7 +1247,7 @@ public class TvTest {
     }
 
     @Test public void historyAndPicture() {
-        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(22, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(21).version);
+        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(23, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(22).version);
         for (be.dextv.link.History x : h) assertTrue(x.version, x.added.size() + x.changed.size() > 0);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Ontwikkelaarsopties"); choose("Updatelog"); shot("a1-log"); choose("DeX TV 1.18"); shot("a2-versie"); key(KeyEvent.KEYCODE_BACK); assertTrue(focus(), focus().startsWith("DeX TV 1.18"));
         key(KeyEvent.KEYCODE_BACK); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); shot("a3-gsm");

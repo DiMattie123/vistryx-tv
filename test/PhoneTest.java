@@ -25,7 +25,7 @@ import org.robolectric.annotation.*;
 @Config(sdk = 34, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
 public class PhoneTest {
     Application ctx; Remote tv; Store st; ActivityController<RemoteActivity> ac; RemoteActivity a;
-    final List<String> cmd = new ArrayList<String>(); String pin, code; int joined;
+    final List<String> cmd = new ArrayList<String>(), sets = new ArrayList<String>(); String pin, code; int joined;
 
     interface Ok { boolean yes(); }
     void wait(String what, Ok ok) throws Exception {
@@ -59,6 +59,7 @@ public class PhoneTest {
             public void clients(String n) { if (n != null) joined++; }
             public void pin(String n, String p) { pin = p; }
             public void fast(String c, Fast.Paired out) { code = c; out.done(null); }
+            public void picture(boolean m, boolean f) { sets.add(m + " " + f); tv.mirror(m); tv.fast(m && f ? 1 : 0); tv.picture(m, f); }
         });
         tv.field(0); tv.mirror(false);
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Galaxy van Tester");
@@ -117,6 +118,15 @@ public class PhoneTest {
         tv.size(960, 540); tv.video(true, false, new byte[30]); tv.video(false, true, new byte[5000]); idle(); assertTrue(tv.filmed());
         tv.noVideo("scrcpy kon niet starten."); wait("terug naar gewoon", new Ok() { public boolean yes() { return !tv.filmed() && tv.watched(); } });
         tap("Knoppen"); tap("Scherm"); wait("opnieuw vlot", new Ok() { public boolean yes() { return tv.filmed(); } }); tv.fast(0); wait("gewoon", new Ok() { public boolean yes() { return tv.watched(); } }); cmd.clear();
+        // schermmodus op de gsm: tijdens een verbinding, en terwijl er geen is
+        tv.mirror(false); tv.picture(false, false); wait("Scherm weg", new Ok() { public boolean yes() { return find("Scherm") == null; } }); sets.clear(); final int j0 = joined;
+        tap("Instellingen"); assertNotNull(find("Schermmodus: Uit")); assertNull(find("Soort beeld")); tap("Schermmodus"); wait("aan", new Ok() { public boolean yes() { return sets.size() == 1 && find("Schermmodus: Aan") != null && !ctx.getSharedPreferences("remote", 0).getBoolean("wish", true); } });
+        tap("Soort beeld"); android.widget.ListView kinds = dialog().getListView(); kinds.performItemClick(kinds.getAdapter().getView(1, null, kinds), 1, 1); wait("vlot", new Ok() { public boolean yes() { return sets.size() == 2 && find("Nog één keer koppelen") != null || find("Soort beeld: Vlot met scrcpy, experimenteel\nNog") != null; } }); shot("t1-schermmodus");
+        assertEquals("[true false, true true]", sets.toString()); tap("Terug"); assertNotNull(find("Scherm")); assertNotNull(find("Verbonden")); assertEquals(j0, joined);
+        tap("Instellingen"); tv.mirror(true); tv.picture(true, false); wait("tablet koos gewoon", new Ok() { public boolean yes() { return find("Soort beeld: Gewoon") != null; } });   // op de tv veranderd
+        ac.pause().stop(); idle(); ac.restart().resume(); idle(); tap("Schermmodus"); assertNotNull(find("Schermmodus: Uit, enkel de afstandsbediening\nGaat in")); assertEquals(2, sets.size());
+        tap("Terug"); wait("wens doorgegeven", new Ok() { public boolean yes() { return sets.size() == 3 && find("Verbonden") != null && !ctx.getSharedPreferences("remote", 0).getBoolean("wish", true); } }); assertEquals("false false", sets.get(2)); assertNull(find("Scherm"));
+        tv.mirror(true); tv.fast(0); tv.picture(true, false); wait("Scherm terug", new Ok() { public boolean yes() { return find("Scherm") != null; } }); tap("Scherm"); wait("kijkt", new Ok() { public boolean yes() { return tv.watched(); } }); cmd.clear();
         // app naar de achtergrond en terug, en helemaal opnieuw
         for (int i = 0; i < 5; i++) {
             final int was = joined; ac.pause().stop(); idle(); if (i == 0) wait("tablet merkt het", new Ok() { public boolean yes() { return !tv.watched(); } });
@@ -161,11 +171,12 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Versie 1.2 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.2  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
+        assertNotNull(find("Versie 1.3 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.3  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));
-        tap("Simulatiemodus"); assertNotNull(find("Simulatie, niet verbonden")); shot("q1-knoppen");
+        tap("Simulatiemodus"); assertNull(find("Scherm")); tap("Instellingen"); assertNull(find("Simulatiemodus")); tap("Schermmodus"); assertNotNull(find("Schermmodus: Aan")); tap("Terug"); assertNotNull(find("Scherm"));
+        assertNotNull(find("Simulatie, niet verbonden")); shot("q1-knoppen");
         View pad = find("Pijltjes en OK"); touch(pad, 0, .85f, .5f, 0); touch(pad, 1, .85f, .5f, 50); idle(); assertNotNull(find("Simulatie: Rechts"));
         for (String b : new String[] {"Terug", "Startscherm", "Vorige", "Afspelen", "Volgende", "Zachter", "Dempen", "Luider"}) { tap(b); assertNotNull(b, find("Simulatie: ")); }
         a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_UP)); assertNotNull(find("Simulatie: Volume 55%"));
@@ -187,7 +198,7 @@ public class PhoneTest {
 
     @Test @Config(qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void sideways() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        tap("Instellingen"); tap("Simulatiemodus"); tap("Scherm"); RuntimeEnvironment.setQualifiers("+land"); a.onConfigurationChanged(a.getResources().getConfiguration()); idle(); shot("q5-dwars");
+        tap("Instellingen"); tap("Schermmodus"); tap("Simulatiemodus"); tap("Scherm"); RuntimeEnvironment.setQualifiers("+land"); a.onConfigurationChanged(a.getResources().getConfiguration()); idle(); shot("q5-dwars");
         assertNull(find("Pijltjes")); assertNull(find("Luider"));
         View s = find("Beeld van DeX"); assertTrue(s.getHeight() > a.getWindow().getDecorView().getHeight() * .9f); touch(s, 0, .5f, .4f, 0); touch(s, 1, .5f, .4f, 60); idle(); shot("q7-dwars-app");
         tap("Staand scherm"); assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, a.getRequestedOrientation()); tap("Startscherm"); ac.pause().stop().destroy();

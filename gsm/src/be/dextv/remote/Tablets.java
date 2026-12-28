@@ -63,6 +63,13 @@ final class Tablets {
 
     boolean tik() { return p.getBoolean("tik", true); }
     void tik(boolean v) { p.edit().putBoolean("tik", v).apply(); }
+    // Schermmodus: dezelfde keuze als op de tablet. wish = hier veranderd, en de tablet weet het nog niet.
+    boolean mirror() { return p.getBoolean("mirror", false); }
+    boolean fast() { return p.getBoolean("fast", false); }
+    boolean wish() { return p.getBoolean("wish", false); }
+    void picture(boolean mirror, boolean fast, boolean wish) {
+        p.edit().putBoolean("mirror", mirror).putBoolean("fast", fast).putBoolean("wish", wish).apply();
+    }
     int look() { return p.getInt("look", Look.DARK); }
     void look(int v) { p.edit().putInt("look", v).apply(); }
 
