@@ -426,7 +426,7 @@ public final class RemoteActivity extends Activity {
         maker.setPadding(0, px(16), 0, 0);
         root.addView(maker, lp(-1, -2, 0));
         root.addView(small(t("Testversie ") + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + t(" DiMattie123 · Op eigen risico"), 4));
-        root.addView(small(t("Werkt enkel met de testversie van DeX TV. Geen product van Samsung. Samsung en Samsung DeX zijn merken van Samsung Electronics."), 4));
+        root.addView(small(t("Werkt enkel met de testversie van DeX TV. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics."), 4));
     }
 
     /** Terug naar waar je was: de afstandsbediening, de simulatie of de lijst. */
@@ -485,7 +485,9 @@ public final class RemoteActivity extends Activity {
     }
 
     private void licences() {
-        StringBuilder b = new StringBuilder(t("Pictogrammen: ")).append("Material Icons, Google (Apache License 2.0).\n\n");
+        StringBuilder b = new StringBuilder(t("Pictogrammen: ")).append("Material Icons, Google, Apache License 2.0. ").append(t("Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan."))
+                .append("\n\n").append(t("Letters in het logo: ")).append("Outfit, © 2021 The Outfit Project Authors, and Inter, © 2016 The Inter Project Authors, SIL Open Font License 1.1.\n\n")
+                .append(t("De volledige tekst van de Apache-licentie:")).append("\n\n");
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenties/apache-2.0.txt"), "UTF-8"))) {
             for (String l = r.readLine(); l != null; l = r.readLine()) b.append(l.trim()).append('\n');
         } catch (java.io.IOException e) {

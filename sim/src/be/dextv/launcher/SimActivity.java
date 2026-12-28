@@ -80,6 +80,13 @@ public final class SimActivity extends Activity {
             text((i.state == Can.FULL ? "✓  " : i.state == Can.OTHER ? "~  " : "✕  ") + i.name, 15, i.state == Can.FULL ? GREEN : i.state == Can.OTHER ? AMBER : RED, 14);
             text(i.how, 13, GREY, 2);
         }
+        card(t("Licenties"), t("Wat van anderen is"), new Runnable() {
+            @Override public void run() {
+                StringBuilder b = new StringBuilder();
+                for (String s : About.credits()) b.append(s).append("\n\n");
+                new AlertDialog.Builder(SimActivity.this).setTitle(t("Licenties")).setMessage(b.append(About.licence(SimActivity.this))).setPositiveButton(t("Sluiten"), null).show();
+            }
+        });
         text(t("Gemaakt door DiMattie123. Geen product van Samsung."), 12, GREY, 28);
     }
 

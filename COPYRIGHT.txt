@@ -1,6 +1,38 @@
 DeX TV Test, DeX TV Remote Test en DeX TV Simulatie
 © 2026 DiMattie123. Licentie van de eigen code: zie LICENSE.
 
-Dit geldt voor de eigen broncode. Onderdelen van anderen houden hun eigen licentie:
+Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 december 2026.
+DeX TV is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
 
-- Pictogrammen (res/drawable en gsm/res/drawable, Material Icons): Google, Apache License 2.0, zie assets/licenties/apache-2.0.txt
+Pictogrammen (res/drawable en gsm/res/drawable)
+  Material Icons, Google, Apache License 2.0, zie assets/licenties/apache-2.0.txt
+  https://github.com/google/material-design-icons
+  Aangepast: gsm/res/drawable/ic_play.xml, samengesteld uit play_arrow en pause.
+
+Achtergrond 9 Blauwe planeet (bg9.jpg, live9_*)
+  NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon.
+  City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC).
+  De beelden komen uit https://github.com/franky-adl/threejs-earth, die NASA als bron vermeldt; van de code daar is niets gebruikt.
+  https://www.nasa.gov/nasa-brand-center/images-and-media/ : in de VS niet auteursrechtelijk beschermd, NASA noemen, geen goedkeuring door NASA suggereren.
+
+Achtergronden 2 Avondbergen, 6 Noorderlicht, 7 Sterrennacht, 8 Bergmeer, 10 Ochtendmist (bgN.jpg, live6_*, live7_1, live8_*)
+  Kleuren: Contains modified Copernicus Sentinel data 2021, 2022, 2023.
+  Hoogtes via Mapzen Terrain Tiles op AWS (https://github.com/tilezen/joerd/blob/master/docs/attribution.md), volgens de bron van elke gebruikte tegel:
+  6: © Kartverket, https://www.kartverket.no, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  7: Produced using Copernicus data and information funded by the European Union - EU-DEM layers.
+  2, 8, 10: 3DEP data courtesy of the U.S. Geological Survey.
+  Aangepast: tot nieuwe beelden verwerkt, met eigen licht, lucht, mist en water.
+
+Achtergronden 1 Maanlicht, 3 Duinen, 4 Nevelbos, 5 Zijde: eigen werk.
+
+Geluid
+  Instrumenten in assets/geluid en res/raw/start5.mp4: VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0,
+  https://github.com/sgossner/VSCO-2-CE
+  assets/bediening (zacht): eigen werk.
+
+Letters in de logo's en de opstartanimatie
+  Naam: Outfit, Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1.
+  Label TEST: Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1.
+  Enkel als beeld gebruikt, de lettertypes zelf zitten niet in de apps.
+
+Er zit geen code of bibliotheek van anderen in de apps.

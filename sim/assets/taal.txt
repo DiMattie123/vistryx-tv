@@ -16,3 +16,6 @@ Taal	Language	Langue	Idioma
 Wat werkt op {0}	What works on {0}	Ce qui marche sur {0}	Qué funciona en {0}
 ✓ werkt gewoon   ~ werkt anders   ✕ kan daar niet	✓ works as usual   ~ works differently   ✕ not possible there	✓ marche normalement   ~ marche autrement   ✕ impossible là	✓ funciona normal   ~ funciona de otra forma   ✕ ahí no es posible
 Gemaakt door DiMattie123. Geen product van Samsung.	Made by DiMattie123. Not a Samsung product.	Créé par DiMattie123. Pas un produit Samsung.	Creado por DiMattie123. No es un producto de Samsung.
+Licenties	Licences	Licences	Licencias
+Wat van anderen is	What was made by others	Ce qui vient d'autres auteurs	Lo que es obra de otros
+Sluiten	Close	Fermer	Cerrar

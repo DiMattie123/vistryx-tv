@@ -31,7 +31,7 @@ final class About {
     }
 
     static String disclaimer() {
-        return t("DeX TV is een onafhankelijk project en is niet gemaakt, goedgekeurd of gesponsord door Samsung. Samsung en Samsung DeX zijn merken van Samsung Electronics.");
+        return t("DeX TV is een onafhankelijk project en is niet gemaakt, goedgekeurd of gesponsord door Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.");
     }
 
     static String[] rights() {
@@ -48,11 +48,20 @@ final class About {
         return l.toArray(new String[0]);
     }
 
+    /** Wat van anderen is. De namen en vaste zinnen staan zoals de makers ze vragen, dus die vertalen we niet; zie ook COPYRIGHT.txt. */
     static String[] credits() {
         return new String[] {
-            t("Achtergronden: ") + "NASA Blue Marble. Contains modified Copernicus Sentinel data. AWS / Mapzen Terrain Tiles.",
-            t("Instrumenten in de achtergrondgeluiden: ") + "VSCO 2 Community Edition (CC0).",
-            t("Pictogrammen: ") + "Material Icons, Google (Apache License 2.0)."};
+            t("Achtergrond Blauwe planeet: ") + "NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon. "
+                + "City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC).",
+            t("Kleuren van Avondbergen, Noorderlicht, Sterrennacht, Bergmeer en Ochtendmist: ") + "Contains modified Copernicus Sentinel data 2021, 2022, 2023.",
+            t("Berghoogtes van Noorderlicht: ") + "© Kartverket, kartverket.no, CC BY 4.0, creativecommons.org/licenses/by/4.0",
+            t("Berghoogtes van Sterrennacht: ") + "Produced using Copernicus data and information funded by the European Union - EU-DEM layers.",
+            t("Berghoogtes van Avondbergen, Bergmeer en Ochtendmist: ") + "3DEP data courtesy of the U.S. Geological Survey.",
+            t("Alle berghoogtes komen via {0}.", "Mapzen Terrain Tiles (AWS)"),
+            t("Deze gegevens zijn bewerkt tot nieuwe beelden, met eigen licht, lucht, mist en water. De makers ervan hebben DeX TV niet nagekeken of goedgekeurd. De andere achtergronden zijn volledig zelf gemaakt."),
+            t("Instrumenten in de achtergrondgeluiden en de opstartanimatie: ") + "VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0.",
+            t("Letters in het logo en de opstartanimatie: ") + "Outfit, © 2021 The Outfit Project Authors, and Inter, © 2016 The Inter Project Authors, SIL Open Font License 1.1.",
+            t("Pictogrammen: ") + "Material Icons, Google, Apache License 2.0. " + t("De volledige tekst van die licentie staat hieronder.")};
     }
 
     /** De volledige tekst van de licentie van de pictogrammen. */

@@ -74,6 +74,7 @@ public class SimTest {
     @Test public void everyDevice() throws Exception {
         assertTrue(RuntimeEnvironment.getApplication() instanceof SimApp); be.dextv.link.Taal.set(RuntimeEnvironment.getApplication(), "nl");
         SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); shot(a, "keuze");
+        tap(a, "Licenties"); String lic = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); for (String c : About.credits()) assertTrue(c, lic.contains(c)); assertTrue(lic.contains("END OF TERMS")); org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss(); idle();
         int was = SimApp.dex(a);
         for (int n = 0; n < SimApp.DEX.length; n++) {
             SimApp.Device d = SimApp.DEX[n]; pick(a, SimApp.DEX[was].toString(), n); was = n; int old = SimApp.phone(a); pick(a, SimApp.PHONES[old].toString(), n % 4);
