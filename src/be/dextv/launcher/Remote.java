@@ -447,10 +447,13 @@ final class Remote {
         }
     }
 
-    /** Hoogstens één melding per minuut op de tv. */
+    /** Zo lang staat de uitleg op de tv; pas daarna kan ze opnieuw verschijnen. */
+    static final int OLD_TIME = 20000;
+    String newest() { return newestName; }
+
     private void old() {
         long now = SystemClock.elapsedRealtime();
-        if (stopped || toldOld != 0 && now - toldOld < 60000) return;
+        if (stopped || toldOld != 0 && now - toldOld < OLD_TIME) return;
         toldOld = now;
         host.tooOld();
     }

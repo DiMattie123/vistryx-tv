@@ -165,6 +165,7 @@ public class TvActivity extends Activity {
         pad = new Pad(padListener);
         menu = new SettingsMenu(this, store);
         ambient = new Ambient(this);
+        Sounds.prepare(this, store);
         updates = new Updates(this, handler, new Updates.Listener() {
             @Override public void changed(String pkg, float progress) {
                 for (Nav.Lane l : nav.lanes) for (View v : l.views) {
@@ -347,6 +348,7 @@ public class TvActivity extends Activity {
         active();
         closeOverlay();
         show(HOME, false);
+        if (splash == null) Sounds.play(Sounds.HOME);
     }
 
     @Override
@@ -769,10 +771,10 @@ public class TvActivity extends Activity {
         wire(v, lane, name + "|" + a.id, new Runnable() { @Override public void run() { open(a); } });
         final View cv = v;
         v.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override public boolean onLongClick(View x) { menu(a, 0); return true; }
+            @Override public boolean onLongClick(View x) { Sounds.play(Sounds.OPEN); menu(a, 0); return true; }
         });
         v.setOnContextClickListener(new View.OnContextClickListener() {
-            @Override public boolean onContextClick(View x) { cv.requestFocus(); menu(a, 0); return true; }
+            @Override public boolean onContextClick(View x) { cv.requestFocus(); Sounds.play(Sounds.OPEN); menu(a, 0); return true; }
         });
         return v;
     }
@@ -1907,7 +1909,7 @@ public class TvActivity extends Activity {
         overlay = new FrameLayout(this);
         overlay.setBackgroundColor(th.shade);
         overlay.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { closeOverlay(); }
+            @Override public void onClick(View v) { Sounds.play(Sounds.BACK); closeOverlay(); }
         });
         // Wat het venster niet zelf kan scrollen, mag niet bij de startpagina eronder terechtkomen.
         overlay.setOnGenericMotionListener(new View.OnGenericMotionListener() {
@@ -1980,11 +1982,11 @@ public class TvActivity extends Activity {
         v.setFocusable(true);
         v.setFocusableInTouchMode(true);
         v.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View x) { action.run(); }
+            @Override public void onClick(View x) { Sounds.play(onLetter() ? Sounds.TYPE : Sounds.OPEN); action.run(); }
         });
         v.setOnHoverListener(new View.OnHoverListener() {
             @Override public boolean onHover(View x, MotionEvent e) {
-                if (mouse && e.getActionMasked() != MotionEvent.ACTION_HOVER_EXIT && !x.isFocused()) x.requestFocus();
+                if (mouse && e.getActionMasked() != MotionEvent.ACTION_HOVER_EXIT && !x.isFocused() && x.requestFocus()) Sounds.play(Sounds.MOVE);
                 return false;
             }
         });
@@ -2114,15 +2116,28 @@ public class TvActivity extends Activity {
 
     private boolean cursorShown() { return cursor != null && cursor.getVisibility() == View.VISIBLE; }
 
-    /** Geeft de focus aan wat onder de joystick-muis ligt, of geeft null als daar niets is. */
-    private View hoverCursor() {
+    /** Geeft de focus aan wat onder de muispijl ligt, of geeft null als daar niets is. */
+    private View hoverCursor() { return hover(cx, cy); }
+
+    /** De muis van de gsm tekent de service; de plaats is die op het scherm. */
+    void hoverAt(float x, float y) {
+        if (splash != null || zoom != null || active()) return;
+        hideCursor();
+        mouse = true;
+        input(MOUSE);
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        hover(x - at[0], y - at[1]);
+    }
+
+    private View hover(float x, float y) {
         android.graphics.Rect r = new android.graphics.Rect();
         View f = focused();
         Nav n = overlayNav != null ? overlayNav : nav;
-        if (f != null && n.laneOf(f) >= 0 && f.getGlobalVisibleRect(r) && r.contains((int) cx, (int) cy)) return f;
+        if (f != null && n.laneOf(f) >= 0 && f.getGlobalVisibleRect(r) && r.contains((int) x, (int) y)) return f;
         for (Nav.Lane l : n.lanes) for (View v : l.views) {
-            if (!v.getGlobalVisibleRect(r) || !r.contains((int) cx, (int) cy)) continue;
-            if (!v.isFocused()) v.requestFocus();
+            if (!v.getGlobalVisibleRect(r) || !r.contains((int) x, (int) y)) continue;
+            if (!v.isFocused() && v.requestFocus()) Sounds.play(Sounds.MOVE);
             return v;
         }
         return null;
@@ -2131,6 +2146,7 @@ public class TvActivity extends Activity {
     private final Runnable longPress = new Runnable() {
         @Override public void run() {
             longFired = true;
+            if (pressedView instanceof CardView && overlay == null) Sounds.play(Sounds.OPEN);
             if (pressedView instanceof CardView && overlay == null) menu(((CardView) pressedView).app, 0);
         }
     };
@@ -2206,32 +2222,34 @@ public class TvActivity extends Activity {
 
             case KeyEvent.KEYCODE_BUTTON_X:
             case KeyEvent.KEYCODE_SEARCH:
-                if (first) { closeOverlay(); show(SEARCH, false); }
+                if (first) { closeOverlay(); show(SEARCH, false); Sounds.play(Sounds.OPEN); }
                 return true;
 
             case KeyEvent.KEYCODE_BUTTON_Y:
             case KeyEvent.KEYCODE_MENU:
-                if (first && !closeOverlay()) {
+                if (first && closeOverlay()) Sounds.play(Sounds.BACK);
+                else if (first) {
                     View f = focused();
-                    if (f instanceof CardView) menu(((CardView) f).app, 0);
+                    if (f instanceof CardView) { Sounds.play(Sounds.OPEN); menu(((CardView) f).app, 0); }
                 }
                 return true;
 
             case KeyEvent.KEYCODE_BUTTON_START:
-                if (first && !closeOverlay()) menu.main(0);
+                if (first && closeOverlay()) Sounds.play(Sounds.BACK);
+                else if (first) { Sounds.play(Sounds.OPEN); menu.main(0); }
                 return true;
 
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_PAGE_UP:
-                if (first && overlay == null) show(((tab == SEARCH ? 0 : tab) + 2) % 3, false);
+                if (first && overlay == null) { show(((tab == SEARCH ? 0 : tab) + 2) % 3, false); Sounds.play(Sounds.MOVE); }
                 return true;
             case KeyEvent.KEYCODE_BUTTON_R1:
             case KeyEvent.KEYCODE_PAGE_DOWN:
-                if (first && overlay == null) show(tab == SEARCH ? 0 : (tab + 1) % 3, false);
+                if (first && overlay == null) { show(tab == SEARCH ? 0 : (tab + 1) % 3, false); Sounds.play(Sounds.MOVE); }
                 return true;
 
             case KeyEvent.KEYCODE_DEL:
-                if (down && tab == SEARCH && overlay == null) { mouse = false; backspace(true); }
+                if (down && tab == SEARCH && overlay == null) { mouse = false; Sounds.play(Sounds.TYPE); backspace(true); }
                 return true;
             default:
         }
@@ -2256,6 +2274,7 @@ public class TvActivity extends Activity {
         }
         if (Character.isISOControl(c) || (c == ' ' && query.isEmpty())) return false;
         mouse = false;
+        Sounds.play(Sounds.TYPE);
         setQuery((tab == SEARCH ? query : "") + new String(Character.toChars(c)), true);
         return true;
     }
@@ -2267,6 +2286,7 @@ public class TvActivity extends Activity {
         String q = tab == SEARCH ? query : "";
         if (q.isEmpty() && s.trim().isEmpty() && del == 0) return;
         mouse = false;
+        Sounds.play(Sounds.TYPE);
         setQuery(q.substring(0, Math.max(0, q.length() - del)) + s, true);
     }
 
@@ -2277,17 +2297,21 @@ public class TvActivity extends Activity {
         View f = focused();
         if (dx != 0 && overlayNav != null && f instanceof Row && ((Row) f).adjust != null) {
             ((Row) f).adjust.by(dx);
+            Sounds.play(Sounds.OPEN);
             return true;
         }
         if (window != null) {
-            if (window.move(f, dx, dy) && input == PAD) Rumble.play(store, Rumble.MOVE);
+            boolean went = window.move(f, dx, dy);
+            if (went && input == PAD) Rumble.play(store, Rumble.MOVE);
+            Sounds.play(went ? Sounds.MOVE : Sounds.END);
             return true;
         }
         View to = f == null ? n.first() : n.next(f, dx, dy);
         if (to != null && to != f) {
             to.requestFocus();
             if (input == PAD) Rumble.play(store, Rumble.MOVE);
-        }
+            Sounds.play(Sounds.MOVE);
+        } else Sounds.play(Sounds.END);
         return true;
     }
 
@@ -2347,9 +2371,10 @@ public class TvActivity extends Activity {
     /** Terug sluit nooit het startscherm zelf. */
     private void back() {
         mouse = false;
-        if (overlayBack != null && !(window != null && window.top && !inPane)) { overlayBack.run(); return; }
-        if (closeOverlay()) return;
+        if (overlayBack != null && !(window != null && window.top && !inPane)) { Sounds.play(Sounds.BACK); overlayBack.run(); return; }
+        if (closeOverlay()) { Sounds.play(Sounds.BACK); return; }
         if (tab != HOME) {
+            Sounds.play(Sounds.BACK);
             query = "";
             show(HOME, false);
             return;
@@ -2358,6 +2383,7 @@ public class TvActivity extends Activity {
         if (f == null) return;
         HorizontalScrollView h = f instanceof CardView ? (HorizontalScrollView) f.getParent().getParent() : null;
         if (h != null) h.smoothScrollTo(0, 0);
+        Sounds.play(f.isFocused() ? Sounds.END : Sounds.BACK);
         f.requestFocus();
     }
 

@@ -7,6 +7,7 @@ Dit geldt voor de eigen broncode van beide apps. Onderdelen van anderen houden h
 - Conscrypt (lib): Google, Apache License 2.0
 - Pictogrammen (res/drawable en gsm/res/drawable, Material Icons): Google, Apache License 2.0
 - Lettertype Outfit (assets/outfit-opladen.ttf): The Outfit Project Authors, SIL Open Font License 1.1
+- Geluidseffecten Android TV (assets/bediening/android1-*.wav): The Android Open Source Project, Apache License 2.0, aangepast, zie assets/bediening/LICENSE-android.txt
 - Instrumenten in de geluiden: VSCO 2 Community Edition, CC0
 - Achtergronden: NASA Blue Marble; Contains modified Copernicus Sentinel data; AWS / Mapzen Terrain Tiles
 - Logo's op de tegels: weggelaten uit deze openbare geschiedenis

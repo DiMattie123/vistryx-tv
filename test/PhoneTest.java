@@ -200,7 +200,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Versie 1.5 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.5  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
+        assertNotNull(find("Versie 1.6 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.6  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));

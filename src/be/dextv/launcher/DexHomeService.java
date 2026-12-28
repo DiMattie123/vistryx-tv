@@ -89,7 +89,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private String remoteError;
     private float scrollX, scrollY, dragX, dragY;
     private boolean dragging, shooting;
-    private View pinView;
+    private View pinView, oldView;
     private long lastShot = -10000;
     private byte[] lastFrame;
     private java.util.concurrent.ExecutorService shots;
@@ -451,6 +451,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             cy = Math.max(0, Math.min(height - 1, cy + dy * width));
             cursor.at(cx, cy);
             if (keyboard != null) keyboard.hover(cx - keyboardPlace.x, cy - keyboardPlace.y);
+            else if (ourScreen() != null) ourScreen().hoverAt(cx, cy);
         }
 
         @Override public void scroll(float x, float y) {
@@ -500,6 +501,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         closeKeyboard();
         remove(cursorLayer);
         cursorLayer = null;
+        hideOld.run();
         remove(pinView);
         pinView = null;
         remove(chargeView);
@@ -719,6 +721,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     private boolean keyboardAct(int k) {
+        Sounds.play(k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT ? Sounds.MOVE
+                : k == KeyEvent.KEYCODE_BUTTON_B || k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_SELECT ? Sounds.BACK : Sounds.TYPE);
         switch (k) {
             case KeyEvent.KEYCODE_BUTTON_A: case KeyEvent.KEYCODE_DPAD_CENTER: keyboard.press(); return true;
             case KeyEvent.KEYCODE_DPAD_LEFT: keyboard.move(-1, 0); return true;
@@ -1031,6 +1035,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public void pin(String name, String pin) {
             remove(pinView);
             pinView = null;
+            if (pin != null) hideOld.run();
             if (pin != null && screen()) showPin(name, pin);
         }
 
@@ -1046,7 +1051,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             });
         }
 
-        @Override public void tooOld() { tell("Deze gsm heeft DeX TV Remote 1.4 of nieuwer nodig om te koppelen."); }
+        @Override public void tooOld() { showOld(); }
 
         @Override public void picture(boolean mirror, boolean vlot) {
             store.remoteMirror(mirror);
@@ -1067,6 +1072,29 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     /** De pincode staat boven elke app, zodat je ze op de tv altijd ziet. */
     private void showPin(String name, String pin) {
+        pinView = box(190, new float[] {17, 44, 12.5f}, name + " wil verbinden", pin.substring(0, 3) + " " + pin.substring(3),
+                "Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets.");
+    }
+
+    /** Een gsm-app van voor 1.4 kan niet veilig koppelen, en weet zelf niet waarom het niet lukt. */
+    private void showOld() {
+        if (pinView != null || !screen()) return;
+        hideOld.run();
+        oldView = box(170, new float[] {20, 14, 14}, "Werk eerst de app op je gsm bij", "Je gsm heeft een oude versie van DeX TV Remote, en die kan niet veilig koppelen.",
+                "Installeer op je gsm versie " + (remote == null ? "1.4 of nieuwer" : remote.newest()) + ", en koppel dan opnieuw.");
+        handler.postDelayed(hideOld, Remote.OLD_TIME);
+    }
+
+    private final Runnable hideOld = new Runnable() {
+        @Override public void run() {
+            handler.removeCallbacks(this);
+            remove(oldView);
+            oldView = null;
+        }
+    };
+
+    /** Een venster met drie regels in het midden van de tv, of null als dat niet lukt. */
+    private View box(int high, float[] sizes, String... lines) {
         Theme th = Theme.of(this, store);
         android.widget.LinearLayout l = new android.widget.LinearLayout(screen);
         l.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -1077,8 +1105,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         g.setColor(th.panel);
         g.setCornerRadius(18 * u);
         l.setBackground(g);
-        String[] lines = {name + " wil verbinden", pin.substring(0, 3) + " " + pin.substring(3), "Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets."};
-        float[] sizes = {17, 44, 12.5f};
         for (int i = 0; i < 3; i++) {
             android.widget.TextView t = new android.widget.TextView(screen);
             t.setText(lines[i]);
@@ -1088,19 +1114,21 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             t.setPadding(0, Math.round(4 * u), 0, Math.round(4 * u));
             l.addView(t);
         }
-        int w = Math.round(400 * u), h = Math.round(190 * u);
+        int w = Math.round(400 * u), h = Math.round(high * u);
         WindowManager.LayoutParams p = layer(w, h, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
         p.x = (width - w) / 2;
         p.y = (height - h) / 2;
         try {
             windows.addView(l, p);
-            pinView = l;
+            return l;
         } catch (RuntimeException e) {
-            Log.w("DexTV", "Kon de pincode niet tonen", e);
+            Log.w("DexTV", "Kon het venster niet tonen", e);
+            return null;
         }
     }
 
     View pinForTest() { return pinView; }
+    View oldForTest() { return oldView; }
 
     /** Ons eigen scherm als het vooraan staat. Dat krijgt opdrachten rechtstreeks, ook als je net de tablet aanraakte. */
     private TvActivity ourScreen() {

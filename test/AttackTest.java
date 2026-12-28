@@ -17,6 +17,7 @@ import org.robolectric.shadows.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi", shadows = TvTest.ShDex.class)
 @LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AttackTest {
     TvTest t; TvTest.RemoteFake s; Store st; TvTest.Phone p; be.dextv.remote.PhoneForTest ph; int port;
     static final String ME = "00112233445566778899aabbccddeeff";
@@ -117,6 +118,12 @@ public class AttackTest {
     /** De oude manier van koppelen wordt geweigerd, en een oudere tablet brengt de gsm niet terug naar de oude manier. */
     @Test public void oldWay() throws Exception {
         Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585431); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
+        TvTest.wait("uitleg op de tv", new TvTest.Ok() { public boolean yes() { return s.oldForTest() != null; } }); android.view.View v = s.oldForTest(); assertTrue(((android.widget.TextView) ((android.widget.LinearLayout) v).getChildAt(2)).getText().toString().contains("versie 1.6"));
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams(); v.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, 1 << 30), android.view.View.MeasureSpec.makeMeasureSpec(lp.height, 1 << 30)); v.layout(0, 0, lp.width, lp.height); android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(lp.width, lp.height, android.graphics.Bitmap.Config.ARGB_8888); v.draw(new android.graphics.Canvas(bm));
+        try (java.io.FileOutputStream f = new java.io.FileOutputStream("/tmp/shots/m2-oud.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, f); }
+        t.run(21000); assertNull(s.oldForTest());
+        final ServerSocket later = new ServerSocket(0); new Thread() { @Override public void run() { try { Socket y = later.accept(); y.getOutputStream().write(2); y.getOutputStream().flush(); Thread.sleep(300); y.close(); } catch (Exception e) { } } }.start();
+        ph.open("127.0.0.1", later.getLocalPort()); until("gsm te oud", "mislukt"); assertTrue(p.got.toString(), p.got.toString().contains("nieuwere versie van DeX TV Remote")); later.close(); p.got.clear();
         final ServerSocket old = new ServerSocket(0); final int[] calls = {0}, mode = {-1};
         new Thread() { @Override public void run() { try { while (true) { Socket y = old.accept(); calls[0]++; java.io.DataInputStream d = new java.io.DataInputStream(y.getInputStream()); d.readInt(); mode[0] = d.readUnsignedByte(); d.readFully(new byte[32]); d.readFully(new byte[d.readUnsignedShort()]); y.close(); } } catch (java.io.IOException e) { } } }.start();
         ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(1, calls[0]); assertEquals(2, mode[0]); assertTrue(p.got.toString(), p.got.toString().contains("DeX TV 1.23")); old.close();

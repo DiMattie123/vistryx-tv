@@ -316,6 +316,28 @@ public class TvTest {
 
     @Test public void touchOpens() { click(InputDevice.SOURCE_TOUCHSCREEN); }
     @Test public void mouseClickOpens() { click(InputDevice.SOURCE_MOUSE); }
+    float[] middle(View v) { android.graphics.Rect r = new android.graphics.Rect(); assertTrue(v.getGlobalVisibleRect(r)); return new float[] {r.exactCenterX(), r.exactCenterY()}; }
+    /** De muis van de gsm: wat eronder ligt, wordt uitgelicht, ook in een venster; ernaast blijft het laatste staan. */
+    @Test @Config(shadows = ShDex.class) public void phoneMouseHighlights() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi");
+        final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); start(); run(5000); TvActivity.current = a; TvActivity.focused = true;
+        for (int i = 0; i < 3 && a.overlayForTest(); i++) key(KeyEvent.KEYCODE_ESCAPE);
+        assertFalse(a.overlayForTest()); View first = find(a.getWindow().getDecorView(), "Netflix"); assertNotNull(first); first.requestFocus(); settle();
+        String was = focus(); View next = a.getWindow().getDecorView().findFocus().focusSearch(View.FOCUS_RIGHT); float[] to = middle(next);
+        Pad.Listener m = org.robolectric.util.ReflectionHelpers.getField(s, "padListener"); m.pointer(0, 0); float[] c = s.cursorForTest(); assertNotNull(c); int w = a.getResources().getDisplayMetrics().widthPixels;
+        m.pointer((to[0] - c[0]) / w, (to[1] - c[1]) / w); settle(); assertNotEquals(was, focus()); assertTrue(next.isFocused()); assertEquals(((CardView) next).app.label, focus()); shot("m1-muis");
+        c = s.cursorForTest(); m.pointer(0, (3 - c[1]) / w); settle(); assertTrue(next.isFocused());           // naast alles
+        key(KeyEvent.KEYCODE_DPAD_LEFT); settle(); assertEquals(was, focus()); // pijltjes gaan van daar verder
+        assertTrue(next.performContextClick()); settle(); View f = a.getWindow().getDecorView().findFocus(), below = f.focusSearch(View.FOCUS_DOWN); to = middle(below); c = s.cursorForTest();
+        m.pointer((to[0] - c[0]) / w, (to[1] - c[1]) / w); settle(); assertTrue(below.isFocused()); s.onDestroy(); TvActivity.current = null; TvActivity.focused = false; dex = -1;
+    }
+    /** Een echte muis doet hetzelfde. Robolectric geeft altijd muispositie 0,0, dus rechtstreeks op de tegel. */
+    @Test public void realMouseHighlights() {
+        start(); View next = a.getWindow().getDecorView().findFocus().focusSearch(View.FOCUS_RIGHT); org.robolectric.util.ReflectionHelpers.setField(TvActivity.class, a, "mouse", true);
+        MotionEvent.PointerProperties pp = new MotionEvent.PointerProperties(); pp.toolType = MotionEvent.TOOL_TYPE_MOUSE; MotionEvent.PointerCoords pc = new MotionEvent.PointerCoords(); pc.x = pc.y = 20;
+        for (int act : new int[] {MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE}) next.dispatchGenericMotionEvent(MotionEvent.obtain(0, 10, act, 1, new MotionEvent.PointerProperties[] {pp}, new MotionEvent.PointerCoords[] {pc}, 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_MOUSE, 0));
+        settle(); assertTrue(next.isFocused());
+    }
     @Test public void rightClickMenu() {
         start();
         View v = a.getWindow().getDecorView().findFocus().focusSearch(View.FOCUS_RIGHT);
@@ -1002,7 +1024,7 @@ public class TvTest {
         open[0] = false; p.got.clear(); ph.send("v 2"); wait("mislukt", new Ok() { public boolean yes() { for (String x : p.got.toArray(new String[0])) if (x.startsWith("nofast Ik vind draadloze")) return true; return false; } }); ph.send("v 1"); wait("gewoon beeld", new Ok() { public boolean yes() { return p.image != null; } });
         ph.close(); s.onDestroy(); Fast.portsForTest = null;
         st.adbLeft(true); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1); RemoteFake t = Robolectric.buildService(RemoteFake.class).create().get(); t.onServiceConnected();
-        assertEquals(0, android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9)); assertFalse(st.adbLeft()); t.onDestroy(); // na een herstart zeker uit
+        wait("uit na herstart", new Ok() { public boolean yes() { return android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0 && !st.adbLeft(); } }); t.onDestroy(); // na een herstart zeker uit
     }
 
     @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception {
@@ -1045,8 +1067,8 @@ public class TvTest {
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
         int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
-        ph.send("version 6"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.5"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer 1.5")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 7"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.6"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.6")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1263,7 +1285,7 @@ public class TvTest {
     }
 
     @Test public void historyAndPicture() {
-        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(25, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(24).version);
+        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(26, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(25).version);
         for (be.dextv.link.History x : h) assertTrue(x.version, x.added.size() + x.changed.size() > 0);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Ontwikkelaarsopties"); choose("Updatelog"); shot("a1-log"); choose("DeX TV 1.18"); shot("a2-versie"); key(KeyEvent.KEYCODE_BACK); assertTrue(focus(), focus().startsWith("DeX TV 1.18"));
         key(KeyEvent.KEYCODE_BACK); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); shot("a3-gsm");
@@ -1446,6 +1468,28 @@ public class TvTest {
     void waitForRest() throws Exception {
         assertTrue(a.restingForTest());
         Thread.sleep(1200); run(1500); // de foto laadt op een eigen draad
+    }
+
+    @Test public void controlSounds() {
+        final List<String> heard = new ArrayList<String>(); Sounds.Speaker was = Sounds.speaker;
+        Sounds.speaker = new Sounds.Speaker() { public void load(Context c, String s) {} public void play(Context c, String s, int k, float v) { heard.add(s + k); } };
+        try {
+            start(); List<Ambient.Kind> all = Sounds.styles(ctx); assertEquals(5, all.size());
+            for (Ambient.Kind k : all) for (String f : new String[] {"verplaats", "einde", "typen", "open", "terug", "thuis"}) try (java.io.InputStream in = ctx.getAssets().open("bediening/" + k.file + "-" + f + ".wav")) { assertTrue(in.available() > 1000); } catch (java.io.IOException e) { fail(k.file + f); }
+            key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[]", heard.toString());                    // standaard uit
+            key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Uit"); shot("m3-effecten"); choose("Steam, diep");
+            choose("Alles beluisteren"); run(3000); assertEquals("[steam10, steam13, steam14, steam15, steam11, steam12]", heard.toString()); heard.clear(); assertEquals("", new Store(ctx).sounds());
+            choose("Terug"); assertEquals("[steam14]", heard.toString()); shot("m4-effect"); go("Deze stijl"); heard.clear(); key(A); assertEquals("steam1", new Store(ctx).sounds()); assertEquals("[steam13]", heard.toString());
+            choose("Alles beluisteren"); heard.clear(); key(B); assertEquals("[steam14]", heard.toString()); assertTrue(focus(), focus().contains("✓")); heard.clear();
+            go("Sterkte"); heard.clear(); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[steam13]", heard.toString()); assertEquals(8, new Store(ctx).soundsStrength());
+            while (a.overlayForTest()) key(B); key(KeyEvent.KEYCODE_ESCAPE); heard.clear();
+            key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[steam10]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("[steam10, steam11]", heard.toString()); heard.clear();
+            key(KeyEvent.KEYCODE_MENU); assertEquals("[steam13]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_BACK); assertEquals("[steam14]", heard.toString()); heard.clear();
+            key(KeyEvent.KEYCODE_V); assertEquals("[steam12]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_BACK); assertEquals("[steam14]", heard.toString()); heard.clear();
+            for (int i = 0; i < 5; i++) { Sounds.play(Sounds.MOVE); shadowOf(Looper.getMainLooper()).idle(); } assertEquals("[steam10]", heard.toString()); heard.clear(); run(200); // ingedrukt houden ratelt niet
+            ac.newIntent(new Intent()); settle(); assertEquals("[steam15]", heard.toString());
+            key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Steam, diep"); choose("Uit"); heard.clear(); key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("[]", heard.toString());
+        } finally { Sounds.speaker = was; }
     }
 
     @Test public void ambientSound() {

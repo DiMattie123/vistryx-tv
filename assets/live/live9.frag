@@ -19,7 +19,7 @@ void uit(vec3 c) {                             // naar scherm, met ruis tegen kl
   gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.4545455)) + (n - 0.5) / 255.0, 1.0);
 }
 
-const float SNEL = 3.0, WOLK = 4.0;            // omwentelingen per uur
+const float SNEL = 3.0, WOLK = 6.0, WOLK2 = 4.0;   // omwentelingen per uur: aarde, wolken, tweede wolkenlaag
 const float START = 0.525;                     // lengtegraad vooraan op u_t = 0 (0.5 = Greenwich)
 vec3 aarde(float u, float v) {
   u = fract(u) * 3.0; float h = floor(u);
@@ -27,7 +27,19 @@ vec3 aarde(float u, float v) {
 }
 float wolken(float u, float v) {
   u = fract(u) * 2.0; float h = floor(u);
-  return smoothstep(0.06, 0.85, texture2D(u_tex2, vec2(((u - h) * 2047.0 + 0.5) / 2048.0, (clamp(v, 0.001, 0.999) + h) * 0.5)).r);
+  return texture2D(u_tex2, vec2(((u - h) * 2047.0 + 0.5) / 2048.0, (clamp(v, 0.001, 0.999) + h) * 0.5)).r;
+}
+// Deining op zee: golven op schaal van de planeet, die traag over de oceaan trekken. Zachter naar de rand toe (z = 0).
+float deining(float u, float v, float z) {
+  float T = R * u_t, a, r = 0.0;
+  float k = sin(6.2831853 * (37.0 * u + 4.1 * v) - 61.0 * T) + sin(6.2831853 * (-23.0 * u + 7.3 * v) + 47.0 * T), m = sin(6.2831853 * (29.0 * u - 6.2 * v) + 53.0 * T) + sin(6.2831853 * (51.0 * u + 3.0 * v) + 71.0 * T);
+  a = 1.000 * smoothstep(0.10, 0.34, z) * cos(6.2831853 * (51.0 * u + 31.947 * v) - 662.0 * T + 2.053 + 2.79 * m); r += a;
+  a = 0.917 * smoothstep(0.11, 0.36, z) * cos(6.2831853 * (137.0 * u + 27.115 * v) - 764.0 * T + 2.002 + 2.59 * k); r += a;
+  a = 0.836 * smoothstep(0.13, 0.38, z) * cos(6.2831853 * (28.0 * u + 63.173 * v) - 892.0 * T + 5.463 + 2.19 * m); r += a;
+  a = 0.765 * smoothstep(0.16, 0.41, z) * cos(6.2831853 * (203.0 * u + 64.134 * v) - 1034.0 * T + 2.750 + 2.17 * k); r += a;
+  a = 0.704 * smoothstep(0.20, 0.45, z) * cos(6.2831853 * (128.0 * u + 107.143 * v) - 1189.0 * T + 0.672 + 2.28 * m); r += a;
+  a = 0.648 * smoothstep(0.24, 0.49, z) * cos(6.2831853 * (483.0 * u + 64.782 * v) - 1365.0 * T + 1.516 + 2.06 * k); r += a;
+  return r * (0.70 + 0.22 * sin(6.2831853 * (17.0 * u - 3.3 * v) + 41.0 * T) + 0.22 * sin(6.2831853 * (44.0 * u + 5.9 * v) - 59.0 * T));
 }
 vec2 plek(vec2 q) {                            // punt op de schijf -> (lengte, breedte) als deel van de kaart
   vec3 P = vec3(q.x, -q.y, sqrt(max(1.0 - dot(q, q), 0.0)));
@@ -46,7 +58,16 @@ void main() {
     float zee = clamp((a.b - a.r) * 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.10, 0.30, a.g));
     float grijs = dot(a, vec3(0.30, 0.59, 0.11));  // zand en ondiep water temperen, zodat witte tekst leesbaar blijft
     a = mix(vec3(grijs), a, 0.80) * 1.15 / (1.0 + 1.3 * grijs) + zee * vec3(0.0015, 0.0100, 0.0260);
-    float w = wolken(g.x - t * WOLK, g.y), sch = wolken(g.x - t * WOLK - 0.0012, g.y - 0.006);
+    // wolken drijven sneller dan de aarde draait, kronkelen traag en lossen op waar de tweede laag dun is
+    vec2 b = vec2(g.x - t * WOLK, g.y); float T = R * u_t;
+    b += vec2(0.0016, 0.0085) * vec2(sin(6.2831853 * (9.0 * b.x + 2.1 * b.y) + 67.0 * T) + 0.6 * sin(6.2831853 * (-17.0 * b.x + 3.7 * b.y) - 101.0 * T), sin(6.2831853 * (13.0 * b.x - 1.3 * b.y) - 79.0 * T) + 0.6 * sin(6.2831853 * (21.0 * b.x + 2.9 * b.y) + 113.0 * T));
+    float dun = 0.05 - 0.30 * wolken(g.x - t * WOLK2 + 0.37, 1.0 - g.y);
+    float w = smoothstep(max(0.05, 0.06 + dun), 0.85 + dun, wolken(b.x, b.y)), sch = smoothstep(max(0.05, 0.06 + dun), 0.85 + dun, wolken(b.x - 0.0012, b.y - 0.006));
+    if (zee > 0.01) {
+      float d = deining(g.x - t * SNEL, g.y, z), vonk = smoothstep(0.7, 2.6, d);
+      a *= 1.0 + zee * 0.26 * clamp(d, -2.0, 2.5);
+      a += zee * vonk * vec3(0.018, 0.046, 0.080);
+    }
     float glans = max(dot(vec3(q, z), vec3(0.46270, -0.52240, 0.71630)), 0.0); glans *= glans; glans *= glans; glans *= glans; glans *= glans;
     vec3 o = a * (1.0 - 0.50 * sch) + zee * glans * vec3(0.10, 0.12, 0.13);
     o = mix(o, vec3(0.72, 0.76, 0.80), w * 0.93);

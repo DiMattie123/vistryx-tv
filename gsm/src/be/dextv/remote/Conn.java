@@ -139,6 +139,9 @@ final class Conn {
                 } catch (Link.Old e) {
                     fail("Koppelen vraagt DeX TV 1.23 of nieuwer op je tablet. Werk DeX TV daar eerst bij.");
                     return;
+                } catch (Link.Behind e) {
+                    fail("Je tablet heeft een nieuwere versie van DeX TV Remote nodig. Installeer die eerst op je gsm.");
+                    return;
                 } catch (IOException e) {
                     if (!stopped) Log.i("DexTVRemote", "Verbinding weg: " + e);
                 } catch (RuntimeException e) {

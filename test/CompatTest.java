@@ -41,6 +41,7 @@ public class CompatTest {
             public Object invoke(Object p, Method m, Object[] x) { if (m.getName().equals("command")) cmd.add((String) x[0]); if (m.getName().equals("clients") && x[0] != null) joined++; if (m.getName().equals("pin")) pin = (String) x[1]; return null; }
         });
         Constructor<?> k = Remote.class.getDeclaredConstructors()[0]; k.setAccessible(true); tv = (Remote) k.newInstance(ctx, st, new Handler(Looper.getMainLooper()), host);
+        if (!NEW_PHONE) { for (Object[] v : new Object[][] {{"newestCode", 99}, {"newestName", "9.9"}}) { Field n = Remote.class.getDeclaredField((String) v[0]); n.setAccessible(true); n.set(tv, v[1]); } Remote.apkForTest = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")); }
         Field f = Class.forName("be.dextv.remote.Finder").getDeclaredField("extra"); f.setAccessible(true); f.set(null, "127.0.0.1");
         if (paired) {
             Class<?> t = Class.forName("be.dextv.remote.Tablets"); Constructor<?> tc = t.getDeclaredConstructors()[0]; tc.setAccessible(true); Object ts = tc.newInstance(ctx); Method me = t.getDeclaredMethod("me"); me.setAccessible(true);
@@ -51,6 +52,26 @@ public class CompatTest {
     }
     @After public void down() { ac.pause().stop().destroy(); tv.stop(); idle(100); }
 
+    /** De echte weg: de gsm zegt zijn versie, de tablet biedt de nieuwe aan, en het bestand gaat naar het installeren van Android. */
+    void update() throws Exception {
+        final android.app.Dialog[] d = {null}; wait("bijwerken", new Ok() { public boolean yes() { d[0] = ShadowDialog.getLatestDialog(); return d[0] != null && d[0].isShowing(); } });
+        String said = texts(d[0].getWindow().getDecorView()); System.out.println("update: " + said); assertTrue(said, said.contains("versie 9.9"));
+        shadowOf(ctx.getPackageManager()).setCanRequestPackageInstalls(true); final android.content.pm.PackageInstaller pi = a.getPackageManager().getPackageInstaller(); final List<Long> made = new ArrayList<Long>(); final List<String> who = new ArrayList<String>();
+        pi.registerSessionCallback(new android.content.pm.PackageInstaller.SessionCallback() {
+            public void onCreated(int id) { made.add(pi.getSessionInfo(id).getSize()); who.add(pi.getSessionInfo(id).getAppPackageName()); }
+            public void onBadgingChanged(int id) {} public void onActiveChanged(int id, boolean b) {} public void onProgressChanged(int id, float f) {} public void onFinished(int id, boolean ok) { who.add("klaar " + ok); }
+        }, new Handler(Looper.getMainLooper()));
+        ((android.app.AlertDialog) d[0]).getButton(-1).performClick(); try { wait("installeren", new Ok() { public boolean yes() { return who.size() > 0; } }); } catch (AssertionError e) { throw new AssertionError("toast: " + ShadowToast.getTextOfLatestToast() + ", sessies " + pi.getMySessions().size() + ", alle " + pi.getAllSessions().size() + ", dialoog " + d[0].isShowing() + ", mag " + ctx.getPackageManager().canRequestPackageInstalls() + " " + shadowOf(ctx).getNextStartedActivity(), e); } idle(500); System.out.println("update: " + who + " " + made);
+        assertEquals("be.dextv.remote", who.get(0)); assertNotEquals("Bijwerken lukte niet. Probeer het later opnieuw.", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** Vanaf DeX TV Remote 1.4: eerst koppelen met de pincode, dan meteen de update. */
+    @Test public void notYetPaired() throws Exception {
+        up(false); wait("gevonden", new Ok() { public boolean yes() { return find("robolectric") != null; } }); tap("robolectric");
+        wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); ((android.widget.EditText) find("Pincode")).setText(pin);
+        wait("verbonden", new Ok() { public boolean yes() { return joined > 0 && find("Verbonden") != null; } }); assertEquals(1, st.phones().size()); update();
+    }
+
     @Test public void alreadyPaired() throws Exception {
         up(true); wait("verbonden", new Ok() { public boolean yes() { return joined > 0 && find("Verbonden") != null; } }); assertNull(pin); idle(500);
         for (String b : new String[] {"Terug", "Startscherm", "Luider"}) tap(b); wait("knoppen", new Ok() { public boolean yes() { return cmd.size() == 3; } }); assertEquals("[b back, b home, b volup]", cmd.toString()); cmd.clear();
@@ -60,10 +81,10 @@ public class CompatTest {
         if (NEW_PHONE) {
             cmd.clear(); tap("Instellingen"); tap("Schermmodus"); idle(500); assertNotNull(find("Instellingen")); System.out.println("scherm: " + texts(a.getWindow().getDecorView())); tap("Terug"); wait("weer verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } });
             cmd.clear(); tap("Apps"); tv.apps(new ArrayList<byte[]>()); wait("leeg", new Ok() { public boolean yes() { return find("Apps kiezen") != null; } }); tap("Apps kiezen");
-            assertEquals("Zelf apps kiezen vraagt DeX TV 1.24 op je tablet.", ShadowToast.getTextOfLatestToast()); assertFalse(cmd.toString(), cmd.contains("list"));
+            boolean can = false; try { Store.class.getDeclaredMethod("ownPhoneApps"); can = true; } catch (NoSuchMethodException e) { }
+            if (can) wait("keuzelijst gevraagd", new Ok() { public boolean yes() { return cmd.contains("list"); } }); else assertEquals("Zelf apps kiezen vraagt DeX TV 1.24 op je tablet.", ShadowToast.getTextOfLatestToast()); assertEquals(can, cmd.contains("list")); if (can) { tap("Klaar"); }
         } else {
-            final android.app.Dialog[] d = {null}; tv.tellAll("newer 1.4"); wait("bijwerken", new Ok() { public boolean yes() { d[0] = ShadowDialog.getLatestDialog(); return d[0] != null && d[0].isShowing(); } });
-            System.out.println("update: " + texts(d[0].getWindow().getDecorView())); ((android.app.AlertDialog) d[0]).getButton(-1).performClick(); idle(300);
+            update();
         }
         assertNotNull(find("Verbonden"));
     }

@@ -571,6 +571,12 @@ final class SettingsMenu {
                 @Override public void run() { ambient(-1, a.panelFocus()); }
             });
         }
+        final List<Ambient.Kind> styles = Sounds.styles(a);
+        if (!styles.isEmpty()) {
+            String name = "Uit";
+            for (Ambient.Kind k : styles) if (k.file.equals(store.sounds())) name = k.name;
+            p.item("Geluidseffecten", name, new Runnable() { @Override public void run() { effects(-1, a.panelFocus()); } });
+        }
         p.item("Meer geluidsinstellingen", "Opent Android", android(Settings.ACTION_SOUND_SETTINGS));
         p.show(focus);
     }
@@ -617,6 +623,56 @@ final class SettingsMenu {
         slider(p, "Sterkte", store.ambientStrength() + "", "Naast het gewone volume", store.ambientStrength(), 1, 10, 1, new Choice() {
             @Override public void set(int v) { store.ambientStrength(v); a.move(); ambient(last, from); }
         });
+        p.show(focus);
+        page = null;
+    }
+
+    /** Kies je een stijl, dan kan je ze eerst beluisteren. */
+    private void effects(int focus, final int from) {
+        TvActivity.Panel p = a.panel("Geluidseffecten", new Runnable() { @Override public void run() { sound(from); } });
+        p.note("Klinken in DeX TV als je bladert, iets opent of teruggaat, ook met je gsm. Kies een stijl om ze te testen.");
+        final List<Ambient.Kind> styles = Sounds.styles(a);
+        if (focus < 0) {
+            focus = 0;
+            for (int i = 0; i < styles.size(); i++) if (styles.get(i).file.equals(store.sounds())) focus = i + 1;
+        }
+        p.item("Uit" + (store.sounds().isEmpty() ? "  ✓" : ""), null, new Runnable() {
+            @Override public void run() { store.sounds(""); effects(0, from); }
+        });
+        for (int i = 0; i < styles.size(); i++) {
+            final Ambient.Kind k = styles.get(i);
+            final int at = i + 1;
+            p.item(k.name + (k.file.equals(store.sounds()) ? "  ✓" : ""), k.about, new Runnable() {
+                @Override public void run() { effect(k, at, 0, from); }
+            });
+        }
+        slider(p, "Sterkte", store.soundsStrength() + "", "Naast het gewone volume", store.soundsStrength(), 1, 10, 1, new Choice() {
+            @Override public void set(int v) { store.soundsStrength(v); effects(styles.size() + 1, from); }
+        });
+        p.show(focus);
+        page = null;
+    }
+
+    private static final int[] EFFECTS = {Sounds.MOVE, Sounds.OPEN, Sounds.BACK, Sounds.HOME, Sounds.END, Sounds.TYPE};
+    private static final String[] EFFECT_NAMES = {"Ander blok", "Openen of kiezen", "Terug", "Naar het startscherm", "Einde van de rij", "Letter typen"};
+
+    private void effect(final Ambient.Kind k, final int at, int focus, final int from) {
+        TvActivity.Panel p = a.panel(k.name, new Runnable() { @Override public void run() { Sounds.stopTest(); effects(at, from); } });
+        p.note("Druk op een geluid om het te horen.");
+        final boolean on = k.file.equals(store.sounds());
+        p.item(on ? "Deze stijl staat aan  ✓" : "Deze stijl gebruiken", null, new Runnable() {
+            @Override public void run() {
+                store.sounds(k.file);
+                Sounds.prepare(a, store);
+                effect(k, at, 0, from);
+                Sounds.test(k.file, Sounds.OPEN);
+            }
+        });
+        p.item("Alles beluisteren", null, new Runnable() { @Override public void run() { Sounds.test(k.file, EFFECTS); } });
+        for (int i = 0; i < EFFECTS.length; i++) {
+            final int kind = EFFECTS[i];
+            p.item(EFFECT_NAMES[i], null, new Runnable() { @Override public void run() { Sounds.test(k.file, kind); } });
+        }
         p.show(focus);
         page = null;
     }
@@ -910,7 +966,7 @@ final class SettingsMenu {
             }
         });
         p.item("Alle instellingen van Android", null, android(Settings.ACTION_SETTINGS));
-        p.note("DeX TV " + About.version(a) + " · Achtergronden: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Pictogrammen: Material Icons van Google (Apache 2.0) · Vlot beeld: scrcpy van Genymobile en Romain Vimont, Conscrypt van Google (Apache 2.0) · Instrumenten: VSCO 2 Community Edition (CC0)");
+        p.note("DeX TV " + About.version(a) + " · Achtergronden: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Pictogrammen: Material Icons van Google (Apache 2.0) · Geluidseffecten Android TV: The Android Open Source Project (Apache 2.0), aangepast · Vlot beeld: scrcpy van Genymobile en Romain Vimont, Conscrypt van Google (Apache 2.0) · Instrumenten: VSCO 2 Community Edition (CC0)");
         p.show(focus);
     }
 }

@@ -1,4 +1,10 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.25 | 28 december 2026
++ De muis van je gsm licht de app of knop uit waar je over beweegt, net als de pijltjes
++ Geluidseffecten bij het bedienen: vijf stijlen om te testen en te kiezen bij Instellingen > Geluid, standaard uit
++ Blauwe planeet: de wolken en het water bewegen nu ook
++ Brengt DeX TV Remote 1.6 mee voor je gsm
+* Koppelt een gsm met een te oude app, dan staat op de tv duidelijk wat je moet doen
 1.24 | 28 december 2026
 + Op je gsm kies je zelf welke apps in het tabblad Apps staan, los van de rij Jouw apps
 + Brengt DeX TV Remote 1.5 mee voor je gsm

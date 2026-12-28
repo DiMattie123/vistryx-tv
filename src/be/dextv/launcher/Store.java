@@ -177,6 +177,12 @@ final class Store {
     /** Bestand van het achtergrondgeluid, of leeg voor geen; zie Ambient. */
     String ambient() { return p.getString("ambient", ""); }
     void ambient(String v) { p.edit().putString("ambient", v).apply(); }
+    /** Stijl van de geluiden bij het bedienen, of leeg = uit. */
+    String sounds() { return p.getString("sounds", ""); }
+    void sounds(String v) { p.edit().putString("sounds", v).apply(); }
+    int soundsStrength() { return p.getInt("soundsStrength", 7); }
+    void soundsStrength(int v) { p.edit().putInt("soundsStrength", v).apply(); }
+
     int ambientStrength() { return p.getInt("ambientStrength", 7); }
     void ambientStrength(int v) { p.edit().putInt("ambientStrength", v).apply(); }
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
-# test/compat.sh <broncode van een oudere versie.zip>: de oude gsm-app met deze DeX TV, en deze gsm-app met de oude DeX TV.
+# test/compat.sh <broncode van een oudere versie.zip> [notYetPaired]: de oude gsm-app met deze DeX TV, en deze gsm-app met de oude DeX TV.
 # Eerst build.sh en test/runtest.sh compile draaien. ANDROID_JAR en KEYSTORE zoals bij build.sh.
 set -e
 cd "$(dirname "$0")/.."; NEW=$PWD; W=$(mktemp -d); O=$W/oud; mkdir -p $O
@@ -20,5 +20,5 @@ run() { # map met resources, klassen van de gsm, klassen van de tablet, nieuwe g
   printf 'android_merged_manifest=%s\nandroid_resource_apk=%s\nandroid_custom_package=be.dextv.remote\n' $D/m/AndroidManifest.xml $1/out/base.apk > $D/cfg/com/android/tools/test_config.properties
   timeout 150 java --add-opens java.base/java.io=ALL-UNNAMED -Xmx2g -Dnieuwegsm=$5 -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "$D/cfg:$D/c:$L$A" be.dextv.launcher.One be.dextv.launcher.CompatTest $6 2>&1 | grep -E "^OK|Tests run|^[0-9]+\)|Error|Kwam|CompatTest.java|^melding|^update|^scherm"
 }
-echo "== oude gsm-app, nieuwe DeX TV"; run $O/gsm $W/k /tmp/tc /tmp/tc false alreadyPaired
+echo "== oude gsm-app, nieuwe DeX TV"; run $O/gsm $W/k /tmp/tc /tmp/tc false alreadyPaired${2:+,$2}
 echo "== nieuwe gsm-app, oude DeX TV"; run $NEW/gsm /tmp/tc $W/k /tmp/tc true alreadyPaired

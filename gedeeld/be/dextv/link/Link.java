@@ -53,6 +53,11 @@ public final class Link {
         Old() { super("Te oud om te koppelen"); }
     }
 
+    /** De tablet kent deze manier van koppelen niet meer: de gsm-app is te oud. */
+    public static final class Behind extends IOException {
+        Behind() { super("Deze app is te oud om te koppelen"); }
+    }
+
     /** Hoe een gsm begint. OLD_PAIR gaf de pincode door aan wie ook antwoordde, en wordt altijd geweigerd. */
     private static final int OLD_PAIR = 0, KNOWN = 1, PAIR = 2;
 
@@ -106,6 +111,7 @@ public final class Link {
             try { status = in.readUnsignedByte(); }
             catch (java.io.EOFException e) { if (pair) throw new Old(); throw e; } // zo reageert een oudere DeX TV
             if (status == 1) throw new Unknown();
+            if (status == 2 && pair) throw new Behind();
             if (status != 0) throw new IOException("Onverwacht antwoord");
             byte[] nonce = new byte[NONCE];
             in.readFully(nonce);

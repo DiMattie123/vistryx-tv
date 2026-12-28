@@ -296,6 +296,7 @@ final class Fast {
         }
         boolean on = Settings.Global.getInt(c.getContentResolver(), WIFI, 0) == 1;
         if (!on && !allowed()) throw new Problem("Zet draadloze foutopsporing aan op je tablet.");
+        if (stopped) throw new Problem("DeX TV stopt."); // dan niets meer aanzetten
         if (!on) { store.adbLeft(true); turnedOn = true; Settings.Global.putInt(c.getContentResolver(), WIFI, 1); }
         Identity me = new Identity(key(c));
         for (int i = 0; i < 3 && !stopped; i++) {
