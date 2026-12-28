@@ -1625,7 +1625,7 @@ public class TvActivity extends Activity {
             LinearLayout col = new LinearLayout(TvActivity.this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setDuplicateParentStateEnabled(true);
-            col.addView(line(label, 14, th.text, th.onFocus, true));
+            if (!label.isEmpty()) col.addView(line(label, 14, th.text, th.onFocus, true));
             if (sub != null) {
                 TextView t = line(sub, 11.5f, th.sub, th.light ? 0xFFDCE6F8 : 0xFF4A505A, false);
                 t.setPadding(0, px(3), 0, 0);

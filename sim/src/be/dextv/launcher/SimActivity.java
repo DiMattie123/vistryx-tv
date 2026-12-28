@@ -83,7 +83,7 @@ public final class SimActivity extends Activity {
         card(t("Licenties"), t("Wat van anderen is"), new Runnable() {
             @Override public void run() {
                 StringBuilder b = new StringBuilder();
-                for (String s : About.credits()) b.append(s).append("\n\n");
+                for (String[] s : About.credits()) b.append(s[0]).append(s[1]).append("\n\n");
                 new AlertDialog.Builder(SimActivity.this).setTitle(t("Licenties")).setMessage(b.append(About.licence(SimActivity.this))).setPositiveButton(t("Sluiten"), null).show();
             }
         });

@@ -489,7 +489,7 @@ public final class RemoteActivity extends Activity {
                 .append("\n\n").append(t("Letters in het logo: ")).append("Outfit, © 2021 The Outfit Project Authors, and Inter, © 2016 The Inter Project Authors, SIL Open Font License 1.1.\n\n")
                 .append(t("De volledige tekst van de Apache-licentie:")).append("\n\n");
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenties/apache-2.0.txt"), "UTF-8"))) {
-            for (String l = r.readLine(); l != null; l = r.readLine()) b.append(l.trim()).append('\n');
+            for (String l = r.readLine(); l != null && !l.contains("APPENDIX: "); l = r.readLine()) b.append(l.trim()).append('\n');
         } catch (java.io.IOException e) {
             android.util.Log.w("DexTVRemote", "Geen licentietekst", e);
         }

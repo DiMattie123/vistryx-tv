@@ -1587,7 +1587,7 @@ public class TvTest {
     @Test public void aboutPages() {
         start(); View d = a.getWindow().getDecorView(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Systeem"); choose("Over DeX TV"); shot("n3-over");
         List<String> t = new ArrayList<>(); texts(d, t); assertTrue(t.contains(About.disclaimer())); choose("Licenties"); t.clear(); texts(d, t); shot("n4-licenties");
-        assertTrue(About.licence(ctx).contains("END OF TERMS AND CONDITIONS")); assertTrue(t.contains(About.licence(ctx))); for (String c : About.credits()) assertTrue(c, t.contains(c)); for (String c : new String[] {"Material Icons, Google", "Reto Stöckli", "Copernicus Sentinel data 2021, 2022, 2023", "© Kartverket", "EU-DEM", "U.S. Geological Survey", "VSCO 2", "Outfit"}) assertTrue(c, t.toString().contains(c)); choose("Terug"); assertTrue(focus(), focus().startsWith("Licenties"));
+        assertTrue(t.contains("END OF TERMS AND CONDITIONS")); assertFalse("geen leeg sjabloon", t.toString().contains("[yyyy]")); assertTrue(focus(), focus().startsWith("Achtergrond Blauwe planeet")); for (String[] c : About.credits()) assertTrue(c[1], t.contains(c[1])); for (String c : new String[] {"Material Icons, Google", "Reto Stöckli", "Copernicus Sentinel data 2021, 2022, 2023", "© Kartverket", "EU-DEM", "U.S. Geological Survey", "VSCO 2", "Outfit"}) assertTrue(c, t.toString().contains(c)); for (int z = 0; z < 14; z++) key(KeyEvent.KEYCODE_DPAD_DOWN); shot("n5-licenties-verder"); key(B); assertTrue(focus(), focus().startsWith("Licenties"));
         while (started() != null) { } choose("Rapport"); assertEquals(Report.class.getName(), started().getComponent().getClassName());
         for (int i = 0; i < 4; i++) key(B); assertFalse(a.overlayForTest());
     }

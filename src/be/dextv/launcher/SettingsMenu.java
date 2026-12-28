@@ -909,8 +909,10 @@ final class SettingsMenu {
 
     private void licences() {
         TvActivity.Panel p = a.panel(t("Licenties"), toAbout(2));
-        for (String s : About.credits()) p.note(s);
-        p.note(About.licence(a));
+        // Elk stuk is te kiezen, zodat je er met de pijltjes door bladert en bovenaan begint.
+        Runnable none = new Runnable() { @Override public void run() { } };
+        for (String[] s : About.credits()) p.item(s[0].trim(), s[1], none);
+        for (String s : About.licence(a).split("\n\n+")) p.item("", s.trim(), none);
         p.item(t("Terug"), toAbout(2));
         p.show(0);
         page = null;
