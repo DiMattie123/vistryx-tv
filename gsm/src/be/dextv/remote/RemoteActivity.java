@@ -179,6 +179,8 @@ public final class RemoteActivity extends Activity {
 
     private void askTile() {
         if (sdk < 33 || Build.VERSION.SDK_INT < 33) { say(t("Veeg je snelle instellingen open, kies bewerken en sleep DeX TV Remote erbij.")); return; }
+        // De losse simulatie heeft zelf geen tegel.
+        if (Demo.does != null) { say(t("Simulatie: ") + t("De tegel staat nu in je snelle instellingen.")); return; }
         getSystemService(android.app.StatusBarManager.class).requestAddTileService(new android.content.ComponentName(this, Tile.class), getString(R.string.app_name),
                 android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile), getMainExecutor(), new java.util.function.Consumer<Integer>() {
             @Override public void accept(Integer r) {

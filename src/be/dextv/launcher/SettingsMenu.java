@@ -170,6 +170,8 @@ final class SettingsMenu {
     // ---------------------------------------------------------------- netwerk
 
     private String network() {
+        // De simulatie vraagt geen enkele toestemming, en zonder weigert Android deze vraag met een crash.
+        if (Can.sim) return t("Verbonden via ") + t("wifi");
         ConnectivityManager m = a.getSystemService(ConnectivityManager.class);
         Network n = m.getActiveNetwork();
         NetworkCapabilities c = n == null ? null : m.getNetworkCapabilities(n);

@@ -47,6 +47,30 @@ public class SimTest {
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) every(((ViewGroup) v).getChildAt(i), s);
     }
 
+    /** Een echte gsm weigert dit zonder de toestemming voor de netwerkstatus; Robolectric laat het gewoon toe. */
+    @Implements(android.net.ConnectivityManager.class) public static class Strict extends org.robolectric.shadows.ShadowConnectivityManager {
+        static SecurityException no() { return new SecurityException("ConnectivityService: requires android.permission.ACCESS_NETWORK_STATE"); }
+        @Implementation protected android.net.Network getActiveNetwork() { throw no(); }
+        @Implementation protected android.net.Network[] getAllNetworks() { throw no(); }
+        @Implementation protected android.net.NetworkInfo getActiveNetworkInfo() { throw no(); }
+        @Implementation protected android.net.NetworkCapabilities getNetworkCapabilities(android.net.Network n) { throw no(); }
+        @Implementation protected android.net.LinkProperties getLinkProperties(android.net.Network n) { throw no(); }
+    }
+
+    /** Met de vinger op het tandwiel, zoals op een gsm. */
+    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void gear() throws Exception {
+        android.content.Context c = RuntimeEnvironment.getApplication(); be.dextv.link.Taal.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
+        TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start();
+        View v = find(t.a.getWindow().getDecorView(), "Instellingen"); int[] at = new int[2]; v.getLocationInWindow(at); long now = android.os.SystemClock.uptimeMillis();
+        for (int act : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) { MotionEvent e = MotionEvent.obtain(now, now + 60 * act, act, at[0] + v.getWidth() / 2f, at[1] + v.getHeight() / 2f, 0); e.setSource(InputDevice.SOURCE_TOUCHSCREEN); t.a.dispatchTouchEvent(e); idle(); }
+        assertTrue("venster open", t.a.overlayForTest()); String s = all(t.a); assertTrue(s, s.contains("Wifi-netwerk kiezen") && s.contains("Verbonden via wifi")); shot(t.a, "tandwiel");
+        t.ac.pause().stop().destroy();
+        // en het tandwiel van de afstandsbediening, met elke regel erachter
+        be.dextv.remote.RemoteActivity r = Robolectric.buildActivity(be.dextv.remote.RemoteActivity.class).setup().get(); idle(); tap(r, "Instellingen"); assertTrue(all(r).contains("Trillen bij aanraken")); shot(r, "remote-instellingen");
+        for (String x : new String[] {"Volumeknoppen", "Tegel in snelle", "Trillen", "Taal van de app", "Thema", "Wat werkt er", "Licenties"}) { tap(r, x); android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); if (d != null) d.dismiss(); idle(); }
+        tap(r, "Terug"); for (String x : new String[] {"Muis", "Apps", "Knoppen"}) tap(r, x);
+    }
+
     @Test public void everyDevice() throws Exception {
         assertTrue(RuntimeEnvironment.getApplication() instanceof SimApp); be.dextv.link.Taal.set(RuntimeEnvironment.getApplication(), "nl");
         SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); shot(a, "keuze");
@@ -70,7 +94,7 @@ public class SimTest {
     }
 
     /** Het tv-scherm met alle instellingen, op een oud en een nieuw toestel; er mag niets buiten de app openen. */
-    @Test @Config(qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void tvScreen() throws Exception {
+    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void tvScreen() throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); be.dextv.link.Taal.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
         for (int n : new int[] {0, 3, 9}) {
             SimApp.prefs(c).edit().putInt("dex", n).commit(); SimApp.apply(c); TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start();
