@@ -22,6 +22,7 @@ public class OldTest extends TvTest {
 
     /** Een DeX-scherm zonder Samsungs kenmerk herkennen we pas vanaf Android 13; ouder DeX heeft dat kenmerk altijd. */
     @Override @Test @Config(sdk = 34) public void learnsNewDex() { }
+    @Override @Test @Config(sdk = 34) public void remembersNewDex() { }
     /** De joystick in andere apps volgen kan pas vanaf Android 14; typen en klikken: othersThroughNodes. */
     @Override @Test @Config(sdk = 34) public void mouseAndKeyboardInOtherApps() { }
     @Override @Test @Config(sdk = 34) public void buttonsInOtherApps() { }

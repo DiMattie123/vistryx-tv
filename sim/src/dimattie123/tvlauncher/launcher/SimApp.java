@@ -21,10 +21,10 @@ public final class SimApp extends Application {
         new Device("Galaxy S9", "8.0", 26, false), new Device("Galaxy Note9", "8.1", 27, true), new Device("Galaxy S9", "9", 28, true),
         new Device("Galaxy S9", "10", 29, true), new Device("Galaxy S20", "11", 30, true), new Device("Galaxy S10", "12", 31, true),
         new Device("Galaxy S20", "13", 33, true), new Device("Galaxy Tab S7 FE", "14", 34, true), new Device("Galaxy Z Fold5", "15", 35, true),
-        new Device("Galaxy S26", "16", 36, true)};
+        new Device("Galaxy S26", "16", 36, true), new Device("Galaxy S26", "17", 37, true)};
     static final Device[] PHONES = {
         new Device("Galaxy S9", "8.0", 26, true), new Device("Galaxy S9", "10", 29, true), new Device("Galaxy S10", "12", 31, true),
-        new Device("Galaxy S26", "16", 36, true)};
+        new Device("Galaxy S26", "16", 36, true), new Device("Galaxy S26", "17", 37, true)};
 
     @Override public void onCreate() {
         super.onCreate();

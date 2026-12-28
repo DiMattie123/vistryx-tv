@@ -113,7 +113,7 @@ public class PhoneTest {
     @Test public void oldAndNew() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); int was = Can.sdk, phone = dimattie123.tvlauncher.remote.PhoneForTest.sdk(); boolean second = Can.second; int done = 0;
         try {
-            for (int dex : new int[] {26, 27, 28, 29, 30, 31, 33, 34, 35, 36}) for (int gsm : new int[] {26, 29, 31, 36}) {
+            for (int dex : new int[] {26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37}) for (int gsm : new int[] {26, 29, 31, 36, 37}) {
                 String who = "gsm " + gsm + " met DeX op " + dex; Can.sdk = dex; Can.second = dex >= 27; dimattie123.tvlauncher.remote.PhoneForTest.sdk(gsm); pin = null; cmd.clear(); spoken.clear();
                 for (String n : new String[] {"remote", "tv", "geheim"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneForTest.local();
                 ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); wait(who + " gevonden", new Ok() { public boolean yes() { return find("Mijn tablet: ") != null; } }); if (find("Mijn tablet: Nieuw") != null) { tap("Mijn tablet: Nieuw");
@@ -124,7 +124,7 @@ public class PhoneTest {
                 ac.pause().stop().destroy(); tv.stop(); idle(); done++;
             }
         } finally { Can.sdk = was; Can.second = second; dimattie123.tvlauncher.remote.PhoneForTest.sdk(phone); dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); }
-        assertEquals(40, done);
+        assertEquals(55, done);
     }
 
     /** De taal gaat naar beide kanten mee, ook als ze zonder tablet gekozen is; die van het toestel blijft. */
@@ -227,7 +227,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Testversie test-4 · werkt enkel met de testversie van TV Launcher")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("TV Launcher Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van TV Launcher. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
+        assertNotNull(find("Testversie test-5 · werkt enkel met de testversie van TV Launcher")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("TV Launcher Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van TV Launcher. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));

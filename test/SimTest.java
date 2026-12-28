@@ -83,7 +83,7 @@ public class SimTest {
         tap(a, "Licenties"); String lic = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); for (String[] c : About.credits()) assertTrue(c[1], lic.contains(c[0] + c[1])); assertFalse(lic.contains("[yyyy]")); assertTrue(lic.contains("END OF TERMS")); org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss(); idle();
         int was = SimApp.dex(a);
         for (int n = 0; n < SimApp.DEX.length; n++) {
-            SimApp.Device d = SimApp.DEX[n]; pick(a, SimApp.DEX[was].toString(), n); was = n; int old = SimApp.phone(a); pick(a, SimApp.PHONES[old].toString(), n % 4);
+            SimApp.Device d = SimApp.DEX[n]; pick(a, SimApp.DEX[was].toString(), n); was = n; pick(a, "Bedient het toestel hierboven", n % SimApp.PHONES.length);
             assertEquals(d.sdk, Can.sdk); String t = all(a); assertTrue(t, t.contains("Wat werkt op " + d)); assertEquals(d.sdk < 34, t.contains("✕  Joystick als muis"));
             // de drie schermen
             tap(a, "Instellen en toestemmingen"); Intent i = shadowOf(a).getNextStartedActivity(); assertEquals(SetupActivity.class.getName(), i.getComponent().getClassName());
@@ -92,7 +92,7 @@ public class SimTest {
             ActivityController<dimattie123.tvlauncher.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.tvlauncher.remote.RemoteActivity.class).setup(); dimattie123.tvlauncher.remote.RemoteActivity r = rc.get(); idle(); t = all(r);
             assertTrue(t, t.contains(d.name)); assertEquals(t, d.sdk < 33, t.contains("springen de pijltjes van knop naar knop")); if (n % 3 == 0) shot(r, "remote-" + d.sdk);
             tap(r, "Muis"); assertEquals(d.sdk < 30 && d.second, all(r).contains("Slepen kan niet")); tap(r, "Knoppen"); tap(r, "Instellingen"); assertTrue(all(r).contains("Aangepast aan " + d.name + " met Android " + d.android)); tap(r, "Wat werkt er");
-            String w = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); assertEquals(w, SimApp.PHONES[n % 4].sdk < 33, w.contains("Enkel de tegel")); tap(r, "Terug");
+            String w = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); assertEquals(w, SimApp.PHONES[n % SimApp.PHONES.length].sdk < 33, w.contains("Enkel de tegel")); tap(r, "Terug");
             r.onBackPressed(); assertTrue(r.isFinishing()); rc.pause().stop().destroy();
         }
         tap(a, "Dienst en toestemmingen: aan"); assertFalse(Can.simService); pick(a, SimApp.DEX[was].toString(), 3); ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); String t = all(sc.get());
@@ -103,7 +103,7 @@ public class SimTest {
     /** Het tv-scherm met alle instellingen, op een oud en een nieuw toestel; er mag niets buiten de app openen. */
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void tvScreen() throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); dimattie123.tvlauncher.link.Taal.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
-        for (int n : new int[] {0, 3, 9}) {
+        for (int n : new int[] {0, 3, 9, 10}) {
             SimApp.prefs(c).edit().putInt("dex", n).commit(); SimApp.apply(c); TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start();
             t.key(KeyEvent.KEYCODE_ENTER); Intent s = t.started(); assertNull(String.valueOf(s), s);
             t.walk(new Runnable() { @Override public void run() { } }); while ((s = t.started()) != null) fail("" + s);
@@ -115,7 +115,7 @@ public class SimTest {
     void all(int from, int to) throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); new Store(c).intro(0); new Store(c).noticeSeen(true); int done = 0;
         for (int n = from; n < to; n++) for (String code : dimattie123.tvlauncher.link.Taal.CODES) {
-            SimApp.prefs(c).edit().putInt("dex", n).putInt("gsm", n % 4).commit(); SimApp.apply(c); dimattie123.tvlauncher.link.Taal.set(c, code); String who = SimApp.DEX[n] + " " + code;
+            SimApp.prefs(c).edit().putInt("dex", n).putInt("gsm", n % SimApp.PHONES.length).commit(); SimApp.apply(c); dimattie123.tvlauncher.link.Taal.set(c, code); String who = SimApp.DEX[n] + " " + code;
             ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " instellen", code, "TV Launcher instellen", sc.get()); sc.pause().stop().destroy();
             ActivityController<dimattie123.tvlauncher.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.tvlauncher.remote.RemoteActivity.class).setup(); idle(); check(who + " remote", code, null, rc.get()); rc.pause().stop().destroy();
             TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start(); Set<String> cut = new TreeSet<String>(); View root = t.a.getWindow().getDecorView();
@@ -130,5 +130,6 @@ public class SimTest {
     }
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesOldest() throws Exception { all(0, 3); }
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesMiddle() throws Exception { all(3, 6); }
-    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesNewest() throws Exception { all(6, 10); }
+    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesNewest() throws Exception { all(6, 9); }
+    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesS26() throws Exception { all(9, SimApp.DEX.length); }
 }

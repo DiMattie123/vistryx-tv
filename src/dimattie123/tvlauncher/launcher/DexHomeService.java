@@ -201,6 +201,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         boolean before = store.serviceSeen();
         store.serviceSeen(true);
         tabletDex = Dex.onTablet(this);
+        if (before) Dex.restore(this);
         int d = targetDisplay();
         Report.log("service on, DeX display " + d);
         // Stopte DeX terwijl de dienst niet draaide, dan telt afsluiten niet meer.
@@ -399,7 +400,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 || !isActivity(e.getPackageName(), e.getClassName())) return;
         boolean desktop = isDesktop(e);
         Report.front(this, e.getDisplayId(), e.getPackageName().toString(), e.getClassName().toString(), desktop);
-        if (!desktop || !Dex.learn(this, e.getDisplayId())) return;
+        if (!desktop && !Dex.isWallpaper(e.getClassName().toString()) || !Dex.learn(this, e.getDisplayId())) return;
         Report.log("learned display " + e.getDisplayId());
         Dex.started();
         update();

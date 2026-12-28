@@ -17,6 +17,7 @@ import java.util.List;
  * Android 9 en 10: een dienst kan op een tweede scherm niet tikken of tekenen, wel de app vooraan laten kiezen en klikken.
  * Android 11: tikken en tekenen op elk scherm. Android 13: pijltjes en typen zonder de inhoud van apps te lezen.
  * Android 14: de joystick volgen in andere apps. Android 16: DeX is het bureaublad van Android zelf.
+ * One UI 8 had daar geen verborgen taakbalk meer; vanaf One UI 8.5 (Android 16) en in One UI 9 (Android 17) kan het weer.
  */
 final class Can {
     static final int FULL = 0, OTHER = 1, NO = 2;
@@ -43,6 +44,8 @@ final class Can {
     static boolean layers(Context c) { return !asksLayers() || (sim ? simService : Settings.canDrawOverlays(c)); }
     /** Beperkte instellingen bestaan vanaf Android 13. */
     static boolean restricts() { return sdk >= 33; }
+    /** Geavanceerde beveiliging laat vanaf Android 17 enkel nog diensten toe die als hulpmiddel erkend zijn. */
+    static boolean advanced() { return sdk >= 37; }
 
     static String android() { return sim ? simAndroid : Build.VERSION.RELEASE; }
     static String model() { return sim ? simName : Build.MODEL; }
@@ -83,7 +86,7 @@ final class Can {
                 : t("Vraagt op dit toestel de toestemming Locatie, en locatie moet aanstaan. Zo werkt Android hier.")));
         l.add(new Item(t("Controller laten trillen"), FULL, sdk >= 31 ? t("Beide motoren.") : t("Hangt af van je controller. Soms trilt maar een van de twee motoren.")));
         l.add(new Item(t("Batterij van de controller tonen"), sdk >= 31 ? FULL : NO, sdk >= 31 ? t("Als de controller ze doorgeeft.") : t("Kan pas vanaf Android 12.")));
-        l.add(new Item(t("Taakbalk van DeX verbergen"), newDex() ? NO : FULL, newDex() ? t("Samsung heeft die keuze weggehaald in het nieuwe DeX.") : t("Je regelt het bij Samsung, TV Launcher toont de weg.")));
+        l.add(new Item(t("Taakbalk van DeX verbergen"), sdk == 36 ? OTHER : FULL, sdk == 36 ? t("Kan vanaf One UI 8.5. In One UI 8 zelf had Samsung die keuze weggehaald.") : t("Je regelt het bij Samsung, TV Launcher toont de weg.")));
         return l;
     }
 }

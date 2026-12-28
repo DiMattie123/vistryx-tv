@@ -46,6 +46,15 @@ final class Dex {
         learned = -1;
     }
 
+    /** Viel de dienst even stil terwijl DeX bleef draaien, dan komt het bureaublad zich niet opnieuw melden. */
+    static void restore(Context c) {
+        String s = prefs(c).getString("learned", "");
+        for (Display d : c.getSystemService(DisplayManager.class).getDisplays())
+            if (learned < 0 && d.getDisplayId() != Display.DEFAULT_DISPLAY && s.equals(key(c, d.getDisplayId()))) learned = d.getDisplayId();
+    }
+
+    private static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("dex", Context.MODE_PRIVATE); }
+
     /** Schermen krijgen bij elke aansluiting een nieuw nummer, dat na een herstart van het toestel opnieuw begint. */
     static String key(Context c, int display) {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0) + ":" + display;
@@ -147,6 +156,7 @@ final class Dex {
     static boolean learn(Context c, int display) {
         if (display <= Display.DEFAULT_DISPLAY || externalDisplay(c) >= 0) return false;
         learned = display;
+        prefs(c).edit().putString("learned", key(c, display)).apply();
         return true;
     }
 
@@ -168,6 +178,9 @@ final class Dex {
             return -1; // geen Samsung, of een versie zonder deze dienst
         }
     }
+
+    /** Android legt dit scherm onder de vensters van zijn eigen bureaublad. Op een gespiegeld scherm staat het nooit. */
+    static boolean isWallpaper(String cls) { return cls.endsWith(".DesktopWallpaperActivity"); }
 
     /** Is dit een startscherm, van welke maker ook? */
     static boolean isHome(Context c, String pkg, String cls) {

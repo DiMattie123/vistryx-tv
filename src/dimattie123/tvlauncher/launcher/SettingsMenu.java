@@ -125,8 +125,7 @@ final class SettingsMenu {
         if (Can.asksLayers()) p.item(t("Weergeven over andere apps"), Can.layers(a) ? t("Toegestaan") : t("Nodig voor de muispijl en meldingen in andere apps"), new Runnable() {
             @Override public void run() { if (!a.start(SetupActivity.layers(a), false)) a.start(new Intent(Settings.ACTION_SETTINGS), true); }
         });
-        // Vanaf One UI 8 heeft Samsung deze keuze niet meer.
-        if (!Can.newDex()) p.item(t("Taakbalk van DeX"), t("Verbergen of tonen in apps"), new Runnable() {
+        p.item(t("Taakbalk van DeX"), t("Verbergen of tonen in apps"), new Runnable() {
             @Override public void run() { taskbar(toDex(a.panelFocus()), 0); }
         });
         p.show(focus);
@@ -154,9 +153,14 @@ final class SettingsMenu {
     private void taskbar(final Runnable back, int focus) {
         TvActivity.Panel p = a.panel(t("Taakbalk van DeX"), back);
         p.note(t("Samsung laat andere apps de taakbalk niet zelf aan- of uitzetten. Je regelt het één keer bij Samsung, en dan geldt het voor alle apps."));
-        p.note(t("Kies links bovenaan Samsung DeX, dan Taskbar, en zet Auto hide taskbar (Taakbalk automatisch verbergen) aan of uit."));
-        p.note(t("Die keuze staat er alleen terwijl DeX draait, dus open ze hier en niet op je toestel zelf. Er bestaat ook een Taskbar bij Display, maar die is van het toestel zelf."));
-        p.item(t("Instellingen openen"), t("Samsung DeX > Taskbar > Auto hide taskbar"), new Runnable() {
+        if (Can.newDex()) {
+            p.note(t("Kies Verbonden apparaten (Connected devices), dan Samsung DeX en Connected display, en zet onderaan Auto hide taskbar (Taakbalk automatisch verbergen) aan of uit."));
+            p.note(t("Zie je die keuze niet? Ze bestaat pas vanaf One UI 8.5, dus werk je toestel dan eerst bij."));
+        } else {
+            p.note(t("Kies links bovenaan Samsung DeX, dan Taskbar, en zet Auto hide taskbar (Taakbalk automatisch verbergen) aan of uit."));
+            p.note(t("Die keuze staat er alleen terwijl DeX draait, dus open ze hier en niet op je toestel zelf. Er bestaat ook een Taskbar bij Display, maar die is van het toestel zelf."));
+        }
+        p.item(t("Instellingen openen"), Can.newDex() ? t("Samsung DeX > Connected display > Auto hide taskbar") : t("Samsung DeX > Taskbar > Auto hide taskbar"), new Runnable() {
             @Override public void run() {
                 a.start(Dex.settings(), true);
             }

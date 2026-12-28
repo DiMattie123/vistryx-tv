@@ -736,6 +736,22 @@ public class TvTest {
         SystemClockAdvance(); ext = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); front(s, "t.home", "t.home.Main", ext); assertEquals(ext, Dex.externalDisplay(ctx)); // ander startscherm
         ShadowDisplayManager.removeDisplay(ext); run(100); s.onDestroy();
     }
+    /** De dienst valt stil en komt terug terwijl DeX blijft draaien: het bureaublad meldt zich dan niet opnieuw. Ook Androids eigen bureaubladachtergrond verraadt DeX. */
+    @Test public void remembersNewDex() {
+        String W = "com.android.wm.shell.desktopmode.DesktopWallpaperActivity"; DexHomeService s = service(); new Store(ctx).serviceSeen(true);
+        android.content.pm.ActivityInfo x = new android.content.pm.ActivityInfo(); x.name = W; x.packageName = "com.android.systemui"; x.applicationInfo = new ApplicationInfo(); x.applicationInfo.packageName = x.packageName;
+        shadowOf(ctx.getPackageManager()).addOrUpdateActivity(x);
+        int ext = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); run(30000); assertEquals(-1, Dex.externalDisplay(ctx)); assertNull(started());
+        front(s, x.packageName, W, 0); assertEquals(-1, Dex.externalDisplay(ctx));
+        front(s, x.packageName, W, ext); assertEquals(ext, Dex.externalDisplay(ctx)); run(3000); assertEquals(TvActivity.class.getName(), started().getComponent().getClassName()); run(30000); while (started() != null) { }
+        s.onDestroy(); org.robolectric.util.ReflectionHelpers.setStaticField(Dex.class, "learned", -1); new Store(ctx).dexSession("");
+        s = Robolectric.buildService(DexHomeService.class).create().get(); s.onServiceConnected(); assertEquals(ext, Dex.externalDisplay(ctx)); run(3000); assertNotNull(started());
+        ShadowDisplayManager.removeDisplay(ext); run(100); assertEquals(-1, Dex.externalDisplay(ctx)); s.onDestroy();
+        s = Robolectric.buildService(DexHomeService.class).create().get(); s.onServiceConnected(); assertEquals(-1, Dex.externalDisplay(ctx)); s.onDestroy();
+    }
+    @Test public void setupHintsPerAndroid() {
+        String t = setup(); assertEquals(Can.newDex(), t.contains("De eerste keer met je tv")); assertEquals(Can.sdk >= 37, t.contains("Geavanceerde beveiliging"));
+    }
     @Test @Config(qualifiers = "w384dp-h832dp-port-xhdpi") public void reportOnPhone() throws Exception {
         assertTrue(setup().contains("Rapport bekijken"));
         Activity r = Robolectric.buildActivity(Report.class).setup().get(); List<String> l = new ArrayList<>(); texts(r.getWindow().getDecorView(), l);
@@ -850,10 +866,10 @@ public class TvTest {
         ShTablet.on = false;
     }
     @Test public void taskbarPage() {
-        if (Can.newDex()) { start(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Samsung DeX"); assertNull(starts(a.getWindow().getDecorView(), "Taakbalk van DeX: ")); return; } // Samsung haalde die keuze weg
         start(); key(KeyEvent.KEYCODE_BUTTON_START);
         choose("Samsung DeX"); go("Dienst van TV Launcher: Staat uit"); shot("60-hoofdmenu");
         choose("Taakbalk van DeX"); shot("61-taakbalk");
+        assertEquals(Can.newDex(), starts(a.getWindow().getDecorView(), "Kies Verbonden apparaten") != null); assertEquals(!Can.newDex(), starts(a.getWindow().getDecorView(), "Kies links bovenaan") != null);
         key(KeyEvent.KEYCODE_BUTTON_A); Intent to = started();
         assertEquals(android.provider.Settings.ACTION_SETTINGS, to.getAction()); assertTrue((to.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0);
     }
@@ -1422,8 +1438,7 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_START); assertEquals("Netwerk", focus()); assertFalse(a.paneForTest());
         for (int n = 1; n < SettingsMenu.SECTIONS.length; n++) {
             key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(SettingsMenu.SECTIONS[n], focus());
-            if (n == 7 && Can.newDex()) assertNull(starts(a.getWindow().getDecorView(), "Taakbalk van DeX: ")); // die keuze bestaat niet in het nieuwe DeX
-            else assertNotNull(find(a.getWindow().getDecorView(), new String[] {"", "Bluetooth-scherm van Android: Uitzetten, verbinden of vergeten", "Controller koppelen: Via bluetooth", "Gsm als afstandsbediening: uit",
+            assertNotNull(find(a.getWindow().getDecorView(), new String[] {"", "Bluetooth-scherm van Android: Uitzetten, verbinden of vergeten", "Controller koppelen: Via bluetooth", "Gsm als afstandsbediening: uit",
                 "Dempen: uit", "Beeldrand: Geen", "Alle apps beheren: Opent Android", "Taakbalk van DeX: Verbergen of tonen in apps", "Datum en tijd"}[n]));
             shot("80-venster-" + n);
         }
@@ -1668,7 +1683,7 @@ public class TvTest {
             boolean got; try { u.receive(r); got = true; } catch (java.net.SocketTimeoutException e) { got = false; } assertEquals(ask, ask.equals(dimattie123.tvlauncher.link.Link.ASK), got);
         }
         // de gewone remote begint met een ander merkteken
-        java.net.Socket x = new java.net.Socket("127.0.0.1", port); x.setSoTimeout(12000); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585431); o.writeByte(2); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); o.flush();
-        int b; try { b = x.getInputStream().read(); } catch (java.net.SocketException e) { b = -1; } assertEquals(-1, b); x.close(); assertNull(s.pinForTest()); s.onDestroy(); dex = -1;
+        java.net.Socket x = new java.net.Socket("127.0.0.1", port); x.setSoTimeout(12000); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); int b; try { o.writeInt(0x44585431); o.writeByte(2); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); o.flush(); // soms hangt de tv al op terwijl we nog schrijven
+            b = x.getInputStream().read(); } catch (java.net.SocketException e) { b = -1; } assertEquals(-1, b); x.close(); assertNull(s.pinForTest()); s.onDestroy(); dex = -1;
     }
 }

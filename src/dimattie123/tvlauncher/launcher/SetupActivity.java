@@ -191,6 +191,14 @@ public class SetupActivity extends Activity {
             steps();
         }
 
+        if (!on && Can.advanced()) text(t("Lukt het niet? Kijk of Geavanceerde beveiliging (Advanced Protection) aanstaat bij Beveiliging en privacy. Vanaf Android 17 laat die deze dienst niet toe. Of je ze uitzet, kies je zelf: ze beschermt je hele toestel."), 16, 0xFFB4B9C2, 14);
+
+        if (Can.newDex()) {
+            text(t("De eerste keer met je tv"), 20, 0xFFFFFFFF, 28);
+            text(t("Sluit je tv aan, ontgrendel je toestel en kies Start als Samsung DeX dat vraagt. Zie je op de tv gewoon het scherm van je toestel? Kies dan Instellingen > Verbonden apparaten > Samsung DeX > Connected display > Extend. "
+                    + "Enkel jij kan dat kiezen, een app niet. Daarna opent TV Launcher vanzelf."), 16, 0xFFB4B9C2, 6);
+        }
+
         if (Can.asksLayers()) {
             boolean may = Can.layers(this);
             text(t("Weergeven over andere apps") + (may ? "  ✓" : ""), 20, may ? 0xFF81C995 : 0xFFFFFFFF, 28);
