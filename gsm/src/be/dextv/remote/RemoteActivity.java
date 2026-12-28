@@ -1,6 +1,11 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
 import android.app.Activity;
+import be.dextv.link.Video;
+import android.os.Build;
+import android.os.SystemClock;
+import android.content.Intent;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.pm.ActivityInfo;
@@ -39,7 +44,9 @@ public final class RemoteActivity extends Activity {
     static final int KEYS = 0, MOUSE = 1, APPS = 2, SCREEN = 3;
     private static final int SLOW = 7000;
     /** De eerste versie van DeX TV die deze app begrijpt; aanpassen zodra Link of de opdrachten veranderen. */
-    private static final String DEX_TV = "1.18", FAST_FROM = "1.20", SYNC_FROM = "1.22";
+    private static final String DEX_TV = "1.18", FAST_FROM = "1.20", SYNC_FROM = "1.22", OPEN_FROM = "1.23";
+    /** Van de tegel: meteen naar de laatste tablet. */
+    static final String OPEN = "be.dextv.remote.OPEN";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Tablets store;
@@ -73,6 +80,78 @@ public final class RemoteActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
         setContentView(root);
+        // Uit de lijst met recente apps komt dezelfde opdracht terug; die is dan al uitgevoerd.
+        if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) take(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        take(i);
+    }
+
+    // ---------------------------------------------------------------- delen naar tv en de tegel
+
+    /** Een gedeelde YouTube-link die nog naar de tablet moet, of null. */
+    private String link;
+    private long linkAt;
+    /** Kan deze tablet links openen? Vanaf DeX TV 1.23. */
+    private boolean opens;
+    private static final int LINK_LIVES = 120000, ANSWER = 4000;
+
+    private void take(Intent i) {
+        boolean share = Intent.ACTION_SEND.equals(i.getAction());
+        if (!share && !OPEN.equals(i.getAction())) return;
+        if (share) {
+            CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            String url = Video.find(t == null ? null : t.toString());
+            if (url == null) { say("Je kan enkel een YouTube-link naar je tv sturen."); return; }
+            if (store.all().isEmpty()) { say("Koppel eerst je tablet, en deel de video dan opnieuw."); return; }
+            link = url;
+            linkAt = SystemClock.elapsedRealtime();
+        }
+        if (store.all().isEmpty() || page == PIN) return;
+        store.auto(true);
+        if (demo != null) { demo = null; tablet = null; }
+        if (page == SETTINGS || page == HISTORY) page = LIST;
+        if (!started) return; // onStart verbindt
+        if (conn == null) { open(tablet != null ? tablet : store.all().get(0)); return; }
+        showRemote();
+        watch();
+        deliver();
+    }
+
+    /** Stuurt de link zodra de tablet er is; na twee minuten verwacht je dat niet meer. */
+    private void deliver() {
+        if (link != null && SystemClock.elapsedRealtime() - linkAt > LINK_LIVES) link = null;
+        if (link == null || conn == null || !conn.up()) return;
+        if (opens) {
+            conn.send("open " + link);
+            link = null;
+        } else {
+            handler.removeCallbacks(tooOld);
+            handler.postDelayed(tooOld, ANSWER);
+        }
+    }
+
+    private final Runnable tooOld = new Runnable() {
+        @Override public void run() {
+            if (link == null || opens || conn == null || !conn.up()) return;
+            link = null;
+            say("Delen naar tv vraagt DeX TV " + OPEN_FROM + " op je tablet.");
+        }
+    };
+
+    private void askTile() {
+        if (Build.VERSION.SDK_INT < 33) { say("Veeg je snelle instellingen open, kies bewerken en sleep DeX TV Remote erbij."); return; }
+        getSystemService(android.app.StatusBarManager.class).requestAddTileService(new android.content.ComponentName(this, Tile.class), getString(R.string.app_name),
+                android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile), getMainExecutor(), new java.util.function.Consumer<Integer>() {
+            @Override public void accept(Integer r) {
+                if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) say("De tegel staat al in je snelle instellingen.");
+                else if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) say("De tegel staat nu in je snelle instellingen.");
+                else if (r >= android.app.StatusBarManager.TILE_ADD_REQUEST_ERROR_MISMATCHED_PACKAGE) say("Dat lukte niet. Voeg de tegel zelf toe via bewerken in je snelle instellingen.");
+            }
+        });
     }
 
     private void look() {
@@ -127,7 +206,7 @@ public final class RemoteActivity extends Activity {
         demo = null;
         if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
         tablet = t;
-        mirror = noFast = syncs = false;
+        mirror = noFast = syncs = opens = false;
         field = fast = 0;
         if (t.secret != null) showRemote(); else showPin();
         conn = new Conn(this, store, t, new Conn.Listener() {
@@ -151,10 +230,18 @@ public final class RemoteActivity extends Activity {
                 }
                 watch();
                 send("version " + code());
+                deliver();
             }
             @Override public void pin(int left) {
                 if (page != PIN) showPin();
                 pinReady(left);
+            }
+            @Override public void unknown(Tablets.Tablet t) {
+                conn = null;
+                tablet = null;
+                store.auto(false); // niet meteen opnieuw proberen
+                showList();
+                askAgain(t);
             }
             @Override public void failed(String why) {
                 conn = null;
@@ -221,6 +308,11 @@ public final class RemoteActivity extends Activity {
             say(s.equals("adb ok") ? "Gekoppeld. Het vlotte beeld start nu." : s.substring(7));
         } else if (s.startsWith("newer ")) {
             offer(s.substring(6));
+        } else if (s.equals("can open")) {
+            opens = true;
+            deliver();
+        } else if (s.equals("opened")) {
+            say("De video opent op je tv.");
         } else if (s.equals("noapp")) {
             say("Die app kon niet openen op de tv.");
         } else if (s.startsWith("shot ") && picture != null) {
@@ -282,6 +374,11 @@ public final class RemoteActivity extends Activity {
         root.addView(s, lp(-1, 0, 1));
         pictureCards();
         if (demo == null) card("Simulatiemodus", "Bekijk de app met een nagebootste tv, zonder je tablet", new Runnable() { @Override public void run() { startDemo(); } }, null);
+        final boolean keys = store.volume();
+        card("Volumeknoppen", keys ? "Aan, de knoppen van je gsm regelen je tv terwijl de afstandsbediening open is" : "Uit, ze regelen je gsm zelf", new Runnable() {
+            @Override public void run() { store.volume(!keys); showSettings(); }
+        }, null);
+        card("Tegel in snelle instellingen", "Opent de afstandsbediening vanuit elke app", new Runnable() { @Override public void run() { askTile(); } }, null);
         card("Trillen bij aanraken", Tik.on ? "Aan, licht zoals bij typen" : "Uit", new Runnable() {
             @Override public void run() {
                 store.tik(!Tik.on);
@@ -731,6 +828,15 @@ public final class RemoteActivity extends Activity {
         rows.addView(l, p);
     }
 
+    /** Enkel op jouw vraag, want een ander toestel op de wifi kan zich als je tablet voordoen. Het oude geheim blijft tot het nieuwe er is. */
+    private void askAgain(final Tablets.Tablet t) {
+        new AlertDialog.Builder(this).setTitle(t.name + " herkent deze gsm niet").setMessage("Vergat je deze gsm op de tv, bij Instellingen > Gsm? Koppel dan opnieuw. "
+                + "Deed je dat niet, koppel dan enkel als de pincode echt op je tv verschijnt.")
+                .setNegativeButton("Annuleren", null).setPositiveButton("Opnieuw koppelen", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { open(t.with(null)); }
+                }).show();
+    }
+
     private void askForget(final Tablets.Tablet t) {
         new AlertDialog.Builder(this).setTitle(t.name + " vergeten?").setMessage("Om opnieuw te verbinden heb je dan een nieuwe pincode nodig.")
                 .setNegativeButton("Annuleren", null).setPositiveButton("Vergeten", new DialogInterface.OnClickListener() {
@@ -794,7 +900,7 @@ public final class RemoteActivity extends Activity {
             @Override public void afterTextChanged(Editable e) {
                 if (e.length() != 6 || conn == null || !pinField.isEnabled()) return;
                 pinField.setEnabled(false);
-                conn.send("pin " + e);
+                conn.pin(e.toString());
             }
         });
         root.addView(pinField, lp(-1, px(76), 0));
@@ -820,6 +926,7 @@ public final class RemoteActivity extends Activity {
     private void toList() {
         drop();
         tablet = null;
+        link = null;
         store.auto(false); // je koos zelf voor de lijst
         found.clear();
         showList();
@@ -987,7 +1094,7 @@ public final class RemoteActivity extends Activity {
         input.setTextColor(Look.text);
         input.setHint("Typ hier");
         input.setHintTextColor(Look.grey);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(1000)});
         input.setBackground(round(Look.card, 18));
         input.setPadding(px(16), 0, px(16), 0);
@@ -1055,7 +1162,7 @@ public final class RemoteActivity extends Activity {
     /** De volumeknoppen van de gsm regelen de tv. */
     @Override
     public boolean onKeyDown(int k, KeyEvent e) {
-        if (page == REMOTE && up() && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+        if (page == REMOTE && up() && store.volume() && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {
             button(k == KeyEvent.KEYCODE_VOLUME_UP ? "volup" : "voldown");
             return true;
         }
@@ -1063,7 +1170,7 @@ public final class RemoteActivity extends Activity {
     }
 
     @Override public boolean onKeyUp(int k, KeyEvent e) {
-        return page == REMOTE && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) || super.onKeyUp(k, e);
+        return page == REMOTE && store.volume() && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) || super.onKeyUp(k, e);
     }
 
     @Override public void onBackPressed() {

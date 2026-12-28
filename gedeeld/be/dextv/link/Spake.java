@@ -1,4 +1,5 @@
-package be.dextv.adb;
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+package be.dextv.link;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigInteger;
@@ -8,9 +9,9 @@ import java.security.SecureRandom;
 
 /**
  * SPAKE2 over edwards25519, precies zoals BoringSSL (crypto/curve25519/spake25519.c), omdat Android dat bij het koppelen
- * met een code gebruikt. Beide kanten bewijzen dat ze de code kennen, zonder ze te versturen.
+ * met een code gebruikt. Het koppelen van een gsm (Pair) gebruikt het ook. Beide kanten bewijzen dat ze de code kennen, zonder ze te versturen.
  */
-final class Spake {
+public final class Spake {
     private static final BigInteger P = BigInteger.ONE.shiftLeft(255).subtract(BigInteger.valueOf(19));
     private static final BigInteger L = BigInteger.ONE.shiftLeft(252).add(new BigInteger("27742317777372353535851937790883648493"));
     private static final BigInteger D = BigInteger.valueOf(-121665).multiply(BigInteger.valueOf(121666).modInverse(P)).mod(P), D2 = D.shiftLeft(1).mod(P);
@@ -26,10 +27,10 @@ final class Spake {
     private final byte[] me, other, hash;
     private final BigInteger secret, password;
     /** Wat naar de andere kant gaat. */
-    final byte[] message;
+    public final byte[] message;
 
     /** De gsm of computer die koppelt is alice, het toestel waarmee gekoppeld wordt is bob. */
-    Spake(boolean alice, byte[] me, byte[] other, byte[] pass) throws GeneralSecurityException {
+    public Spake(boolean alice, byte[] me, byte[] other, byte[] pass) throws GeneralSecurityException {
         this.alice = alice;
         this.me = me;
         this.other = other;
@@ -44,7 +45,7 @@ final class Spake {
     }
 
     /** De gedeelde sleutel van 64 bytes. Bij een foute code hebben beide kanten een andere. */
-    byte[] key(byte[] theirs) throws GeneralSecurityException {
+    public byte[] key(byte[] theirs) throws GeneralSecurityException {
         BigInteger[] mask = times(alice ? N : M, password);
         mask = new BigInteger[] {P.subtract(mask[0]), mask[1], mask[2], P.subtract(mask[3])};
         byte[] shared = encode(times(add(decode(theirs), mask), secret));

@@ -1,3 +1,4 @@
+# Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 # test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
 # test/runtest.sh tv <argumenten>     draait met de resources van DeX TV; gsm <argumenten> met die van de gsm-app
 set -e
@@ -18,4 +19,4 @@ android_resource_apk=$R/$DIR/out/base.apk
 android_custom_package=$PKG
 P
 sed "0,/<uses-permission/s/<uses-permission/<uses-sdk android:minSdkVersion=\"$MIN\" android:targetSdkVersion=\"34\"\/><uses-permission/; s/android:name=\"\./android:name=\"$PKG./" $DIR/AndroidManifest.xml > $DIR/out/AndroidManifest.xml.$$ && mv $DIR/out/AndroidManifest.xml.$$ $DIR/out/AndroidManifest.xml
-java --add-opens java.base/java.io=ALL-UNNAMED -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "/tmp/tc-$WHAT:/tmp/tc:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"
+java --add-opens java.base/java.io=ALL-UNNAMED $OPT -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "/tmp/tc-$WHAT:/tmp/tc:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"

@@ -37,6 +37,8 @@
         android:label="@string/app_name"
         android:icon="@mipmap/icon9"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/uitwisseling"
+        android:fullBackupContent="@xml/backup"
         android:extractNativeLibs="true"
         android:resizeableActivity="true"
         android:theme="@style/Tv">

@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
 import android.accessibilityservice.AccessibilityService;
@@ -1045,6 +1046,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             });
         }
 
+        @Override public void tooOld() { tell("Deze gsm heeft DeX TV Remote 1.4 of nieuwer nodig om te koppelen."); }
+
         @Override public void picture(boolean mirror, boolean vlot) {
             store.remoteMirror(mirror);
             store.fast(vlot);
@@ -1131,11 +1134,13 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             return;
         }
         String[] p = line.split(" ");
+        if (p.length == 0) throw new IllegalArgumentException();
         char what = p[0].length() == 1 ? p[0].charAt(0) : 0;
         if (what == 'b' && p.length == 2) { button(p[1]); return; }
         if (what == 'e' && p.length == 2) { edit(p[1]); return; }
         if (what == 'q') { sendApps(); return; }
         if (what == 'g' && p.length == 2) { openApp(p[1]); return; }
+        if (p[0].equals("open") && p.length == 2) { openVideo(p[1]); return; }
         if (!screen()) return;
         switch (what) {
             case 'm': padListener.pointer(number(p, 1, -1, 1), number(p, 2, -1, 1)); break;
@@ -1224,6 +1229,28 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             Log.w("DexTV", "Kon de app niet openen", e);
             if (remote != null) remote.tellAll("noapp");
         }
+    }
+
+    /** Gedeeld op de gsm. Enkel YouTube: in de app, of anders in wat de tablet voor die link gebruikt. */
+    private void openVideo(String shared) {
+        String url = be.dextv.link.Video.find(shared);
+        if (url == null || !url.equals(shared)) throw new IllegalArgumentException();
+        closing.expect(null);
+        store.paused(false);
+        hideCursor();
+        TvActivity.lastLaunch = SystemClock.uptimeMillis();
+        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.os.Bundle where = Dex.fullscreen(this, targetDisplay());
+        boolean ok = false;
+        for (int n = url.startsWith("https://music.") ? 1 : 0; n < 2 && !ok; n++) {
+            try {
+                startActivity(new Intent(i).setPackage(n == 0 ? "com.google.android.youtube" : null), where);
+                ok = true;
+            } catch (RuntimeException e) {
+                Log.w("DexTV", "Kon de video niet openen", e);
+            }
+        }
+        if (remote != null) remote.tellAll(ok ? "opened" : "noapp");
     }
 
     private static final String[] PHONE_BUTTONS = {"up", "down", "left", "right", "ok", "back", "menu"};

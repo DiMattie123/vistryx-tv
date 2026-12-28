@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
 import android.bluetooth.BluetoothAdapter;
@@ -498,7 +499,7 @@ final class SettingsMenu {
         });
         if (fast && paired) {
             p.note("Gekoppeld. Draadloze foutopsporing staat enkel aan terwijl je op je gsm naar het scherm kijkt; DeX TV zet ze zelf aan en een minuut later weer uit. Rechtstreeks uitschakelen, bij Systeem, gebruikt deze koppeling ook even.");
-            p.item("Koppeling wissen", "Daarna moet je opnieuw koppelen", new Runnable() {
+            p.item("Koppeling wissen", "Wis DeX TV ook bij Wireless debugging > Paired devices", new Runnable() {
                 @Override public void run() { Fast.forget(a, store); DexHomeService.refresh(); picture(1); }
             });
         } else if (fast) {

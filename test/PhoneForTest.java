@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
 import android.content.Context;
@@ -11,7 +12,10 @@ public final class PhoneForTest {
     public void open(String host, int port) { go(new Tablets.Tablet("adres", host, host, port, null)); }
     public void again() { go(store.all().get(0)); }
     public void close() { if (conn != null) conn.stop(); }
-    public void send(String s) { conn.send(s); }
+    public void send(String s) { if (s.startsWith("pin ")) conn.pin(s.substring(4)); else conn.send(s); }
+    public void anew() { Tablets.Tablet t = store.all().get(0); go(t.with(null)); }
+    public String saved() { StringBuilder b = new StringBuilder(); for (Tablets.Tablet t : store.all()) b.append(t.id).append(' ').append(be.dextv.link.Link.hex(t.secret)).append(';'); return b.toString(); }
+    public void at(String host, int port) { go(store.all().get(0).at(host, port)); }
     public static void local() { Finder.extra = "127.0.0.1"; }
     public static android.widget.EditText pin(RemoteActivity a) { return a.pinFieldForTest(); }
     public static android.widget.EditText input(RemoteActivity a) { return a.inputForTest(); }
@@ -22,7 +26,8 @@ public final class PhoneForTest {
             public void connecting() { out.on("verbinden"); }
             public void connected(Tablets.Tablet t) { out.on("verbonden " + t.name); }
             public void pin(int left) { out.on("pin " + left); }
-            public void failed(String why) { out.on("mislukt"); }
+            public void failed(String why) { out.on("mislukt"); out.on("waarom " + why); }
+            public void unknown(Tablets.Tablet t) { out.on("onbekend"); }
             public void text(String s) { out.on(s); }
             public void image(Bitmap b) { out.image(b); }
             public void update(byte[] b) { out.on("update " + b.length); }

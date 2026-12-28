@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
 import android.Manifest;
@@ -126,7 +127,6 @@ final class Fast {
                 String problem = null;
                 try {
                     Adb a = connect();
-                    store.adbLeft(true);
                     // Dit is de gewone afsluiting van Android. Het commando wacht tot de tablet uit is, dus wij wachten er niet op.
                     a.open("exec:svc power shutdown");
                     SystemClock.sleep(STARTS);
@@ -138,6 +138,7 @@ final class Fast {
                     problem = "De koppeling werkt nu niet.";
                 }
                 rest(); // foutopsporing blijft niet aanstaan voor de volgende start
+                if (problem == null) store.adbLeft(true); // misschien haalde dat het niet voor de tablet uitging
                 final String p = problem;
                 main.post(new Runnable() { @Override public void run() { out.done(p); } });
             }
@@ -202,10 +203,12 @@ final class Fast {
         if (a != null) a.close();
         boolean ours = a != null || turnedOn;
         turnedOn = false;
-        if (ours && allowed()) Settings.Global.putInt(c.getContentResolver(), WIFI, 0);
+        if (!ours || !allowed()) return;
+        Settings.Global.putInt(c.getContentResolver(), WIFI, 0);
+        store.adbLeft(false);
     }
 
-    /** Ging de tablet uit voor foutopsporing dicht was, dan doen we dat nu. */
+    /** Ging de tablet uit of stopte de app voor foutopsporing dicht was, dan doen we dat nu. */
     static void tidy(Context c, Store store) {
         if (!store.adbLeft()) return;
         store.adbLeft(false);
@@ -224,7 +227,7 @@ final class Fast {
         try { a = connect(); install(a); }
         catch (Adb.NotPaired | Problem e) { throw e; }
         catch (IOException e) { rest(); a = connect(); install(a); } // de vorige verbinding bleek weg
-        String name = String.format(java.util.Locale.ROOT, "%08x", new java.util.Random().nextInt() & 0x7fffffff);
+        String name = String.format(java.util.Locale.ROOT, "%08x", new java.security.SecureRandom().nextInt() & 0x7fffffff);
         final Adb.Stream server = a.open("exec:CLASSPATH=" + FILE + " app_process / com.genymobile.scrcpy.Server " + VERSION
                 + " scid=" + name + " display_id=" + display + " " + OPTIONS + " 2>&1");
         final StringBuffer said = new StringBuffer();
@@ -293,7 +296,7 @@ final class Fast {
         }
         boolean on = Settings.Global.getInt(c.getContentResolver(), WIFI, 0) == 1;
         if (!on && !allowed()) throw new Problem("Zet draadloze foutopsporing aan op je tablet.");
-        if (!on) { turnedOn = true; Settings.Global.putInt(c.getContentResolver(), WIFI, 1); }
+        if (!on) { store.adbLeft(true); turnedOn = true; Settings.Global.putInt(c.getContentResolver(), WIFI, 1); }
         Identity me = new Identity(key(c));
         for (int i = 0; i < 3 && !stopped; i++) {
             int port = port(CONNECT, 4000);

@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
 import android.content.Context;
@@ -70,6 +71,8 @@ final class Tablets {
     void picture(boolean mirror, boolean fast, boolean wish) {
         p.edit().putBoolean("mirror", mirror).putBoolean("fast", fast).putBoolean("wish", wish).apply();
     }
+    boolean volume() { return p.getBoolean("volume", true); }
+    void volume(boolean v) { p.edit().putBoolean("volume", v).apply(); }
     int look() { return p.getInt("look", Look.DARK); }
     void look(int v) { p.edit().putInt("look", v).apply(); }
 

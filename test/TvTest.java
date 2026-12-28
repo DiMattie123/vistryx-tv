@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
 import static org.junit.Assert.*;
@@ -966,7 +967,7 @@ public class TvTest {
         Fast.portsForTest = new Fast.Ports() { public int find(String t, int ms) { asked.add(t); return !open[0] ? 0 : t.equals(Fast.PAIR) ? be.dextv.adb.AdbTest.pairAt : be.dextv.adb.AdbTest.connectAt; } };
         final android.content.ContentResolver cr = ctx.getContentResolver(); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1);
         final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000);
-        Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); DexHomeService.refresh();
+        final Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); DexHomeService.refresh();
         final Phone p = new Phone(); be.dextv.remote.PhoneForTest ph = new be.dextv.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
         wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
@@ -988,7 +989,7 @@ public class TvTest {
         run(61000); wait("uit", new Ok() { public boolean yes() { return android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0; } });
         // de tablet uitschakelen: met koppeling meteen, anders of als het niet lukt via het menu van Android
         final ShadowAccessibilityService sh = shadowOf(s); int g = sh.getGlobalActionsPerformed().size(); st.powerDirect(true);
-        assertTrue(DexHomeService.powerOff()); wait("uitschakelen", new Ok() { public boolean yes() { return be.dextv.adb.AdbTest.services.contains("exec:svc power shutdown") && android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0; } });
+        assertTrue(DexHomeService.powerOff()); wait("uitschakelen", new Ok() { public boolean yes() { return be.dextv.adb.AdbTest.services.contains("exec:svc power shutdown") && android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0; } }); wait("onthouden", new Ok() { public boolean yes() { return st.adbLeft(); } });
         for (int i = 0; i < 10; i++) { run(20); Thread.sleep(10); } assertEquals(g, sh.getGlobalActionsPerformed().size()); run(21000); assertEquals(g + 1, sh.getGlobalActionsPerformed().size()); assertEquals(6, (int) sh.getGlobalActionsPerformed().get(g));
         open[0] = false; final int before = sh.getGlobalActionsPerformed().size(); assertTrue(DexHomeService.powerOff()); wait("menu", new Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == before + 1; } }); open[0] = true;
         int calls = Collections.frequency(be.dextv.adb.AdbTest.services, "exec:svc power shutdown"); st.fastPaired(false); g = sh.getGlobalActionsPerformed().size(); assertTrue(DexHomeService.powerOff()); assertEquals(g + 1, sh.getGlobalActionsPerformed().size());
@@ -1000,7 +1001,7 @@ public class TvTest {
         // niet te vinden: de gsm valt terug op het gewone beeld
         open[0] = false; p.got.clear(); ph.send("v 2"); wait("mislukt", new Ok() { public boolean yes() { for (String x : p.got.toArray(new String[0])) if (x.startsWith("nofast Ik vind draadloze")) return true; return false; } }); ph.send("v 1"); wait("gewoon beeld", new Ok() { public boolean yes() { return p.image != null; } });
         ph.close(); s.onDestroy(); Fast.portsForTest = null;
-        assertTrue(st.adbLeft()); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1); RemoteFake t = Robolectric.buildService(RemoteFake.class).create().get(); t.onServiceConnected();
+        st.adbLeft(true); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1); RemoteFake t = Robolectric.buildService(RemoteFake.class).create().get(); t.onServiceConnected();
         assertEquals(0, android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9)); assertFalse(st.adbLeft()); t.onDestroy(); // na een herstart zeker uit
     }
 
@@ -1023,7 +1024,7 @@ public class TvTest {
         Bitmap b = Bitmap.createBitmap(800, 380, Bitmap.Config.ARGB_8888); pin.draw(new Canvas(b));
         try (FileOutputStream o = new FileOutputStream("/tmp/shots/90-pincode.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         final ShadowAccessibilityService sh = shadowOf(s);
-        ph.send("b back"); ph.send("pin 12345x");
+        ph.send("pin 12345x");
         wait("foute pincode", new Ok() { public boolean yes() { return p.has("pin 2"); } });
         assertEquals(0, sh.getGlobalActionsPerformed().size());                        // zonder koppeling geen opdrachten
         ph.send("pin " + code);
@@ -1044,8 +1045,8 @@ public class TvTest {
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
         int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
-        ph.send("version 4"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.3"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer 1.3")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 5"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.4"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.4")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1065,6 +1066,10 @@ public class TvTest {
         final int before = Collections.frequency(p.got, "beeld"); s.color = 0xFF802040;
         wait("nieuw beeld", new Ok() { public boolean yes() { return Collections.frequency(p.got, "beeld") > before; } });
         ph.send("v 0"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } int n = s.shots; run(3000); assertEquals(n, s.shots);
+        // een gedeelde YouTube-link opent op de tv; iets anders niet
+        assertTrue(p.has("can open")); while (shadowOf((android.app.Application) ctx).getNextStartedActivity() != null) { } p.got.clear();
+        ph.send("open https://slecht.be/x"); ph.send("open intent://youtube.com/x"); ph.send("open youtu.be/zonder"); ph.send("open https://youtu.be/abc?si=1"); wait("video", new Ok() { public boolean yes() { return p.has("opened"); } });
+        Intent vi = shadowOf((android.app.Application) ctx).getNextStartedActivity(); assertEquals("https://youtu.be/abc?si=1", vi.getDataString()); assertEquals("com.google.android.youtube", vi.getPackage()); assertNull(shadowOf((android.app.Application) ctx).getNextStartedActivity());
         // app dicht en weer open: meteen terug, zonder pincode; tien keer na elkaar
         for (int i = 0; i < 10; i++) {
             ph.close(); p.got.clear(); long t = System.nanoTime(); ph.again();
@@ -1078,8 +1083,9 @@ public class TvTest {
         wait("terug", new Ok() { public boolean yes() { return p.has("verbonden Tab van Tester"); } });
         // op de tablet vergeten: opnieuw een pincode
         p.got.clear(); DexHomeService.remote().forget(st.phones().get(0)[0]);
-        wait("vergeten", new Ok() { public boolean yes() { return p.has("pin 0"); } });
-        for (int i = 0; i < 3; i++) ph.send("pin abc");
+        wait("vergeten", new Ok() { public boolean yes() { return p.has("onbekend"); } }); assertFalse(p.has("pin 0")); assertNull(s.pinForTest()); ph.anew();
+        wait("nieuwe pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
+        for (int i = 0; i < 3; i++) { ph.send("pin abc"); final int left = 2 - i; if (left > 0) wait("fout " + i, new Ok() { public boolean yes() { return p.has("pin " + left); } }); }
         wait("te vaak fout", new Ok() { public boolean yes() { return p.has("mislukt"); } });
         assertNull(s.pinForTest()); p.got.clear(); ph.open("127.0.0.1", port);
         wait("pauze", new Ok() { public boolean yes() { return p.has("mislukt"); } }); assertNull(s.pinForTest());
@@ -1247,7 +1253,7 @@ public class TvTest {
     }
 
     @Test public void historyAndPicture() {
-        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(23, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(22).version);
+        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(24, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(23).version);
         for (be.dextv.link.History x : h) assertTrue(x.version, x.added.size() + x.changed.size() > 0);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Ontwikkelaarsopties"); choose("Updatelog"); shot("a1-log"); choose("DeX TV 1.18"); shot("a2-versie"); key(KeyEvent.KEYCODE_BACK); assertTrue(focus(), focus().startsWith("DeX TV 1.18"));
         key(KeyEvent.KEYCODE_BACK); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); shot("a3-gsm");

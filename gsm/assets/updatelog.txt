@@ -1,4 +1,10 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.4 | 28 december 2026
++ Delen naar tv: deel een YouTube-link en hij opent op je tv (met DeX TV 1.23)
++ Tegel voor de snelle instellingen
++ Schakelaar voor de volumeknoppen bij Instellingen
+* Koppelen met de pincode is veiliger: een nagemaakte tablet op je wifi kan er niet meer tussen komen. Een nieuwe tablet koppelen vraagt DeX TV 1.23
+* Herkent de tablet je gsm niet meer, dan vraagt de app eerst of je opnieuw wilt koppelen
 1.3 | 28 december 2026
 + Schermmodus aan of uit bij Instellingen, met de keuze tussen gewoon beeld en vlot met scrcpy (met DeX TV 1.22)
 + Instellingen openen vanuit de afstandsbediening, zonder de verbinding te verbreken

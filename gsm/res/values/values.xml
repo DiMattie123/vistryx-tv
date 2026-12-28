@@ -12,4 +12,5 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorAccent">#1A5DC8</item>
     </style>
+    <string name="share">Naar je tv</string>
 </resources>

@@ -1,0 +1,12 @@
+DeX TV en DeX TV Remote
+© 2026 DiMattie123. Licentie: zie LICENSE.
+
+Dit geldt voor de eigen broncode van beide apps. Onderdelen van anderen houden hun eigen licentie:
+
+- scrcpy-server (assets/scrcpy): Genymobile en Romain Vimont, Apache License 2.0, zie assets/scrcpy/LICENSE.txt
+- Conscrypt (lib): Google, Apache License 2.0
+- Pictogrammen (res/drawable en gsm/res/drawable, Material Icons): Google, Apache License 2.0
+- Lettertype Outfit (assets/outfit-opladen.ttf): The Outfit Project Authors, SIL Open Font License 1.1
+- Instrumenten in de geluiden: VSCO 2 Community Edition, CC0
+- Achtergronden: NASA Blue Marble; Contains modified Copernicus Sentinel data; AWS / Mapzen Terrain Tiles
+- Logo's op de tegels: weggelaten uit deze openbare geschiedenis

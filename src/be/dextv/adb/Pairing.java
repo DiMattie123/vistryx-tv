@@ -1,5 +1,7 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.adb;
 
+import be.dextv.link.Spake;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;

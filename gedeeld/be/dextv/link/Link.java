@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.link;
 
 import java.io.BufferedInputStream;
@@ -22,12 +23,12 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Let op: een oudere gsm-app moet altijd kunnen verbinden om zichzelf bij te werken. Verander dus niets aan het
- * aanmelden (connect, accept, "hi", "ok", de pincode) en aan "version", "update" en UPDATE.
+ * Let op: een oudere gsm-app die al gekoppeld is, moet altijd kunnen verbinden om zichzelf bij te werken. Verander dus
+ * niets aan het aanmelden met een geheim (KNOWN, "hi", "ok") en aan "version", "update" en UPDATE.
  *
  * Versleutelde verbinding tussen DeX TV en de gsm-app; beide apps gebruiken dit bestand.
  * Een gekoppelde gsm bewijst met een gedeeld geheim wie hij is. Een nieuwe gsm spreekt eerst een eenmalige sleutel af
- * (ECDH) en geeft daarover de pincode door. Elk bericht is versleuteld en genummerd (AES-GCM).
+ * (ECDH) en bewijst daarover dat hij de pincode kent, zie Pair. Elk bericht is versleuteld en genummerd (AES-GCM).
  */
 public final class Link {
     public static final int TEXT = 1, IMAGE = 2, APP = 3, UPDATE = 4;
@@ -47,6 +48,14 @@ public final class Link {
         Unknown() { super("Niet gekoppeld"); }
     }
 
+    /** De andere kant heeft een versie zonder veilig koppelen (voor DeX TV 1.23 en DeX TV Remote 1.4). */
+    public static final class Old extends IOException {
+        Old() { super("Te oud om te koppelen"); }
+    }
+
+    /** Hoe een gsm begint. OLD_PAIR gaf de pincode door aan wie ook antwoordde, en wordt altijd geweigerd. */
+    private static final int OLD_PAIR = 0, KNOWN = 1, PAIR = 2;
+
     /** Zoekt het geheim van een gekoppelde gsm op, of geeft null. */
     public interface Secrets { byte[] of(String id); }
 
@@ -65,13 +74,16 @@ public final class Link {
     /** Id van de gsm, en of hij nog moet koppelen. */
     public final String id;
     public final boolean pairing;
+    /** Bij het koppelen: SHA-256 van alles wat beide kanten bij het begin zeiden. */
+    final byte[] start;
 
-    private Link(DataInputStream in, DataOutputStream out, int limit, String id, boolean pairing) {
+    private Link(DataInputStream in, DataOutputStream out, int limit, String id, byte[] start) {
         this.in = in;
         this.out = out;
         this.limit = limit;
         this.id = id;
-        this.pairing = pairing;
+        this.pairing = start != null;
+        this.start = start;
     }
 
     /** Kant van de gsm. Zonder geheim begint het koppelen. */
@@ -84,13 +96,15 @@ public final class Link {
             ByteArrayOutputStream log = new ByteArrayOutputStream();
             DataOutputStream h = new DataOutputStream(log);
             h.writeInt(MAGIC);
-            h.writeByte(pair ? 0 : 1);
+            h.writeByte(pair ? PAIR : KNOWN);
             h.write(bytes(id));
             h.write(random(NONCE));
             if (pair) key(h, mine);
             out.write(log.toByteArray());
             out.flush();
-            int status = in.readUnsignedByte();
+            int status;
+            try { status = in.readUnsignedByte(); }
+            catch (java.io.EOFException e) { if (pair) throw new Old(); throw e; } // zo reageert een oudere DeX TV
             if (status == 1) throw new Unknown();
             if (status != 0) throw new IOException("Onverwacht antwoord");
             byte[] nonce = new byte[NONCE];
@@ -101,7 +115,7 @@ public final class Link {
                 h.write(other);
                 secret = agree(mine, other);
             }
-            Link l = new Link(in, out, 4 << 20, id, pair);
+            Link l = new Link(in, out, 4 << 20, id, pair ? sha(log) : null);
             l.sendKey = derive(secret, "gsm", log.toByteArray());
             l.readKey = derive(secret, "tablet", log.toByteArray());
             return l;
@@ -117,11 +131,16 @@ public final class Link {
             DataOutputStream out = new DataOutputStream(s.getOutputStream());
             if (in.readInt() != MAGIC) throw new IOException("Geen gsm van DeX TV");
             int mode = in.readUnsignedByte();
-            if (mode > 1) throw new IOException("Onbekende versie");
+            if (mode == OLD_PAIR) { // geen 1, want dan begint die app vanzelf opnieuw
+                out.writeByte(2);
+                out.flush();
+                throw new Old();
+            }
+            if (mode > PAIR) throw new IOException("Onbekende versie");
             byte[] id = new byte[ID], nonce = new byte[NONCE];
             in.readFully(id);
             in.readFully(nonce);
-            boolean pair = mode == 0;
+            boolean pair = mode == PAIR;
             byte[] other = pair ? key(in) : null;
             byte[] secret = pair ? null : secrets.of(hex(id));
             if (!pair && secret == null) {
@@ -146,7 +165,7 @@ public final class Link {
             out.writeByte(0);
             out.write(reply.toByteArray());
             out.flush();
-            Link l = new Link(in, out, 16384, hex(id), pair);
+            Link l = new Link(in, out, 16384, hex(id), pair ? sha(log) : null);
             l.sendKey = derive(secret, "tablet", log.toByteArray());
             l.readKey = derive(secret, "gsm", log.toByteArray());
             return l;
@@ -189,6 +208,10 @@ public final class Link {
     }
 
     // ---------------------------------------------------------------- sleutels
+
+    private static byte[] sha(ByteArrayOutputStream log) throws GeneralSecurityException {
+        return java.security.MessageDigest.getInstance("SHA-256").digest(log.toByteArray());
+    }
 
     private static Cipher cipher(int mode, SecretKeySpec key, long number) throws GeneralSecurityException {
         byte[] iv = new byte[12];

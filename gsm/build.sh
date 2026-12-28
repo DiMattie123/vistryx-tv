@@ -1,9 +1,10 @@
 #!/bin/bash
+# Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 # Bouwt de gsm-app DeX TV Remote. Zelfde gereedschap en variabelen als ../build.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-4} VERSION_NAME=${VERSION_NAME:-1.3}
+VERSION_CODE=${VERSION_CODE:-5} VERSION_NAME=${VERSION_NAME:-1.4}
 grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in gsm/assets/updatelog.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 aapt2 compile --dir res -o out/res.zip

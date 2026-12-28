@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
 import android.content.Context;
@@ -6,6 +7,7 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Log;
 import be.dextv.link.Link;
+import be.dextv.link.Pair;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,9 +43,17 @@ final class Remote {
         void fast(String code, Fast.Paired out);
         /** Op de gsm gekozen: schermbeeld aan of uit, en vlot of gewoon. */
         void picture(boolean mirror, boolean fast);
+        /** Een gsm met een oudere app wil koppelen; dat kan niet meer. */
+        void tooOld();
     }
 
-    private static final int MAX = 8, HELLO = 6000, SILENCE = 10000, TRIES = 3, PAIR_TIME = 90000, PAUSE = 30000;
+    private static final int MAX = 8, HELLO = 6000, SILENCE = 10000, TRIES = 3, PAIR_TIME = 90000;
+    /** Na drie foute pincodes, over alle toestellen samen; elke keer langer tot er een koppeling lukt. */
+    private static final int[] PAUSES = {30000, 60000, 300000};
+    /** Vreemden: zoveel tegelijk per adres en samen, zo lang voor het koppelen begint, en zoveel berichten. */
+    private static final int STRANGERS = 2, ALL_STRANGERS = 4, STRANGER_TIME = 10000, STRANGER_WORDS = 100;
+    /** Zoveel pincodes zonder koppeling binnen deze tijd; daarna enkel nog met de instellingen open op de tv. */
+    private static final int WINDOWS = 5, WINDOW_TIME = 600000;
     /** Zoveel beelden mogen er op weg zijn naar een gsm, een kwart tot een halve seconde. */
     private static final int LATE = 16;
 
@@ -63,8 +73,12 @@ final class Remote {
 
     private Client pairing;
     private String pin;
-    private int tries;
+    private Pair attempt;
+    /** Over alle toestellen en verbindingen heen, enkel op nul na een geslaagde koppeling. Op de hoofdthread. */
+    private static int tries, paused;
     private static long pausedUntil;
+    private static final java.util.ArrayDeque<Long> windows = new java.util.ArrayDeque<Long>();
+    private long toldOld;
 
     /** De gsm-app die DeX TV bij zich heeft, om een oudere bij te werken. */
     private final AssetManager assets;
@@ -197,14 +211,26 @@ final class Remote {
         return true;
     }
 
+    /** Vreemden mogen de plaatsen van gekoppelde gsm's niet innemen. */
+    private boolean full(InetAddress from) {
+        int known = 0, strange = 0, here = 0;
+        for (Client c : clients) {
+            if (c.known) { known++; continue; }
+            strange++;
+            if (from.equals(c.socket.getInetAddress())) here++;
+        }
+        return known >= MAX || strange >= ALL_STRANGERS || here >= STRANGERS;
+    }
+
     private void accept() {
         while (!stopped) {
             Socket s = null;
             try {
                 s = server.accept();
-                if (clients.size() >= MAX || !sameNetwork(s.getInetAddress())) { s.close(); continue; }
+                if (!sameNetwork(s.getInetAddress()) || full(s.getInetAddress())) { s.close(); continue; }
                 final Client c = new Client(s);
                 clients.add(c);
+                main.postDelayed(new Runnable() { @Override public void run() { if (!c.known && c != pairing) c.close(); } }, STRANGER_TIME);
                 if (stopped) c.close();
                 new Thread("gsm-toestel") { @Override public void run() { c.serve(); } }.start();
             } catch (IOException e) {
@@ -337,6 +363,7 @@ final class Remote {
         c.text(mirrorState);
         c.text(fastState);
         c.text(pictureState);
+        c.text("can open");
         c.text(fieldState);
         host.clients(c.name);
         if (listener != null) listener.run();
@@ -348,9 +375,11 @@ final class Remote {
         // Dezelfde gsm die opnieuw begint, neemt zijn eigen plaats over.
         if (pairing != null && c.id.equals(pairing.id)) { Client old = pairing; endPairing(); old.close(); }
         if (pairing != null || now < pausedUntil) { c.last(pairing != null ? "busy" : "wait"); return; }
+        while (!windows.isEmpty() && now - windows.peek() > WINDOW_TIME) windows.poll();
+        if (windows.size() >= WINDOWS && listener == null) { c.last("menu"); return; }
+        windows.add(now);
         pairing = c;
         pin = Link.pin();
-        tries = 0;
         host.pin(c.name, pin);
         c.text("pin");
         main.postDelayed(tooLate, PAIR_TIME);
@@ -364,21 +393,48 @@ final class Remote {
         }
     };
 
-    private void tryPin(Client c, String given) {
+    /**
+     * "pake": de gsm doet een poging, en die telt meteen, ook als hij daarna verbreekt. "proof": hij bewijst dat hij de pincode
+     * kent. Pas dan bewijzen wij het ook en is hij gekoppeld.
+     */
+    private void prove(Client c, String s) {
         if (c != pairing) return;
-        if (given.equals(pin)) {
-            endPairing();
-            byte[] secret = Link.random(Link.SECRET);
-            store.savePhone(c.id, Link.hex(secret), c.name);
-            welcome(c, "ok " + Link.hex(secret) + " " + store.tabletId() + " " + name);
-        } else if (++tries < TRIES) {
-            c.text("no " + (TRIES - tries));
-        } else {
-            // Drie keer fout: even wachten, dan een nieuwe pincode. Zo valt er niets te raden.
-            pausedUntil = SystemClock.elapsedRealtime() + PAUSE;
-            endPairing();
-            c.last("wait");
+        try {
+            if (s.startsWith("pake ")) {
+                if (tries >= TRIES || attempt != null) { c.close(); return; }
+                tries++;
+                Pair p = new Pair(false, pin, c.link);
+                p.theirs(s.substring(5));
+                attempt = p;
+                c.text("pake " + p.message());
+            } else if (s.startsWith("proof ") && attempt != null) {
+                Pair p = attempt;
+                attempt = null;
+                if (p.proves(true, s.substring(6))) {
+                    tries = paused = 0;
+                    windows.clear();
+                    endPairing();
+                    store.savePhone(c.id, Link.hex(p.secret()), c.name);
+                    welcome(c, "ok " + p.proof(false) + " " + store.tabletId() + " " + name);
+                } else if (tries < TRIES) {
+                    c.text("no " + (TRIES - tries));
+                } else {
+                    endPairing();
+                    c.last("wait");
+                }
+            } else c.close();
+        } catch (java.security.GeneralSecurityException e) {
+            Log.w("DexTV", "Koppelen afgebroken", e);
+            c.close();
         }
+    }
+
+    /** Hoogstens één melding per minuut op de tv. */
+    private void old() {
+        long now = SystemClock.elapsedRealtime();
+        if (stopped || toldOld != 0 && now - toldOld < 60000) return;
+        toldOld = now;
+        host.tooOld();
     }
 
     private void endPairing() {
@@ -386,11 +442,17 @@ final class Remote {
         if (pairing == null) return;
         pairing = null;
         pin = null;
+        attempt = null;
+        // Drie keer fout, ook als de gsm intussen verbrak: even wachten, dan een nieuwe pincode. Zo valt er niets te raden.
+        if (tries >= TRIES) {
+            tries = 0;
+            pausedUntil = SystemClock.elapsedRealtime() + PAUSES[Math.min(paused++, PAUSES.length - 1)];
+        }
         host.pin(null, null);
     }
 
     static byte[] apkForTest;
-    static void resetPauseForTest() { pausedUntil = 0; }
+    static void resetPauseForTest() { pausedUntil = 0; tries = paused = 0; windows.clear(); }
 
     private final class Client {
         private final Socket socket;
@@ -425,12 +487,18 @@ final class Remote {
                 main.post(new Runnable() {
                     @Override public void run() { if (link.pairing) askPin(Client.this); else welcome(Client.this, "ok"); }
                 });
-                while (true) {
+                for (int words = 0; ; ) {
                     String s = link.read().text();
+                    if (!known && (++words > STRANGER_WORDS || !s.equals("o") && !(link.pairing && s.matches("(pake|proof) [0-9a-f]{64}")))) {
+                        // Een gekoppelde gsm wacht op "ok" voor hij iets vraagt; dit is dus geen gsm-app van ons.
+                        return;
+                    }
                     if (s.equals("a")) busy = false;
                     else if (s.equals("o")) text("o");
                     else forward(s);
                 }
+            } catch (Link.Old e) {
+                main.post(new Runnable() { @Override public void run() { old(); } });
             } catch (IOException e) {
                 // De gsm ging weg of viel in slaap; hij verbindt zelf opnieuw.
             } catch (RuntimeException e) {
@@ -454,7 +522,7 @@ final class Remote {
             main.post(new Runnable() {
                 @Override public void run() {
                     if (stopped) return;
-                    if (!known) { if (s.startsWith("pin ")) tryPin(Client.this, s.substring(4)); return; }
+                    if (!known) { prove(Client.this, s); return; }
                     if (s.startsWith("v ")) {
                         watching = s.equals("v 1") && mirrorState.equals("mirror 1");
                         busy = false;

@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.adb;
 
 import java.io.*;
@@ -89,7 +90,7 @@ public class AdbTest {
         adb(dir, "start-server"); try {
             // 1. Googles adb koppelt met onze code
             String s = adb(dir, "pair", "127.0.0.1:" + pair, "654321"); System.out.println("  adb: " + s); check(!s.contains("Successfully"), "Googles adb weigert een foute code"); check(known.isEmpty(), "niets onthouden");
-            s = adb(dir, "pair", "127.0.0.1:" + pair, "123456"); System.out.println("  adb: " + s); check(s.contains("Successfully paired"), "Googles adb koppelt met onze Spake, Pairing en Identity"); check(known.size() == 1, "sleutel ontvangen");
+            s = adb(dir, "pair", "127.0.0.1:" + pair, "123456"); System.out.println("  adb: " + s); check(s.contains("Successfully paired"), "Googles adb koppelt met onze Spake, Pairing en Identity"); for (int i = 0; i < 100 && known.isEmpty(); i++) Thread.sleep(20); check(known.size() == 1, "sleutel ontvangen");
             s = adb(dir, "connect", "127.0.0.1:" + port); System.out.println("  adb: " + s); Thread.sleep(500); s = adb(dir, "-s", "127.0.0.1:" + port, "exec-out", "echo hallo"); check(s.contains("hallo"), "Googles adb praat met de nagebootste tablet");
         } finally { adb(dir, "kill-server"); }
         // 2. onze app tegen dezelfde nagebootste tablet

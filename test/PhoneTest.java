@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
 import static org.junit.Assert.*;
@@ -52,6 +53,14 @@ public class PhoneTest {
     void idle() { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300)); }
     void touch(View v, int act, float x, float y, long t) { v.dispatchTouchEvent(MotionEvent.obtain(0, t, act, x * v.getWidth(), y * v.getHeight(), 0)); }
 
+    android.content.Intent share(String s) { return new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, s); }
+
+    @Test public void videoLinks() {
+        String[][] ok = {{"https://youtu.be/abc", "https://youtu.be/abc"}, {"Titel\nhttps://m.youtube.com/shorts/a-b_c?feature=share", "https://m.youtube.com/shorts/a-b_c?feature=share"}, {"\"https://www.youtube.com/playlist?list=PL1\"", "https://www.youtube.com/playlist?list=PL1"}, {"youtu.be/abc", "https://youtu.be/abc"}};
+        for (String[] x : ok) assertEquals(x[1], be.dextv.link.Video.find(x[0]));
+        for (String x : new String[] {null, "", "hallo", "https://youtube.com.slecht.be/x", "https://slecht.be/youtu.be/x", "https://slecht.be?u=youtube.com/x", "https://nepyoutube.com/x", "https://a@youtu.be/x", "intent://youtube.com/x", "https://www.youtube.com/redirect?q=https://slecht.be", "https://youtube.com/@kanaal", "https://youtube.com", "file:///x"}) assertNull(x, be.dextv.link.Video.find(x));
+    }
+
     void tablet() throws Exception {
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Tab S7 FE van Tester");
         tv = new Remote(ctx, st, new Handler(Looper.getMainLooper()), new Remote.Host() {
@@ -60,6 +69,7 @@ public class PhoneTest {
             public void pin(String n, String p) { pin = p; }
             public void fast(String c, Fast.Paired out) { code = c; out.done(null); }
             public void picture(boolean m, boolean f) { sets.add(m + " " + f); tv.mirror(m); tv.fast(m && f ? 1 : 0); tv.picture(m, f); }
+            public void tooOld() {}
         });
         tv.field(0); tv.mirror(false);
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Galaxy van Tester");
@@ -127,6 +137,16 @@ public class PhoneTest {
         ac.pause().stop(); idle(); ac.restart().resume(); idle(); tap("Schermmodus"); assertNotNull(find("Schermmodus: Uit, enkel de afstandsbediening\nGaat in")); assertEquals(2, sets.size());
         tap("Terug"); wait("wens doorgegeven", new Ok() { public boolean yes() { return sets.size() == 3 && find("Verbonden") != null && !ctx.getSharedPreferences("remote", 0).getBoolean("wish", true); } }); assertEquals("false false", sets.get(2)); assertNull(find("Scherm"));
         tv.mirror(true); tv.fast(0); tv.picture(true, false); wait("Scherm terug", new Ok() { public boolean yes() { return find("Scherm") != null; } }); tap("Scherm"); wait("kijkt", new Ok() { public boolean yes() { return tv.watched(); } }); cmd.clear();
+        // volumeknoppen uit en aan
+        KeyEvent vk = new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_UP); tap("Instellingen"); shot("t2-instellingen"); assertNotNull(find("Volumeknoppen: Aan")); tap("Volumeknoppen"); tap("Terug"); wait("kijkt", new Ok() { public boolean yes() { return tv.watched(); } }); cmd.clear();
+        assertFalse(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); tap("Instellingen"); tap("Volumeknoppen"); tap("Terug"); assertTrue(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); wait("volume", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("[b volup]", cmd.toString()); cmd.clear();
+        // delen naar tv: verbonden, vanuit de instellingen, en terwijl de app dicht was
+        String yt = "https://youtu.be/dQw4w9WgXcQ?si=a_B-1"; ac.newIntent(share("Kijk eens: " + yt)); wait("link", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("[open " + yt + "]", cmd.toString()); cmd.clear();
+        ac.newIntent(share("https://voorbeeld.be/x")); idle(); assertEquals("Je kan enkel een YouTube-link naar je tv sturen.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); assertTrue(cmd.isEmpty());
+        tap("Instellingen"); ac.newIntent(share("http://WWW.youtube.com/watch?v=abc&t=5")); wait("link 2", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("open https://www.youtube.com/watch?v=abc&t=5", cmd.get(0)); assertNotNull(find("Verbonden")); cmd.clear();
+        ac.pause().stop(); idle(); ac.newIntent(share(yt)); ac.restart().resume(); wait("link 3", new Ok() { public boolean yes() { return cmd.contains("open " + yt); } }); cmd.clear();
+        // de tegel verbindt meteen, ook als je zelf naar de lijst ging
+        tap("Tablets"); assertNull(find("Verbonden")); ac.newIntent(new android.content.Intent("be.dextv.remote.OPEN")); wait("tegel", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); assertTrue(cmd.isEmpty()); tap("Scherm"); wait("kijkt", new Ok() { public boolean yes() { return tv.watched(); } }); cmd.clear();
         // app naar de achtergrond en terug, en helemaal opnieuw
         for (int i = 0; i < 5; i++) {
             final int was = joined; ac.pause().stop(); idle(); if (i == 0) wait("tablet merkt het", new Ok() { public boolean yes() { return !tv.watched(); } });
@@ -164,14 +184,14 @@ public class PhoneTest {
         assertEquals("bevestig", shadowOf(ctx).getNextStartedActivity().getAction());
         tv.tellAll("newer 1.1"); idle(); idle(); assertNull(dialog()); assertEquals(had, made.size()); Remote.apkForTest = null;   // niet blijven vragen
         // op de tablet vergeten
-        tv.forget(st.phones().get(0)[0]); wait("nieuwe pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } });
+        tv.forget(st.phones().get(0)[0]); wait("melding", new Ok() { public boolean yes() { return dialog() != null; } }); assertNull(pin); dialog().getButton(-1).performClick(); wait("nieuwe pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } });
         tap("Annuleren"); wait("lijst", new Ok() { public boolean yes() { return find("Zelf een adres") != null && pin == null; } });
         ac.pause().stop().destroy(); tv.stop();
     }
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Versie 1.3 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.3  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
+        assertNotNull(find("Versie 1.4 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.4  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));

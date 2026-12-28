@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
 import android.content.Context;
@@ -8,9 +9,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import be.dextv.link.Link;
+import be.dextv.link.Pair;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.security.GeneralSecurityException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -28,6 +31,8 @@ final class Conn {
         void connected(Tablets.Tablet t);
         /** Vraag de pincode; left is het aantal pogingen dat overblijft, of 0 bij de eerste vraag. */
         void pin(int left);
+        /** De tablet zegt dat hij deze gsm niet kent. Dat kan ook iemand anders zijn, dus nooit vanzelf opnieuw koppelen. */
+        void unknown(Tablets.Tablet t);
         /** Koppelen lukt niet; de tekst zegt waarom. */
         void failed(String why);
         void text(String s);
@@ -52,6 +57,8 @@ final class Conn {
     private volatile Socket socket;
     private volatile Link link;
     private volatile boolean up;
+    /** De poging om te koppelen die nu loopt. */
+    private volatile Pair attempt;
     private Finder finder;
     private boolean moved;
 
@@ -83,6 +90,26 @@ final class Conn {
         catch (RejectedExecutionException e) { /* net gestopt */ }
     }
 
+    /** Eén poging met deze pincode. Ze gaat zelf niet over het netwerk, zie Pair. */
+    void pin(final String code) {
+        try {
+            writer.execute(new Runnable() {
+                @Override public void run() {
+                    Link l = link;
+                    if (l == null || !l.pairing || up) return;
+                    try {
+                        Pair p = new Pair(true, code, l);
+                        attempt = p;
+                        write("pake " + p.message());
+                    } catch (GeneralSecurityException e) {
+                        Log.w("DexTVRemote", "Koppelen lukt niet", e);
+                        close(socket);
+                    }
+                }
+            });
+        } catch (RejectedExecutionException e) { /* net gestopt */ }
+    }
+
     private void write(String s) {
         Link l = link;
         if (l == null) return;
@@ -105,9 +132,13 @@ final class Conn {
                 boolean had = false;
                 try {
                     had = session(t);
-                } catch (Link.Unknown e) { // op de tablet vergeten: opnieuw koppelen
-                    tablet = t.with(null);
-                    continue;
+                } catch (Link.Unknown e) {
+                    final Tablets.Tablet who = t;
+                    post(new Runnable() { @Override public void run() { stop(); out.unknown(who); } });
+                    return;
+                } catch (Link.Old e) {
+                    fail("Koppelen vraagt DeX TV 1.23 of nieuwer op je tablet. Werk DeX TV daar eerst bij.");
+                    return;
                 } catch (IOException e) {
                     if (!stopped) Log.i("DexTVRemote", "Verbinding weg: " + e);
                 } catch (RuntimeException e) {
@@ -177,6 +208,7 @@ final class Conn {
                 throw e;
             }
             if (stopped) return true;
+            if (!up && m.type != Link.TEXT) throw new IOException("Onverwacht bericht"); // eerst bewijzen, dan pas beeld of een update
             if (m.type == Link.IMAGE) image(m.data);
             else if (m.type == Link.APP) app(m.data);
             else if (m.type == Link.VIDEO) out.video(m.data);
@@ -187,11 +219,21 @@ final class Conn {
     }
 
     /** Berichten voor we verbonden zijn. Geeft true als het hier stopt. */
-    private boolean greeting(Tablets.Tablet t, String s) {
-        if (s.equals("ok") || s.startsWith("ok ")) {
-            if (s.length() > 2) { // net gekoppeld: ok <geheim> <id> <naam>
+    private boolean greeting(Tablets.Tablet t, String s) throws IOException {
+        boolean pairing = t.secret == null;
+        if (pairing && s.startsWith("pake ")) {
+            Pair p = attempt;
+            if (p == null) throw new IOException("Onverwacht bericht");
+            try { p.theirs(s.substring(5)); send("proof " + p.proof(true)); } catch (GeneralSecurityException e) { throw new IOException(e); }
+        } else if (pairing ? s.startsWith("ok ") : s.equals("ok")) {
+            if (pairing) { // ok <bewijs> <id> <naam>: de tablet kent de pincode ook
                 String[] f = s.split(" ", 4);
-                t = new Tablets.Tablet(f[2], Link.cleanName(f[3]), t.host, t.port, Link.bytes(f[1]));
+                Pair p = attempt;
+                try {
+                    if (p == null || f.length < 4 || !f[2].matches("[0-9a-f]{1,64}") || !p.proves(false, f[1])) throw new IOException("De tablet bewees de pincode niet");
+                    t = new Tablets.Tablet(f[2], Link.cleanName(f[3]), t.host, t.port, p.secret());
+                } catch (GeneralSecurityException e) { throw new IOException(e); }
+                attempt = null;
             }
             tablet = t;
             store.save(t);
@@ -199,13 +241,16 @@ final class Conn {
             if (finder != null) { finder.stop(); finder = null; }
             final Tablets.Tablet now = t;
             post(new Runnable() { @Override public void run() { out.connected(now); } });
-        } else if (s.equals("pin") || s.startsWith("no ")) {
+        } else if (pairing && (s.equals("pin") || s.matches("no [0-9]"))) {
+            attempt = null;
             final int left = s.equals("pin") ? 0 : Integer.parseInt(s.substring(3));
             post(new Runnable() { @Override public void run() { out.pin(left); } });
         } else if (!s.equals("o")) {
+            if (!pairing) throw new IOException("Onverwacht antwoord");
             fail(s.equals("busy") ? "Er is al een andere gsm aan het koppelen. Probeer het zo meteen opnieuw."
+                    : s.equals("menu") ? "Open eerst op je tv Instellingen > Gsm, en probeer het dan opnieuw."
                     : s.equals("late") ? "De pincode is verlopen. Probeer het opnieuw."
-                    : "Te veel foute pincodes. Wacht een halve minuut en probeer het opnieuw.");
+                    : "Te veel foute pincodes. Wacht enkele minuten en probeer het opnieuw.");
             return true;
         }
         return false;

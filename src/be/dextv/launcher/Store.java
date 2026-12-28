@@ -1,3 +1,4 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
 import android.content.Context;
@@ -10,8 +11,25 @@ import java.util.List;
 final class Store {
     static final String FAV = "fav", HIDDEN = "hidden", RECENT = "recent";
     private final SharedPreferences p;
+    /** Wat op deze tablet moet blijven: gekoppelde gsm's en alles rond foutopsporing. Gaat niet mee in een back-up. */
+    private final SharedPreferences own;
 
-    Store(Context c) { p = c.getSharedPreferences("tv", Context.MODE_PRIVATE); }
+    Store(Context c) {
+        p = c.getSharedPreferences("tv", Context.MODE_PRIVATE);
+        own = c.getSharedPreferences("geheim", Context.MODE_PRIVATE);
+        if (!own.getBoolean("verhuisd", false)) move(p, own);
+    }
+
+    /** Tot 1.22 stond dit bij de gewone instellingen. */
+    private static synchronized void move(SharedPreferences from, SharedPreferences to) {
+        if (to.getBoolean("verhuisd", false)) return;
+        SharedPreferences.Editor e = to.edit(), gone = from.edit();
+        for (String k : new String[] {"phones", "tabletId"}) if (from.contains(k)) e.putString(k, from.getString(k, ""));
+        for (String k : new String[] {"fastPaired", "powerDirect", "adbLeft"}) if (from.contains(k)) e.putBoolean(k, from.getBoolean(k, false));
+        if (!e.putBoolean("verhuisd", true).commit()) return;
+        for (String k : new String[] {"phones", "tabletId", "fastPaired", "powerDirect", "adbLeft"}) gone.remove(k);
+        gone.apply();
+    }
 
     boolean has(String key) { return p.contains(key); }
 
@@ -170,27 +188,27 @@ final class Store {
     boolean remoteMirror() { return p.getBoolean("remoteMirror", false); }
     void remoteMirror(boolean v) { p.edit().putBoolean("remoteMirror", v).apply(); }
     /** Experimenteel: het schermbeeld met scrcpy. */
-    /** We schakelden de tablet uit terwijl draadloze foutopsporing nog aanstond. */
-    boolean adbLeft() { return p.getBoolean("adbLeft", false); }
-    void adbLeft(boolean v) { p.edit().putBoolean("adbLeft", v).apply(); }
+    /** Wij zetten draadloze foutopsporing aan en nog niet zeker weer uit. Meteen bewaard, want de app of de tablet kan zo stoppen. */
+    boolean adbLeft() { return own.getBoolean("adbLeft", false); }
+    void adbLeft(boolean v) { own.edit().putBoolean("adbLeft", v).commit(); }
     /** Mag DeX TV de tablet zelf uitschakelen via de koppeling? Anders opent het menu van Android. */
-    boolean powerDirect() { return p.getBoolean("powerDirect", false); }
-    void powerDirect(boolean v) { p.edit().putBoolean("powerDirect", v).apply(); }
+    boolean powerDirect() { return own.getBoolean("powerDirect", false); }
+    void powerDirect(boolean v) { own.edit().putBoolean("powerDirect", v).apply(); }
     boolean fast() { return p.getBoolean("fast", false); }
     void fast(boolean v) { p.edit().putBoolean("fast", v).apply(); }
-    boolean fastPaired() { return p.getBoolean("fastPaired", false); }
-    void fastPaired(boolean v) { p.edit().putBoolean("fastPaired", v).apply(); }
+    boolean fastPaired() { return own.getBoolean("fastPaired", false); }
+    void fastPaired(boolean v) { own.edit().putBoolean("fastPaired", v).apply(); }
     /** Waaraan een gsm deze tablet herkent, ook als zijn adres verandert. */
     synchronized String tabletId() {
-        String k = p.getString("tabletId", "");
-        if (k.isEmpty()) { k = be.dextv.link.Link.hex(be.dextv.link.Link.random(8)); p.edit().putString("tabletId", k).apply(); }
+        String k = own.getString("tabletId", "");
+        if (k.isEmpty()) { k = be.dextv.link.Link.hex(be.dextv.link.Link.random(8)); own.edit().putString("tabletId", k).apply(); }
         return k;
     }
 
     /** Gekoppelde gsm's: per regel id, geheim en naam. */
     List<String[]> phones() {
         List<String[]> out = new ArrayList<String[]>();
-        for (String s : list("phones")) {
+        for (String s : own.getString("phones", "").split("\n")) {
             String[] f = s.split(" ", 3);
             if (f.length == 3) out.add(f);
         }
@@ -207,12 +225,12 @@ final class Store {
             if (!f[0].equals(id)) l.add(f[0] + " " + f[1] + " " + f[2]); else if (secret == null) secret = f[1];
         }
         if (secret != null) l.add(id + " " + secret + " " + name);
-        save("phones", l);
+        own.edit().putString("phones", TextUtils.join("\n", l)).apply();
     }
     void removePhone(String id) {
         List<String> l = new ArrayList<String>();
         for (String[] f : phones()) if (!f[0].equals(id)) l.add(f[0] + " " + f[1] + " " + f[2]);
-        save("phones", l);
+        own.edit().putString("phones", TextUtils.join("\n", l)).apply();
     }
 
     int logo() { return Logo.valid(p.getInt("logo", Logo.DEFAULT)); }

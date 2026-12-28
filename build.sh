@@ -1,4 +1,5 @@
 #!/bin/bash
+# Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 # Bouwt dex-tv.apk zonder Android Studio.
 # Nodig op Ubuntu: apt install default-jdk aapt apksigner dalvik-exchange zipalign
 # ANDROID_JAR: android.jar van API 34 (of org.robolectric:android-all 14 van Maven Central)
@@ -6,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-23} VERSION_NAME=${VERSION_NAME:-1.22}
+VERSION_CODE=${VERSION_CODE:-24} VERSION_NAME=${VERSION_NAME:-1.23}
 grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in assets/updatelog.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat DeX TV een oudere versie op je gsm kan bijwerken. Verhoog haar versie in gsm/build.sh.
