@@ -1335,7 +1335,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         hideCursor();
         TvActivity.lastLaunch = SystemClock.uptimeMillis();
         try {
-            startActivity(App.intent(n, Running.list(this, store).contains(n.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            startActivity(App.start(this, store, n, Running.list(this, store).contains(n.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     Dex.fullscreen(this, targetDisplay()));
         } catch (RuntimeException e) {
             Log.w("TvLauncher", "Kon de app niet openen", e);

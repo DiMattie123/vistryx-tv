@@ -107,6 +107,22 @@ final class Store {
     int padChoice(String pkg) { return p.getInt("pad:" + pkg, -1); }
     void padChoice(String pkg, int v) { p.edit().putInt("pad:" + pkg, v).apply(); }
 
+    /** Heeft de app een eigen tv-scherm, dan openen we dat, tenzij je het uitzette. */
+    boolean tvScreen(String pkg) { return p.getBoolean("tv:" + pkg, true); }
+    void tvScreen(String pkg, boolean on) { p.edit().putBoolean("tv:" + pkg, on).putBoolean("tvwissel:" + pkg, true).apply(); }
+    /** Eén keer waar nadat je van scherm wisselde. */
+    boolean tvSwitched(String pkg) {
+        if (!has("tvwissel:" + pkg)) return false;
+        p.edit().remove("tvwissel:" + pkg).apply();
+        return true;
+    }
+    /** Eén keer per app waar, voor de uitleg als een tv-scherm meteen weer dichtgaat. */
+    boolean tvHint(String pkg) {
+        if (has("tvtip:" + pkg)) return false;
+        p.edit().putBoolean("tvtip:" + pkg, true).apply();
+        return true;
+    }
+
     /** Soort van een app: wat we zelf herkenden, tenzij je koos of ze bij streaming en muziek hoort. */
     int kind(App a) {
         int v = p.getInt("media:" + a.id, -1);

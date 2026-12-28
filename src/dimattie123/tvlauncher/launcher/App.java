@@ -44,6 +44,8 @@ final class App {
 
     String id, label, key;
     ComponentName component;
+    /** Het aparte tv-scherm dat sommige apps meebrengen, of null. */
+    ComponentName tv;
     /** kind is wat we zelf herkennen; Store.kind houdt ook rekening met je eigen keuze. */
     int kind, color, style;
     Drawable icon;
@@ -58,6 +60,7 @@ final class App {
             if (a.style == style && !changed.contains(a.component.getPackageName()) && a.card.getWidth() == w && a.card.getHeight() == h) ready.put(a.id, a);
         }
         final List<App> out = Collections.synchronizedList(new ArrayList<App>());
+        List<ResolveInfo> normal = starts(pm, Intent.CATEGORY_LAUNCHER), forTv = starts(pm, Intent.CATEGORY_LEANBACK_LAUNCHER);
         final List<ResolveInfo> todo = new ArrayList<ResolveInfo>();
         Set<String> seen = new HashSet<String>();
         for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
@@ -77,6 +80,7 @@ final class App {
         work.run();
         for (Thread t : help) try { t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         if (!todo.isEmpty()) Tiles.tidy(c);
+        for (App a : out) a.tv = tv(normal, forTv, a.component);
         final Collator col = Collator.getInstance(dimattie123.tvlauncher.link.Taal.locale());
         Collections.sort(out, new Comparator<App>() {
             @Override public int compare(App x, App y) { return col.compare(x.label, y.label); }
@@ -122,6 +126,42 @@ final class App {
     static Intent intent(ComponentName n, boolean running) {
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(n);
         return running ? i : i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+    }
+
+    private static List<ResolveInfo> starts(PackageManager pm, String category) {
+        return pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(category), 0);
+    }
+
+    /**
+     * Het tv-scherm van een app, of null. Start de app overal met hetzelfde scherm, dan kiest ze zelf hoe ze eruitziet
+     * en valt er voor ons niets te kiezen.
+     */
+    private static ComponentName tv(List<ResolveInfo> normal, List<ResolveInfo> forTv, ComponentName n) {
+        Set<String> own = new HashSet<String>();
+        int icons = 0;
+        for (ResolveInfo r : normal) if (r.activityInfo.packageName.equals(n.getPackageName())) { icons++; own.add(screen(r)); }
+        if (icons != 1) return null; // meer iconen: niet te zeggen bij welk het tv-scherm hoort
+        for (ResolveInfo r : forTv) {
+            if (r.activityInfo.packageName.equals(n.getPackageName()) && r.activityInfo.exported && r.activityInfo.permission == null
+                    && !own.contains(screen(r))) return new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
+        }
+        return null;
+    }
+
+    private static String screen(ResolveInfo r) {
+        return r.activityInfo.targetActivity != null ? r.activityInfo.targetActivity : r.activityInfo.name;
+    }
+
+    /** Zoals intent, maar met het tv-scherm als de app er een heeft en je het niet uitzette. */
+    static Intent start(Context c, Store store, ComponentName n, boolean running) {
+        PackageManager pm = c.getPackageManager();
+        ComponentName tv = store.tvScreen(n.getPackageName())
+                ? tv(starts(pm, Intent.CATEGORY_LAUNCHER), starts(pm, Intent.CATEGORY_LEANBACK_LAUNCHER), n) : null;
+        Intent i = intent(tv == null ? n : tv, running);
+        if (tv != null) { i.removeCategory(Intent.CATEGORY_LAUNCHER); i.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER); }
+        // Pas van scherm gewisseld: anders bleef het vorige scherm eronder of erboven staan.
+        if (store.tvSwitched(n.getPackageName())) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        return i;
     }
 
     private static App read(Context c, PackageManager pm, ResolveInfo r, int w, int h, int style) {

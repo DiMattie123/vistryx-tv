@@ -786,6 +786,10 @@ final class SettingsMenu {
         int m = 0;
         if (a.apps() != null) for (App x : a.apps()) if (store.kind(x) == App.MEDIA) m++;
         p.item(t("Streaming en muziek"), m == 1 ? t("1 app") : m + t(" apps"), new Runnable() { @Override public void run() { media(0); } });
+        int tv = tvApps().size();
+        p.item(t("Tv-schermen van apps"), tv == 0 ? t("Geen app met een apart tv-scherm") : tv == 1 ? t("1 app") : tv + t(" apps"), new Runnable() {
+            @Override public void run() { tvScreens(0); }
+        });
         p.item(t("Alle apps beheren"), t("Opent Android"), android(Settings.ACTION_APPLICATION_SETTINGS));
         p.item(t("Opslag"), storage(), android(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
         p.show(focus);
@@ -837,6 +841,29 @@ final class SettingsMenu {
         });
         p.show(focus);
         page = new Runnable() { @Override public void run() { media(a.panelFocus()); } };
+    }
+
+    private List<App> tvApps() {
+        List<App> out = new ArrayList<App>();
+        if (a.apps() != null) for (App x : a.apps()) if (x.tv != null) out.add(x);
+        return out;
+    }
+
+    /** Apps die een apart tv-scherm meebrengen, met per app de keuze. */
+    private void tvScreens(int focus) {
+        TvActivity.Panel p = a.panel(t("Tv-schermen van apps"), new Runnable() { @Override public void run() { apps(2); } });
+        List<App> all = tvApps();
+        if (a.apps() == null) p.note(t("Apps laden…"));
+        else if (all.isEmpty()) p.note(t("Geen van je apps brengt een apart tv-scherm mee. Installeer je er later een, dan verschijnt ze hier vanzelf."));
+        else p.note(t("Deze apps brengen een apart tv-scherm mee. Met een vinkje opent TV Launcher dat scherm, zonder vinkje het gewone."));
+        p.note(t("Sommige apps kiezen zelf hun scherm en hebben daar een eigen instelling voor. Bij VLC heet die Android TV interface."));
+        for (final App x : all) p.app(x, store.tvScreen(x.component.getPackageName()), new TvActivity.Flip() {
+            @Override public void set(boolean on) { store.tvScreen(x.component.getPackageName(), on); }
+        });
+        // Zonder iets om te kiezen zou de focus naar het startscherm achter dit venster springen.
+        if (all.isEmpty()) p.item(t("Terug"), new Runnable() { @Override public void run() { apps(2); } });
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { tvScreens(a.panelFocus()); } };
     }
 
     /** Enkel de taal van TV Launcher en TV Launcher Remote, nooit die van de tablet of de gsm. */

@@ -255,6 +255,32 @@ public class TvTest {
         go2("Games|t.mc/.Main"); key(KeyEvent.KEYCODE_ENTER); started(); away(); go2("Nog open|t.mc/.Main"); key(KeyEvent.KEYCODE_MENU);
         assertNull(find(a.getWindow().getDecorView(), "Naar links verplaatsen")); key(B);
     }
+    /** Een tweede startscherm, enkel voor tv's. */
+    ActivityInfo tvScreen(String pkg, String name) {
+        ActivityInfo ai = new ActivityInfo(); ai.packageName = pkg; ai.name = pkg + name; ai.exported = true;
+        ai.applicationInfo = new ApplicationInfo(); ai.applicationInfo.packageName = pkg;
+        ResolveInfo ri = new ResolveInfo(); ri.activityInfo = ai;
+        shadowOf(ctx.getPackageManager()).addResolveInfoForIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), ri);
+        return ai;
+    }
+    @Test public void opensTvScreen() throws Exception {
+        tvScreen("t.disney", ".Tv"); tvScreen("t.kodi", ".Main"); tvScreen("t.vrt", ".Tv").exported = false;
+        tvScreen("t.vtm", ".Alias").targetActivity = "t.vtm.Main"; start(); Store st = new Store(ctx);
+        for (App x : a.appsForTest()) assertEquals(x.id, x.id.equals("t.disney/.Main"), x.tv != null);
+        key(KeyEvent.KEYCODE_ENTER); Intent i = started(); assertEquals("t.disney.Tv", i.getComponent().getClassName());
+        assertEquals(java.util.Collections.singleton(Intent.CATEGORY_LEANBACK_LAUNCHER), i.getCategories()); assertEquals(0, i.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        away();
+        assertTrue(String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).startsWith("Werkt het tv-scherm")); assertFalse(st.tvHint("t.disney"));
+        go2("Nog open|t.disney/.Main"); key(KeyEvent.KEYCODE_MENU); choose("Tv-scherm van deze app: aan"); assertEquals("Tv-scherm van deze app: uit", focus()); shot("97-tv-menu");
+        key(B); key(KeyEvent.KEYCODE_ENTER); i = started(); assertEquals("t.disney.Main", i.getComponent().getClassName()); assertTrue((i.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0); away();
+        key(KeyEvent.KEYCODE_ENTER); i = started(); assertEquals(0, i.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK); away();
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Apps"); choose("Tv-schermen van apps: 1 app"); shot("98-tv-schermen"); choose("Disney+"); assertTrue(st.tvScreen("t.disney")); shot("98-tv-schermen");
+        key(B); assertEquals("Tv-schermen van apps: 1 app", focus()); shot("99-tv-apps");
+        assertEquals("t.kodi.Main", App.start(ctx, st, new ComponentName("t.kodi", "t.kodi.Main"), false).getComponent().getClassName());
+    }
+    @Test public void noTvScreens() {
+        start(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Apps"); choose("Tv-schermen van apps: Geen app met een apart tv-scherm"); assertEquals("Terug", focus()); shot("100-geen-tv"); key(A); assertTrue(focus(), focus().startsWith("Tv-schermen"));
+    }
     void go2(String tag) { a.getWindow().getDecorView().findViewWithTag(tag).requestFocus(); settle(); }
 
     @Test public void typingSearches() {

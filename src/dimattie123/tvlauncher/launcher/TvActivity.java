@@ -1051,6 +1051,11 @@ public class TvActivity extends Activity {
         if (zoom == null) return;
         final ZoomView z = zoom;
         zoom = null;
+        // Sommige tv-schermen weigeren op een toestel dat geen tv is en sluiten zichzelf meteen.
+        String pkg = z.app.component.getPackageName();
+        if (away && z.app.tv != null && store.tvScreen(pkg) && SystemClock.uptimeMillis() - lastLaunch < 6000 && store.tvHint(pkg)) {
+            Toast.makeText(this, t("Werkt het tv-scherm van deze app niet? Druk op Y op haar tegel en zet Tv-scherm uit."), Toast.LENGTH_LONG).show();
+        }
         away = false;
         sound();
         root.post(new Runnable() { // na een eventuele herbouw van de tegels
@@ -1091,7 +1096,7 @@ public class TvActivity extends Activity {
     }
 
     private boolean launch(App a) {
-        Intent i = App.intent(a.component, running.contains(a.component.getPackageName()));
+        Intent i = App.start(this, store, a.component, running.contains(a.component.getPackageName()));
         if (start(i, true) && !Can.sim) {
             Running.opened(this, store, a.component.getPackageName());
             dirty = true;
@@ -1129,12 +1134,19 @@ public class TvActivity extends Activity {
             p.item(t("Naar rechts verplaatsen"), new Runnable() { @Override public void run() { shift(a, 1); } });
         }
         final String name = a.component.getPackageName();
+        final int tv = a.tv == null ? 0 : 1;
+        if (tv == 1) {
+            final boolean on = store.tvScreen(name);
+            p.item(t("Tv-scherm van deze app: ") + (on ? t("aan") : t("uit")), new Runnable() {
+                @Override public void run() { store.tvScreen(name, !on); menu(a, (movable ? 4 : 2) + extra); }
+            });
+        }
         if (Can.stick()) {
             final boolean on = DexHomeService.mouseIn(this, store, name);
             p.item(t("Joystick in deze app: ") + (on ? t("muis") : t("gewoon")), new Runnable() {
                 @Override public void run() {
                     store.padChoice(name, on ? 0 : 1);
-                    menu(a, (movable ? 4 : 2) + extra);
+                    menu(a, (movable ? 4 : 2) + extra + tv);
                 }
             });
         }
