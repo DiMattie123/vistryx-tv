@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Bewaarde voorkeuren. Lijsten bevatten componentnamen, gescheiden door een nieuwe regel. */
 final class Store {
-    static final String FAV = "fav", HIDDEN = "hidden", RECENT = "recent";
+    static final String FAV = "fav", HIDDEN = "hidden", RECENT = "recent", PHONE = "phoneApps";
     private final SharedPreferences p;
     /** Wat op deze tablet moet blijven: gekoppelde gsm's en alles rond foutopsporing. Gaat niet mee in een back-up. */
     private final SharedPreferences own;
@@ -40,6 +40,12 @@ final class Store {
     }
 
     void save(String key, List<String> v) { p.edit().putString(key, TextUtils.join("\n", v)).apply(); }
+
+    /** De apps in het tabblad Apps op de gsm: je eigen keuze, of anders de rij Jouw apps. */
+    List<String> phoneApps() { return list(ownPhoneApps() ? PHONE : FAV); }
+    boolean ownPhoneApps() { return has(PHONE); }
+    /** null = weer de rij Jouw apps volgen. */
+    void phoneApps(List<String> v) { if (v == null) p.edit().remove(PHONE).apply(); else save(PHONE, v); }
 
     /** Rij met de apps die je het laatst opende. */
     boolean recentRow() { return p.getBoolean("recentRow", true); }

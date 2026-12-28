@@ -1139,6 +1139,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (what == 'b' && p.length == 2) { button(p[1]); return; }
         if (what == 'e' && p.length == 2) { edit(p[1]); return; }
         if (what == 'q') { sendApps(); return; }
+        if (line.equals("list")) { sendChoice(); return; }
+        if (line.equals("follow")) { store.phoneApps(null); sendChoice(); return; }
+        if (p[0].equals("choose")) { choose(p); return; }
         if (what == 'g' && p.length == 2) { openApp(p[1]); return; }
         if (p[0].equals("open") && p.length == 2) { openVideo(p[1]); return; }
         if (!screen()) return;
@@ -1189,34 +1192,63 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         });
     }
 
-    /** De rij Jouw apps als tegels naar de gsm. */
+    /** De gekozen apps als tegels naar de gsm. */
     private void sendApps() {
         final Remote to = remote;
-        final java.util.List<String> ids = store.list(Store.FAV);
+        final java.util.List<String> ids = store.phoneApps();
         new Thread("tegels") {
             @Override public void run() {
                 final java.util.List<byte[]> out = new java.util.ArrayList<byte[]>();
                 for (App a : App.some(getApplicationContext(), ids, 360, 202)) {
-                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
-                    try {
-                        java.io.DataOutputStream d = new java.io.DataOutputStream(b);
-                        d.writeUTF(a.id);
-                        d.writeUTF(a.label);
-                    } catch (java.io.IOException e) {
-                        continue;
-                    }
-                    a.card.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, b);
-                    out.add(b.toByteArray());
+                    byte[] b = Remote.tile(a.id, a);
+                    if (b != null) out.add(b);
                 }
                 handler.post(new Runnable() { @Override public void run() { if (to != null && remote == to) to.apps(out); } });
             }
         }.start();
     }
 
-    /** Enkel apps uit de rij Jouw apps. */
+    /** Telt de vragen om de keuzelijst: een nieuwe vraag stopt de beelden van de vorige. */
+    private volatile int listing;
+
+    /** Alle apps om uit te kiezen op de gsm: eerst de gekozen apps in hun volgorde, dan de rest op naam. De beelden volgen een voor een. */
+    private void sendChoice() {
+        final Remote to = remote;
+        final int mine = ++listing;
+        final java.util.List<String> chosen = store.phoneApps();
+        final boolean own = store.ownPhoneApps();
+        new Thread("keuzelijst") {
+            @Override public void run() {
+                final java.util.List<String> ids = new java.util.ArrayList<String>();
+                final StringBuilder s = new StringBuilder("choice ").append(own ? 1 : 0);
+                for (String[] a : App.names(getApplicationContext(), chosen)) {
+                    ids.add(a[0]);
+                    s.append('\n').append(chosen.contains(a[0]) ? 1 : 0).append(' ').append(a[0]).append(' ').append(a[1].replaceAll("\\s+", " "));
+                }
+                handler.post(new Runnable() { @Override public void run() { if (to != null && remote == to) to.tellAll(s.toString()); } });
+                for (String id : ids) {
+                    if (listing != mine || to == null || remote != to) return;
+                    for (final App a : App.some(getApplicationContext(), java.util.Collections.singletonList(id), 160, 90)) {
+                        handler.post(new Runnable() { @Override public void run() { if (listing == mine && remote == to) to.small(a); } });
+                    }
+                }
+            }
+        }.start();
+    }
+
+    /** "choose" met de ids in volgorde. Enkel echte apps van deze tablet tellen. */
+    private void choose(String[] p) {
+        java.util.Set<String> known = new java.util.HashSet<String>();
+        for (String[] a : App.names(this, java.util.Collections.<String>emptyList())) known.add(a[0]);
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (int i = 1; i < p.length; i++) if (known.contains(p[i]) && !out.contains(p[i])) out.add(p[i]);
+        store.phoneApps(out);
+    }
+
+    /** Enkel apps die in het tabblad Apps staan. */
     private void openApp(String id) {
         ComponentName n = ComponentName.unflattenFromString(id);
-        if (n == null || !store.list(Store.FAV).contains(id)) throw new IllegalArgumentException();
+        if (n == null || !store.phoneApps().contains(id)) throw new IllegalArgumentException();
         closing.expect(null);
         store.paused(false);
         hideCursor();

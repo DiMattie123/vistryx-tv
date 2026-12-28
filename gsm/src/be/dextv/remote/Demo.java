@@ -15,6 +15,25 @@ import java.util.Locale;
 final class Demo {
     static final String[] APPS = {"Netflix", "Disney+", "Stremio", "VRT MAX", "Spotify", "YouTube"};
     private static final int[] COLORS = {0xFFB20710, 0xFF0B3BA8, 0xFF6B3FC4, 0xFF1E2A78, 0xFF1DB954, 0xFFC4302B};
+    /** Wat je in de simulatie koos voor het tabblad Apps; in het begin alles. */
+    java.util.List<String> chosen = all();
+    boolean own;
+
+    static java.util.List<String> all() {
+        java.util.List<String> l = new java.util.ArrayList<String>();
+        for (int i = 0; i < APPS.length; i++) l.add(String.valueOf(i));
+        return l;
+    }
+
+    /** Dezelfde keuzelijst als DexHomeService.sendChoice. */
+    String choice() {
+        java.util.List<String> l = new java.util.ArrayList<String>(chosen);
+        for (String i : all()) if (!l.contains(i)) l.add(i);
+        StringBuilder s = new StringBuilder("choice ").append(own ? 1 : 0);
+        for (String i : l) s.append('\n').append(chosen.contains(i) ? 1 : 0).append(' ').append(i).append(' ').append(APPS[Integer.parseInt(i)]);
+        return s.toString();
+    }
+
     private static final int W = 960, H = 540, TILE = 270, HIGH = 152, GAP = 24, LEFT = 51, TOP = 156;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

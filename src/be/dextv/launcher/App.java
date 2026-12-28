@@ -81,6 +81,26 @@ final class App {
         return new ArrayList<App>(out);
     }
 
+    /** Id en naam van alle apps, zonder beeld: eerst deze, in hun volgorde, dan de rest op naam. */
+    static List<String[]> names(Context c, List<String> first) {
+        PackageManager pm = c.getPackageManager();
+        Map<String, String[]> all = new HashMap<String, String[]>();
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            if (r.activityInfo.packageName.equals(c.getPackageName())) continue;
+            String id = new ComponentName(r.activityInfo.packageName, r.activityInfo.name).flattenToShortString();
+            if (!all.containsKey(id)) all.put(id, new String[] {id, String.valueOf(r.loadLabel(pm)).trim()});
+        }
+        List<String[]> out = new ArrayList<String[]>();
+        for (String id : first) if (all.containsKey(id)) out.add(all.remove(id));
+        List<String[]> rest = new ArrayList<String[]>(all.values());
+        final Collator col = Collator.getInstance(new Locale("nl", "BE"));
+        Collections.sort(rest, new Comparator<String[]>() {
+            @Override public int compare(String[] x, String[] y) { return col.compare(x[1], y[1]); }
+        });
+        out.addAll(rest);
+        return out;
+    }
+
     /** Enkel deze apps, in deze volgorde; wat niet meer geïnstalleerd is, valt weg. */
     static List<App> some(Context c, List<String> ids, int w, int h) {
         PackageManager pm = c.getPackageManager();

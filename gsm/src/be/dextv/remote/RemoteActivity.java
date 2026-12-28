@@ -40,11 +40,11 @@ import java.util.Map;
 
 /** De afstandsbediening: een lijst met tablets, het ingeven van de pincode, en de knoppen. */
 public final class RemoteActivity extends Activity {
-    private static final int LIST = 0, PIN = 1, REMOTE = 2, SETTINGS = 3, HISTORY = 4;
+    private static final int LIST = 0, PIN = 1, REMOTE = 2, SETTINGS = 3, HISTORY = 4, CHOOSE = 5;
     static final int KEYS = 0, MOUSE = 1, APPS = 2, SCREEN = 3;
     private static final int SLOW = 7000;
     /** De eerste versie van DeX TV die deze app begrijpt; aanpassen zodra Link of de opdrachten veranderen. */
-    private static final String DEX_TV = "1.18", FAST_FROM = "1.20", SYNC_FROM = "1.22", OPEN_FROM = "1.23";
+    private static final String DEX_TV = "1.18", FAST_FROM = "1.20", SYNC_FROM = "1.22", OPEN_FROM = "1.23", CHOOSE_FROM = "1.24";
     /** Van de tegel: meteen naar de laatste tablet. */
     static final String OPEN = "be.dextv.remote.OPEN";
 
@@ -97,6 +97,8 @@ public final class RemoteActivity extends Activity {
     private long linkAt;
     /** Kan deze tablet links openen? Vanaf DeX TV 1.23. */
     private boolean opens;
+    /** Kan je bij deze tablet zelf apps kiezen? Vanaf DeX TV 1.24. */
+    private boolean chooses;
     private static final int LINK_LIVES = 120000, ANSWER = 4000;
 
     private void take(Intent i) {
@@ -206,7 +208,7 @@ public final class RemoteActivity extends Activity {
         demo = null;
         if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
         tablet = t;
-        mirror = noFast = syncs = opens = false;
+        mirror = noFast = syncs = opens = chooses = false;
         field = fast = 0;
         if (t.secret != null) showRemote(); else showPin();
         conn = new Conn(this, store, t, new Conn.Listener() {
@@ -253,6 +255,7 @@ public final class RemoteActivity extends Activity {
             @Override public void image(Bitmap b) { if (picture != null && film == null) picture.image(b); }
             @Override public void video(byte[] data) { Film f = film; if (f != null) f.add(data); }
             @Override public void app(String id, String name, Bitmap tile) {
+                if (id.startsWith("?")) { thumb(id.substring(1), tile); return; }
                 coming.add(new Shortcut(id, name, tile));
                 if (coming.size() == expected) showApps();
             }
@@ -311,6 +314,10 @@ public final class RemoteActivity extends Activity {
         } else if (s.equals("can open")) {
             opens = true;
             deliver();
+        } else if (s.equals("can choose")) {
+            chooses = true;
+        } else if (s.startsWith("choice ")) {
+            if (page == CHOOSE) fillChoice(s);
         } else if (s.equals("opened")) {
             say("De video opent op je tv.");
         } else if (s.equals("noapp")) {
@@ -335,12 +342,16 @@ public final class RemoteActivity extends Activity {
         drop();
         demo = new Demo();
         tablet = new Tablets.Tablet("simulatie", "Voorbeeld-tv", "", 0, null);
-        shortcuts = new java.util.ArrayList<Shortcut>();
-        for (int i = 0; i < Demo.APPS.length; i++) shortcuts.add(new Shortcut(String.valueOf(i), Demo.APPS[i], demo.tile(i)));
+        demoApps();
         mirror = store.mirror();
         field = 2;
         tab = KEYS;
         showRemote();
+    }
+
+    private void demoApps() {
+        shortcuts = new java.util.ArrayList<Shortcut>();
+        for (String id : demo.chosen) shortcuts.add(new Shortcut(id, Demo.APPS[Integer.parseInt(id)], demo.tile(Integer.parseInt(id))));
     }
 
     private void stopDemo() {
@@ -355,6 +366,15 @@ public final class RemoteActivity extends Activity {
     }
 
     private void simulate(String s) {
+        if (s.equals("list") || s.equals("follow") || s.startsWith("choose")) {
+            if (s.startsWith("choose")) demo.chosen = new java.util.ArrayList<String>(picks); else if (s.equals("follow")) demo.chosen = Demo.all();
+            if (!s.equals("list")) demo.own = !s.equals("follow");
+            demoApps();
+            if (s.startsWith("choose")) return;
+            fillChoice(demo.choice());
+            for (int i = 0; i < Demo.APPS.length; i++) thumb(String.valueOf(i), demo.tile(i));
+            return;
+        }
         if (s.equals("q") || s.startsWith("v ")) { if (picture != null) picture.image(demo.picture()); return; }
         String did = demo.send(s);
         if (did != null && status != null) status.setText("Simulatie: " + did);
@@ -595,7 +615,7 @@ public final class RemoteActivity extends Activity {
                 }).show();
     }
 
-    /** Een app uit de rij Jouw apps op de tv. */
+    /** Een app in het tabblad Apps. */
     private static final class Shortcut {
         final String id, name;
         final Bitmap tile;
@@ -625,9 +645,10 @@ public final class RemoteActivity extends Activity {
     private void fillApps() {
         grid.removeAllViews();
         if (shortcuts == null || shortcuts.isEmpty()) {
-            TextView t = label(shortcuts == null ? "Apps laden…" : "Hier komen de apps uit de rij Jouw apps op je tv. Die rij is nu nog leeg.", 14, Look.grey, false);
+            TextView t = label(shortcuts == null ? "Apps laden…" : "Hier komen de apps die je kiest. Er staan er nu nog geen in.", 14, Look.grey, false);
             t.setPadding(px(4), px(8), px(4), 0);
             grid.addView(t, lp(-1, -2, 0));
+            if (shortcuts != null) grid.addView(chooseButton());
             return;
         }
         LinearLayout row = null;
@@ -657,6 +678,116 @@ public final class RemoteActivity extends Activity {
             });
             row.addView(l, p);
         }
+        grid.addView(chooseButton());
+    }
+
+    // ---------------------------------------------------------------- apps kiezen
+
+    private final java.util.List<String> picks = new java.util.ArrayList<String>();
+    private final java.util.Map<String, android.widget.ImageView> thumbs = new java.util.HashMap<String, android.widget.ImageView>();
+    private TextView follow;
+
+    private TextView chooseButton() {
+        return wide("Apps kiezen", false, new Runnable() {
+            @Override public void run() {
+                if (demo != null || up() && chooses) showChoose();
+                else say(up() ? "Zelf apps kiezen vraagt DeX TV " + CHOOSE_FROM + " op je tablet." : "Er is nu even geen verbinding met je tablet.");
+            }
+        });
+    }
+
+    /** Elke tik gaat meteen naar de tablet, want die bewaart de keuze. */
+    private void showChoose() {
+        clear(CHOOSE);
+        root.addView(label("Apps kiezen", 26, Look.text, true));
+        TextView sub = label("Wat je aanvinkt, komt in het tabblad Apps op je gsm. De rijen op je tv blijven zoals ze zijn.", 14, Look.grey, false);
+        sub.setPadding(0, px(4), 0, px(14));
+        root.addView(sub);
+        rows = line(LinearLayout.VERTICAL);
+        rows.setGravity(Gravity.TOP);
+        rows.addView(label("Apps laden…", 14, Look.grey, false));
+        ScrollView s = new ScrollView(this);
+        s.addView(rows);
+        root.addView(s, lp(-1, 0, 1));
+        follow = wide("Zelfde apps als de rij Jouw apps op je tv", false, new Runnable() {
+            @Override public void run() { if (linked()) send("follow"); }
+        });
+        follow.setVisibility(View.GONE);
+        root.addView(follow);
+        root.addView(wide("Klaar", true, new Runnable() { @Override public void run() { leaveChoose(); } }));
+        send("v 0");
+        send("list");
+    }
+
+    private boolean linked() {
+        if (up()) return true;
+        say("Er is nu even geen verbinding met je tablet.");
+        return false;
+    }
+
+    private void leaveChoose() {
+        showRemote();
+        watch();
+    }
+
+    /** "choice" en of het je eigen keuze is, en dan per regel: gekozen of niet, id en naam. */
+    private void fillChoice(String s) {
+        String[] all = s.split("\n");
+        picks.clear();
+        thumbs.clear();
+        rows.removeAllViews();
+        follow.setVisibility(all[0].endsWith("1") ? View.VISIBLE : View.GONE);
+        for (int i = 1; i < all.length; i++) {
+            String[] f = all[i].split(" ", 3);
+            if (f.length < 3) continue;
+            if (f[0].equals("1")) picks.add(f[1]);
+            choice(f[1], f[2]);
+        }
+    }
+
+    private void choice(final String id, final String name) {
+        final LinearLayout l = line(LinearLayout.HORIZONTAL);
+        l.setPadding(px(10), px(8), px(14), px(8));
+        l.setBackground(press(Look.card, 16));
+        android.widget.ImageView v = new android.widget.ImageView(this);
+        v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        v.setBackground(round(Look.press, 8));
+        v.setClipToOutline(true);
+        thumbs.put(id, v);
+        l.addView(v, lp(px(80), px(45), 0));
+        TextView t = label(name, 16, Look.text, false);
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(px(14), 0, px(8), 0);
+        l.addView(t, lp(0, -2, 1));
+        final android.widget.ImageView mark = new android.widget.ImageView(this);
+        l.addView(mark, lp(px(26), px(26), 0));
+        mark(l, mark, id, name);
+        l.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View x) {
+                Tik.tap(x);
+                if (!linked()) return;
+                if (!picks.remove(id)) picks.add(id);
+                mark(l, mark, id, name);
+                follow.setVisibility(View.VISIBLE);
+                send(("choose " + android.text.TextUtils.join(" ", picks)).trim());
+            }
+        });
+        LinearLayout.LayoutParams p = lp(-1, -2, 0);
+        p.bottomMargin = px(8);
+        rows.addView(l, p);
+    }
+
+    private void mark(View row, android.widget.ImageView mark, String id, String name) {
+        boolean on = picks.contains(id);
+        mark.setImageResource(on ? R.drawable.ic_check : R.drawable.ic_circle);
+        mark.setColorFilter(on ? Look.accent : Look.grey);
+        row.setContentDescription(name + (on ? ", gekozen" : ", niet gekozen"));
+    }
+
+    private void thumb(String id, Bitmap tile) {
+        android.widget.ImageView v = page == CHOOSE ? thumbs.get(id) : null;
+        if (v != null) v.setImageBitmap(tile);
     }
 
     private void say(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
@@ -1078,6 +1209,7 @@ public final class RemoteActivity extends Activity {
         if (was != Look.light && page == LIST) showList();
         if (was != Look.light && page == SETTINGS) showSettings();
         if (was != Look.light && page == HISTORY) showHistory();
+        if (was != Look.light && page == CHOOSE) showChoose();
         if (page == REMOTE) { showRemote(); watch(); }
     }
 
@@ -1174,7 +1306,7 @@ public final class RemoteActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (page == PIN) toList(); else if (flat()) hold(-1); else if (page == HISTORY) showSettings(); else if (page == SETTINGS) leaveSettings(); else if (demo != null) stopDemo(); else super.onBackPressed();
+        if (page == PIN) toList(); else if (flat()) hold(-1); else if (page == HISTORY) showSettings(); else if (page == CHOOSE) leaveChoose(); else if (page == SETTINGS) leaveSettings(); else if (demo != null) stopDemo(); else super.onBackPressed();
     }
 
     private abstract static class Watcher implements TextWatcher {

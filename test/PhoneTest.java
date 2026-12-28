@@ -111,6 +111,15 @@ public class PhoneTest {
         }
         tv.apps(tiles); wait("tegels", new Ok() { public boolean yes() { return find("Spotify openen") != null; } }); idle(); shot("p8-apps");
         cmd.clear(); tap("Disney+ openen"); wait("open", new Ok() { public boolean yes() { return cmd.contains("g t.1/.Main"); } });
+        // zelf kiezen
+        cmd.clear(); tap("Apps kiezen"); wait("lijst gevraagd", new Ok() { public boolean yes() { return cmd.contains("list"); } }); assertNotNull(find("Apps laden"));
+        StringBuilder many = new StringBuilder("choice 0\n1 t.0/.Main Netflix\n1 t.1/.Main Disney+\n1 t.2/.Main Spotify"); for (String n : new String[] {"Bestanden", "Chrome", "Een app met een heel erg lange naam die niet past", "Gmail", "Kodi", "Rekenmachine", "Stremio", "VRT MAX", "YouTube"}) many.append("\n0 t.").append(n.split(" ")[0]).append("/.Main ").append(n);
+        tv.tellAll(many.toString()); wait("keuzelijst", new Ok() { public boolean yes() { return find("Kodi, niet gekozen") != null; } });
+        assertNotNull(find("Netflix, gekozen")); assertNull(find("Zelfde apps"));
+        for (int i = 0; i < 3; i++) { java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); java.io.DataOutputStream d = new java.io.DataOutputStream(o); d.writeUTF("?t." + i + "/.Main"); d.writeUTF(nm[i]); Bitmap b = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888); b.eraseColor(col[i]); b.compress(Bitmap.CompressFormat.JPEG, 85, o); tv.apps(Collections.singletonList(o.toByteArray())); }
+        cmd.clear(); tap("Kodi, niet"); tap("Disney+, gekozen"); wait("keuze", new Ok() { public boolean yes() { return cmd.size() == 2; } }); assertEquals("[choose t.0/.Main t.1/.Main t.2/.Main t.Kodi/.Main, choose t.0/.Main t.2/.Main t.Kodi/.Main]", cmd.toString());
+        assertNotNull(find("Disney+, niet gekozen")); assertNotNull(find("Zelfde apps")); idle(); shot("s1-kiezen"); cmd.clear(); tap("Zelfde apps"); wait("volgen", new Ok() { public boolean yes() { return cmd.contains("follow"); } });
+        cmd.clear(); tap("Klaar"); wait("terug naar Apps", new Ok() { public boolean yes() { return cmd.contains("q"); } }); assertNotNull(find("Spotify openen")); shot("s2-apps");
         tv.apps(new ArrayList<byte[]>()); wait("leeg", new Ok() { public boolean yes() { return find("Hier komen") != null; } }); cmd.clear();
         // schermbeeld
         tv.mirror(true); wait("tab Scherm", new Ok() { public boolean yes() { return find("Scherm") != null; } }); tap("Scherm");
@@ -191,7 +200,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Versie 1.4 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.4  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
+        assertNotNull(find("Versie 1.5 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.5  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));
@@ -204,6 +213,8 @@ public class PhoneTest {
         tap("Typen"); PhoneForTest.input(a).setText("vrt nws"); assertNotNull(find("Simulatie: Typen"));
         tap("Scherm"); shot("q2-scherm"); assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER, a.getRequestedOrientation()); tap("Liggend scherm"); assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, a.getRequestedOrientation()); tap("Knoppen"); assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, a.getRequestedOrientation()); tap("Scherm"); View s = find("Beeld van DeX"); touch(s, 0, .5f, .4f, 0); touch(s, 1, .5f, .4f, 60); idle(); shot("q3-app"); assertNotNull(find("Simulatie: Tikken"));
         tap("Apps"); shot("q4-apps"); tap("Spotify openen"); assertNotNull(find("Simulatie: Spotify"));
+        tap("Apps kiezen"); assertNotNull(find("Spotify, gekozen")); assertNull(find("Zelfde apps")); tap("Spotify, gekozen"); tap("Netflix, gekozen"); tap("Spotify, niet gekozen"); shot("s3-simulatie"); a.onBackPressed(); idle(); assertNull(find("Netflix openen")); assertNotNull(find("Spotify openen")); assertNotNull(find("Voorbeeld-tv"));
+        tap("Apps kiezen"); tap("Zelfde apps"); assertNotNull(find("Netflix, gekozen")); assertNull(find("Zelfde apps")); tap("Klaar"); assertNotNull(find("Netflix openen"));
         ac.pause().stop(); idle(); ac.restart().resume(); idle(); assertNotNull(find("Voorbeeld-tv"));  // andere app en terug
         a.onBackPressed(); idle(); assertNotNull(find("Simulatiemodus")); tap("Terug"); assertNotNull(find("Zelf een adres"));
         // trillen: aan, uit en weer aan

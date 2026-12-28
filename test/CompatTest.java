@@ -59,8 +59,8 @@ public class CompatTest {
         for (int i = 0; i < 3; i++) { final int was = joined; ac.pause().stop(); idle(100); ac.restart().resume(); wait("terug", new Ok() { public boolean yes() { return joined > was && find("Verbonden") != null; } }); }
         if (NEW_PHONE) {
             cmd.clear(); tap("Instellingen"); tap("Schermmodus"); idle(500); assertNotNull(find("Instellingen")); System.out.println("scherm: " + texts(a.getWindow().getDecorView())); tap("Terug"); wait("weer verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } });
-            Method ni = Activity.class.getDeclaredMethod("onNewIntent", android.content.Intent.class); ac.newIntent(new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "https://youtu.be/abc")); idle(4500);
-            assertEquals("Delen naar tv vraagt DeX TV 1.23 op je tablet.", ShadowToast.getTextOfLatestToast()); assertFalse(cmd.toString(), cmd.toString().contains("open"));
+            cmd.clear(); tap("Apps"); tv.apps(new ArrayList<byte[]>()); wait("leeg", new Ok() { public boolean yes() { return find("Apps kiezen") != null; } }); tap("Apps kiezen");
+            assertEquals("Zelf apps kiezen vraagt DeX TV 1.24 op je tablet.", ShadowToast.getTextOfLatestToast()); assertFalse(cmd.toString(), cmd.contains("list"));
         } else {
             final android.app.Dialog[] d = {null}; tv.tellAll("newer 1.4"); wait("bijwerken", new Ok() { public boolean yes() { d[0] = ShadowDialog.getLatestDialog(); return d[0] != null && d[0].isShowing(); } });
             System.out.println("update: " + texts(d[0].getWindow().getDecorView())); ((android.app.AlertDialog) d[0]).getButton(-1).performClick(); idle(300);

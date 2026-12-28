@@ -347,6 +347,23 @@ final class Remote {
         for (Client c : clients) if (c.known) for (byte[] b : tiles) c.send(Link.APP, b);
     }
 
+    /** Een klein beeld voor de keuzelijst; het vraagteken houdt het uit de snelknoppen. */
+    void small(App a) { byte[] b = tile("?" + a.id, a); if (b != null) for (Client c : clients) if (c.known) c.send(Link.APP, b); }
+
+    /** Eén app zoals de gsm ze leest: id, naam en beeld. */
+    static byte[] tile(String id, App a) {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        try {
+            java.io.DataOutputStream d = new java.io.DataOutputStream(b);
+            d.writeUTF(id);
+            d.writeUTF(a.label);
+        } catch (IOException e) {
+            return null;
+        }
+        a.card.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, b);
+        return b.toByteArray();
+    }
+
     void frame(byte[] jpeg) {
         for (Client c : clients) if (c.watching && !c.busy) { c.busy = true; c.send(Link.IMAGE, jpeg); }
     }
@@ -364,6 +381,7 @@ final class Remote {
         c.text(fastState);
         c.text(pictureState);
         c.text("can open");
+        c.text("can choose");
         c.text(fieldState);
         host.clients(c.name);
         if (listener != null) listener.run();

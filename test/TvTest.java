@@ -1045,8 +1045,8 @@ public class TvTest {
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
         int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
-        ph.send("version 5"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.4"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer 1.4")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 6"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.5"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.5")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1058,6 +1058,16 @@ public class TvTest {
         ph.send("g t.chrome/.Main"); ph.send("g t.netflix/.Main"); final Intent[] got = {null};
         wait("app open", new Ok() { public boolean yes() { got[0] = started(); return got[0] != null; } });
         assertEquals("t.netflix", got[0].getComponent().getPackageName()); assertNull(started()); assertEquals("t.netflix/.Main", st.list(Store.RECENT).get(0));
+        // zelf kiezen voor de gsm: de rij op de tv blijft, en enkel echte apps tellen
+        assertTrue(p.has("can open")); assertTrue(p.has("can choose")); p.got.clear(); ph.send("list"); wait("keuzelijst", new Ok() { public boolean yes() { return p.has("app ?t.chrome/.Main Chrome 160"); } });
+        String list = null; for (String g : new ArrayList<String>(p.got)) if (g.startsWith("choice ")) list = g; System.out.println(list);
+        assertTrue(list, list.startsWith("choice 0\n1 t.kodi/.Main Kodi\n1 t.netflix/.Main Netflix\n0 ")); assertTrue(list, list.contains("\n0 t.chrome/.Main Chrome")); assertFalse(list, list.contains("be.dextv.launcher"));
+        List<String> fav = st.list(Store.FAV); p.got.clear(); ph.send("choose t.chrome/.Main t.weg/.Main t.netflix/.Main t.chrome/.Main"); ph.send("q");
+        wait("eigen tegels", new Ok() { public boolean yes() { return p.has("app t.netflix/.Main Netflix 360"); } }); assertTrue(p.has("apps 2")); assertTrue(p.has("app t.chrome/.Main Chrome 360"));
+        assertEquals(Arrays.asList("t.chrome/.Main", "t.netflix/.Main"), new Store(ctx).phoneApps()); assertEquals(fav, st.list(Store.FAV));
+        ph.send("g t.kodi/.Main"); ph.send("g t.chrome/.Main"); got[0] = null; wait("gekozen app open", new Ok() { public boolean yes() { got[0] = started(); return got[0] != null; } }); assertEquals("t.chrome", got[0].getComponent().getPackageName());
+        p.got.clear(); ph.send("choose"); ph.send("q"); wait("leeg", new Ok() { public boolean yes() { return p.has("apps 0"); } }); assertTrue(st.ownPhoneApps());
+        p.got.clear(); ph.send("follow"); ph.send("q"); wait("weer de rij", new Ok() { public boolean yes() { return p.has("app t.kodi/.Main Kodi 360"); } }); assertFalse(st.ownPhoneApps());
         // beeld: pas na de schakelaar, en enkel zolang je kijkt
         ph.send("v 1"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals(0, s.shots);
         st.remoteMirror(true); DexHomeService.refresh(); wait("schakelaar", new Ok() { public boolean yes() { return p.has("mirror 1"); } });
@@ -1067,7 +1077,7 @@ public class TvTest {
         wait("nieuw beeld", new Ok() { public boolean yes() { return Collections.frequency(p.got, "beeld") > before; } });
         ph.send("v 0"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } int n = s.shots; run(3000); assertEquals(n, s.shots);
         // een gedeelde YouTube-link opent op de tv; iets anders niet
-        assertTrue(p.has("can open")); while (shadowOf((android.app.Application) ctx).getNextStartedActivity() != null) { } p.got.clear();
+        while (shadowOf((android.app.Application) ctx).getNextStartedActivity() != null) { } p.got.clear();
         ph.send("open https://slecht.be/x"); ph.send("open intent://youtube.com/x"); ph.send("open youtu.be/zonder"); ph.send("open https://youtu.be/abc?si=1"); wait("video", new Ok() { public boolean yes() { return p.has("opened"); } });
         Intent vi = shadowOf((android.app.Application) ctx).getNextStartedActivity(); assertEquals("https://youtu.be/abc?si=1", vi.getDataString()); assertEquals("com.google.android.youtube", vi.getPackage()); assertNull(shadowOf((android.app.Application) ctx).getNextStartedActivity());
         // app dicht en weer open: meteen terug, zonder pincode; tien keer na elkaar
@@ -1253,7 +1263,7 @@ public class TvTest {
     }
 
     @Test public void historyAndPicture() {
-        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(24, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(23).version);
+        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(25, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(24).version);
         for (be.dextv.link.History x : h) assertTrue(x.version, x.added.size() + x.changed.size() > 0);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Ontwikkelaarsopties"); choose("Updatelog"); shot("a1-log"); choose("DeX TV 1.18"); shot("a2-versie"); key(KeyEvent.KEYCODE_BACK); assertTrue(focus(), focus().startsWith("DeX TV 1.18"));
         key(KeyEvent.KEYCODE_BACK); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); shot("a3-gsm");

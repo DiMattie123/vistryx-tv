@@ -1,4 +1,7 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.24 | 28 december 2026
++ Op je gsm kies je zelf welke apps in het tabblad Apps staan, los van de rij Jouw apps
++ Brengt DeX TV Remote 1.5 mee voor je gsm
 1.23 | 28 december 2026
 + Opent YouTube-links die je op je gsm deelt
 + Brengt DeX TV Remote 1.4 mee voor je gsm

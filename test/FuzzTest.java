@@ -67,7 +67,7 @@ public class FuzzTest {
     static String line(Random r) {
         String[] b = {"up", "down", "left", "right", "ok", "back", "menu", "home", "play", "next", "prev", "volup", "voldown", "mute", "nep"};
         String n = " " + number(r), m = " " + number(r);
-        switch (r.nextInt(20)) {
+        switch (r.nextInt(23)) {
             case 0: case 1: case 2: return "b " + b[r.nextInt(b.length)];
             case 3: return "m" + n + m; case 4: return "s" + n + m; case 5: return "p" + n + m; case 6: return "h" + n + m;
             case 7: return "w" + n + m + " " + number(r) + " " + number(r) + " " + number(r);
@@ -75,6 +75,7 @@ public class FuzzTest {
             case 11: return "v " + r.nextInt(4); case 12: return "set picture " + r.nextInt(3) + " " + r.nextInt(2); case 13: return "q";
             case 14: return "g t.netflix/" + r.nextInt(3); case 15: return "open " + (r.nextBoolean() ? "https://youtu.be/a" + r.nextInt(9) : "file:///x"); case 16: return "adb " + r.nextInt(1000000); case 17: return "version " + r.nextLong();
             case 18: return new String[] {"c", "l", "d", "u", "o", "", " ", "b", "g", "open", "set"}[r.nextInt(11)];
+            case 19: return "list"; case 20: return r.nextBoolean() ? "follow" : "choose"; case 21: return "choose t.netflix/.Main x  " + number(r) + " t.kodi/.Main";
             default: char[] c = new char[r.nextInt(300)]; for (int i = 0; i < c.length; i++) c[i] = (char) r.nextInt(r.nextBoolean() ? 128 : 65536); return new String(c);
         }
     }
@@ -125,7 +126,7 @@ public class FuzzTest {
         final PhoneTest y = x; TvTest.wait("tablet gevonden", new TvTest.Ok() { public boolean yes() { return hasNew(y); } });
         System.out.println("koppelen met " + first(y)); y.tap(first(y)); TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return pin[0] != null && y.find("Op je tv staat") != null; } }); be.dextv.remote.PhoneForTest.pin(x.a).setText(pin[0]); TvTest.wait("verbonden", new TvTest.Ok() { public boolean yes() { return y.find("Verbonden") != null; } });
         int taps = 0, linked = 0; Set<String> seen = new TreeSet<String>();
-        String[] told = {"mirror 1", "mirror 0", "picture 1 1", "picture 0 0", "fast 2", "fast 1", "fast 0", "field 1", "field 2", "field 3", "field 0", "nofast weg", "adb ok", "adb no fout", "noapp", "opened", "size 960 540", "shot 1", "newer 9.9", "can open", "nieuw woord", ""};
+        String[] told = {"mirror 1", "mirror 0", "picture 1 1", "picture 0 0", "fast 2", "fast 1", "fast 0", "field 1", "field 2", "field 3", "field 0", "nofast weg", "adb ok", "adb no fout", "noapp", "opened", "size 960 540", "shot 1", "newer 9.9", "can open", "can choose", "choice 1\n1 a/.B A\n0 c/.D Een naam\n\nx\n1 a", "choice 0", "choice ", "nieuw woord", ""};
         for (int i = 0; i < STEPS; i++) {
             String step = "";
             try {

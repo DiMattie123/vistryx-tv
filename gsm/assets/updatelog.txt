@@ -1,4 +1,6 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.5 | 28 december 2026
++ Apps kiezen: bepaal zelf welke apps van je tablet in het tabblad Apps staan (met DeX TV 1.24)
 1.4 | 28 december 2026
 + Delen naar tv: deel een YouTube-link en hij opent op je tv (met DeX TV 1.23)
 + Tegel voor de snelle instellingen
