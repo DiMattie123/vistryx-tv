@@ -20,7 +20,8 @@ def keys(files, extra):
 LISTS = 'NAMES ABOUT ACTIONS LABELS SHORT SECTIONS CURVES STRENGTHS THEMES  EFFECT_NAMES TILES  TABS ROWS LOOKS APPS'.split()
 SHARED = [f for f in glob.glob('gedeeld/be/dextv/link/*.java') if not f.endswith('Taal.java')]
 SETS = {'assets/taal.txt': (glob.glob('src/be/dextv/**/*.java', recursive=True) + SHARED, ['assets/geluid/index.txt', 'assets/bediening/index.txt']),
-        'gsm/assets/taal.txt': (glob.glob('gsm/src/be/dextv/remote/*.java') + SHARED, [])}
+        'gsm/assets/taal.txt': (glob.glob('gsm/src/be/dextv/remote/*.java') + SHARED, []),
+        'sim/assets/taal.txt': (glob.glob('sim/src/be/dextv/launcher/*.java'), [])}
 bad = 0
 for target, (files, extra) in SETS.items():
     have = {}

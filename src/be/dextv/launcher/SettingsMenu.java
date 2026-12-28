@@ -122,8 +122,11 @@ final class SettingsMenu {
                 @Override public void run() { service(toDex(a.panelFocus())); }
             });
         }
+        if (Can.asksLayers()) p.item(t("Weergeven over andere apps"), Can.layers(a) ? t("Toegestaan") : t("Nodig voor de muispijl en meldingen in andere apps"), new Runnable() {
+            @Override public void run() { if (!a.start(SetupActivity.layers(a), false)) a.start(new Intent(Settings.ACTION_SETTINGS), true); }
+        });
         // Vanaf One UI 8 heeft Samsung deze keuze niet meer.
-        if (Build.VERSION.SDK_INT < 36) p.item(t("Taakbalk van DeX"), t("Verbergen of tonen in apps"), new Runnable() {
+        if (!Can.newDex()) p.item(t("Taakbalk van DeX"), t("Verbergen of tonen in apps"), new Runnable() {
             @Override public void run() { taskbar(toDex(a.panelFocus()), 0); }
         });
         p.show(focus);
@@ -182,7 +185,7 @@ final class SettingsMenu {
         TvActivity.Panel p = top(NETWORK);
         p.note(network());
         p.item(t("Wifi-netwerk kiezen"), t("Opent het wifi-scherm van Android"), android(Settings.ACTION_WIFI_SETTINGS));
-        p.item(t("Internetverbindingen"), t("Alles in één overzicht"), android(Settings.Panel.ACTION_INTERNET_CONNECTIVITY));
+        if (Can.sdk >= 29) p.item(t("Internetverbindingen"), t("Alles in één overzicht"), android("android.settings.panel.action.INTERNET_CONNECTIVITY"));
         p.item(t("Meer netwerkinstellingen"), t("Vliegtuigstand, VPN en meer"), android(Settings.ACTION_WIRELESS_SETTINGS));
         p.show(focus);
         page = new Runnable() { @Override public void run() { wifi(a.panelFocus()); } };
@@ -200,9 +203,11 @@ final class SettingsMenu {
         if (!bt.supported()) {
             p.item(t("Apparaten koppelen"), t("Opent het bluetooth-scherm van Android"), android(Settings.ACTION_BLUETOOTH_SETTINGS));
         } else if (!bt.allowed()) {
-            p.item(t("Apparaten zoeken en koppelen"), t("Android vraagt eerst je toestemming"), new Runnable() {
-                @Override public void run() { a.requestPermissions(Bt.PERMISSIONS, ASK_BLUETOOTH); }
+            p.item(t("Apparaten zoeken en koppelen"), Can.sdk >= 31 ? t("Android vraagt eerst je toestemming") : t("Android vraagt eerst je locatie, want daar hoort bluetooth zoeken hier bij"), new Runnable() {
+                @Override public void run() { if (Can.sim) a.say(t("Simulatie: hier opent {0}", t("een scherm van Android"))); else a.requestPermissions(Bt.PERMISSIONS, ASK_BLUETOOTH); }
             });
+        } else if (bt.locationOff()) {
+            p.item(t("Zet eerst locatie aan"), t("Zonder locatie vindt Android op dit toestel geen bluetooth-apparaten"), android(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
         } else if (!bt.on()) {
             p.item(t("Bluetooth aanzetten"), t("Nu uit"), new Runnable() {
                 @Override public void run() { a.start(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), true); }
@@ -363,6 +368,7 @@ final class SettingsMenu {
     private void sticks(int focus) {
         TvActivity.Panel p = a.panel(t("Joystick en muis"), toController(1));
         final boolean stick = store.joystickMouse(), swap = store.sticksSwapped(), inv = store.scrollInverted();
+        if (!Can.stick()) p.note(t("Op dit toestel werkt dit enkel in DeX TV zelf. In andere apps kan het pas vanaf Android 14."));
         p.check(t("Joystick als muis"), t("Uit: de joystick werkt als pijltjes"), stick, new Runnable() {
             @Override public void run() {
                 store.joystickMouse(!stick);
@@ -458,12 +464,15 @@ final class SettingsMenu {
         p.check(t("Gsm als afstandsbediening"), t("Met de app DeX TV Remote, op dezelfde wifi"), on, new Runnable() {
             @Override public void run() { store.remote(!on); DexHomeService.refresh(); phone(0); }
         });
-        Remote r = DexHomeService.remote();
+        final Remote r = DexHomeService.remote();
         String address = r == null ? null : r.address();
         if (on && !SetupActivity.serviceOn(a)) {
             p.item(t("Dienst van DeX TV"), t("Staat uit, kies om aan te zetten"), new Runnable() {
                 @Override public void run() { service(new Runnable() { @Override public void run() { phone(0); } }); }
             });
+        } else if (on && Can.sim) {
+            p.note(t("Open de app DeX TV Remote op je gsm en kies \"") + Can.simName + t("\". De eerste keer verschijnt hier een pincode.\n\n"
+                    + "Vindt je gsm dit toestel niet? Geef daar dan zelf dit adres in: ") + "192.168.0.25");
         } else if (on && r == null) {
             p.note(DexHomeService.remoteError() != null ? DexHomeService.remoteError() : t("De afstandsbediening werkt zodra DeX actief is."));
         } else if (on && address == null) {
@@ -853,7 +862,7 @@ final class SettingsMenu {
         p.item(t("Taal van je toestel"), Locale.getDefault().getDisplayName(be.dextv.link.Taal.locale()), android(Settings.ACTION_LOCALE_SETTINGS));
         p.item(t("Datum en tijd"), null, android(Settings.ACTION_DATE_SETTINGS));
         p.item(t("Toegankelijkheid"), null, android(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        p.item(t("Software-update en info"), t("Android ") + Build.VERSION.RELEASE + ", " + Build.MODEL, android(Settings.ACTION_DEVICE_INFO_SETTINGS));
+        p.item(t("Software-update en info"), t("Android ") + Can.android() + ", " + Can.model(), android(Settings.ACTION_DEVICE_INFO_SETTINGS));
         p.item(t("Over DeX TV"), t("Rechten, licenties en rapport"), new Runnable() { @Override public void run() { about(0); } });
         p.item(t("Alle instellingen van Android"), null, android(Settings.ACTION_SETTINGS));
         p.show(focus);
@@ -868,6 +877,7 @@ final class SettingsMenu {
         p.note(About.test());
         p.note(About.disclaimer());
         p.item(t("Wat DeX TV mag, en waarom"), new Runnable() { @Override public void run() { rights(toAbout(0)); } });
+        p.item(t("Wat werkt op dit toestel"), t("Android ") + Can.android() + ", " + Can.model(), new Runnable() { @Override public void run() { works(); } });
         p.item(t("Licenties"), t("Wat van anderen is"), new Runnable() { @Override public void run() { licences(); } });
         p.item(t("Rapport over dit toestel"), t("Werkt er iets niet? Stuur dit dan mee"), new Runnable() {
             @Override public void run() { a.start(new Intent(a, Report.class), true); }
@@ -885,11 +895,21 @@ final class SettingsMenu {
         page = null;
     }
 
+    /** Elke functie, en hoe ze hier werkt. */
+    private void works() {
+        TvActivity.Panel p = a.panel(t("Wat werkt op dit toestel"), toAbout(1));
+        p.note(t("✓ werkt gewoon   ~ werkt anders   ✕ kan hier niet\nDit volgt uit de regels van Android en Samsung. Of het bij jou echt zo is, blijkt pas op het toestel zelf."));
+        for (final Can.Item i : Can.list())
+            p.item((i.state == Can.FULL ? "✓  " : i.state == Can.OTHER ? "~  " : "✕  ") + i.name, i.how, new Runnable() { @Override public void run() { } });
+        p.show(0);
+        page = null;
+    }
+
     private void licences() {
-        TvActivity.Panel p = a.panel(t("Licenties"), toAbout(1));
+        TvActivity.Panel p = a.panel(t("Licenties"), toAbout(2));
         for (String s : About.credits()) p.note(s);
         p.note(About.licence(a));
-        p.item(t("Terug"), toAbout(1));
+        p.item(t("Terug"), toAbout(2));
         p.show(0);
         page = null;
     }

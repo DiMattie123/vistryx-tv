@@ -1,0 +1,18 @@
+DeX TV Simulatie	DeX TV Simulation	Simulation DeX TV	Simulación de DeX TV
+Kies een toestel en bekijk hoe de menu's zich daar aanpassen. Dit zijn de echte schermen van DeX TV en de afstandsbediening, maar er is geen DeX, geen dienst en geen verbinding. Of alles op een echt toestel ook zo werkt, bewijst dit niet.	Choose a device and see how the menus adapt to it. These are the real screens of DeX TV and the remote, but there is no DeX, no service and no connection. It does not prove that everything works like this on a real device.	Choisissez un appareil et voyez comment les menus s'y adaptent. Ce sont les vrais écrans de DeX TV et de la télécommande, mais sans DeX, sans service et sans connexion. Cela ne prouve pas que tout marche ainsi sur un vrai appareil.	Elige un dispositivo y mira cómo se adaptan los menús. Son las pantallas reales de DeX TV y del mando a distancia, pero sin DeX, sin servicio y sin conexión. No demuestra que todo funcione así en un dispositivo real.
+Toestel met DeX	Device with DeX	Appareil avec DeX	Dispositivo con DeX
+Het nieuwe DeX van One UI 8 en nieuwer	The new DeX of One UI 8 and newer	Le nouveau DeX de One UI 8 et suivants	El nuevo DeX de One UI 8 y posteriores
+DeX op een tweede scherm	DeX on a second display	DeX sur un deuxième écran	DeX en una segunda pantalla
+DeX neemt het hoofdscherm over	DeX takes over the main display	DeX prend l'écran principal	DeX ocupa la pantalla principal
+Dienst en toestemmingen: aan	Service and permissions: on	Service et autorisations : activés	Servicio y permisos: activados
+Dienst en toestemmingen: uit	Service and permissions: off	Service et autorisations : désactivés	Servicio y permisos: desactivados
+Tik om te wisselen en de uitleg bij het instellen te zien veranderen	Tap to switch and see the setup explanation change	Touchez pour changer et voir l'explication de l'installation s'adapter	Toca para cambiar y ver cómo cambia la explicación de la configuración
+DeX TV bekijken	View DeX TV	Voir DeX TV	Ver DeX TV
+Instellen en toestemmingen bekijken	View setup and permissions	Voir l'installation et les autorisations	Ver configuración y permisos
+Gsm met de afstandsbediening	Phone with the remote	Téléphone avec la télécommande	Móvil con el mando a distancia
+Bedient het toestel hierboven	Controls the device above	Commande l'appareil ci-dessus	Controla el dispositivo de arriba
+Afstandsbediening bekijken	View the remote	Voir la télécommande	Ver el mando a distancia
+Taal	Language	Langue	Idioma
+Wat werkt op {0}	What works on {0}	Ce qui marche sur {0}	Qué funciona en {0}
+✓ werkt gewoon   ~ werkt anders   ✕ kan daar niet	✓ works as usual   ~ works differently   ✕ not possible there	✓ marche normalement   ~ marche autrement   ✕ impossible là	✓ funciona normal   ~ funciona de otra forma   ✕ ahí no es posible
+Gemaakt door DiMattie123. Geen product van Samsung.	Made by DiMattie123. Not a Samsung product.	Créé par DiMattie123. Pas un produit Samsung.	Creado por DiMattie123. No es un producto de Samsung.

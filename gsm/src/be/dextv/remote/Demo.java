@@ -11,7 +11,7 @@ import android.graphics.Paint;
  * Een nagebootste tv op de gsm zelf, om de app te bekijken zonder tablet. Begrijpt dezelfde opdrachten als
  * DexHomeService.obey van DeX TV, maar gebruikt geen netwerk en bewaart niets.
  */
-final class Demo {
+public final class Demo {
     static final String[] APPS = {"Films", "Series", "Muziek", "Foto's", "Games", "Nieuws"};
     private static final int[] COLORS = {0xFFB20710, 0xFF0B3BA8, 0xFF6B3FC4, 0xFF1E2A78, 0xFF1DB954, 0xFFC4302B};
     /** Wat je in de simulatie koos voor het tabblad Apps; in het begin alles. */
@@ -32,6 +32,18 @@ final class Demo {
         for (String i : l) s.append('\n').append(chosen.contains(i) ? 1 : 0).append(' ').append(i).append(' ').append(t(APPS[Integer.parseInt(i)]));
         return s.toString();
     }
+
+    /** De losse simulatie-app doet hiermee een bepaald toestel met DeX na, zie SimActivity. */
+    static String does, name;
+
+    /** Voor de simulatie-app, die in een ander pakket zit. */
+    public static void imitate(String does, String name, int phone) {
+        Demo.does = does;
+        Demo.name = name;
+        RemoteActivity.sdk = phone;
+    }
+
+    boolean inApp() { return open >= 0; }
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int focus, open = -1, volume = 50;

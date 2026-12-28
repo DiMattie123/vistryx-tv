@@ -8,6 +8,7 @@ import android.app.AppOpsManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -33,9 +34,9 @@ public class SetupActivity extends Activity {
         ScrollView s = new ScrollView(this);
         s.setFillViewport(true);
         s.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @SuppressWarnings("deprecation")
             @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
-                android.graphics.Insets x = i.getInsets(WindowInsets.Type.systemBars());
-                v.setPadding(x.left, x.top, x.right, x.bottom);
+                v.setPadding(i.getSystemWindowInsetLeft(), i.getSystemWindowInsetTop(), i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom());
                 return i;
             }
         });
@@ -50,6 +51,7 @@ public class SetupActivity extends Activity {
 
     /** De variant zonder dienst (build.sh met ZONDER_DIENST=1) opent niet vanzelf en werkt niet in andere apps. */
     static boolean hasService(android.content.Context c) {
+        if (Can.sim) return true;
         try {
             c.getPackageManager().getServiceInfo(new android.content.ComponentName(c, DexHomeService.class), 0);
             return true;
@@ -65,6 +67,7 @@ public class SetupActivity extends Activity {
     }
 
     static boolean serviceOn(Context c) {
+        if (Can.sim) return Can.simService;
         String on = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (on == null) return false;
         ComponentName me = new ComponentName(c, DexHomeService.class);
@@ -76,7 +79,9 @@ public class SetupActivity extends Activity {
         box.removeAllViews();
         th = Theme.of(this, store);
         ((View) box.getParent()).setBackgroundColor(th.light ? th.panel : 0xFF101319);
-        getWindow().getInsetsController().setSystemBarsAppearance(th.light ? 24 : 0, 24); // donkere iconen in de balken
+        // Donkere iconen in de balken.
+        if (Build.VERSION.SDK_INT >= 30) getWindow().getInsetsController().setSystemBarsAppearance(th.light ? 24 : 0, 24);
+        else ((View) box.getParent()).setSystemUiVisibility(th.light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
         boolean on = serviceOn(this);
         text(t("DeX TV instellen"), 28, 0xFFFFFFFF, 0);
         text(t("Het tv-scherm verschijnt enkel in Samsung DeX. Het gewone startscherm van je toestel verandert niet."), 16, 0xFFB4B9C2, 8);
@@ -91,8 +96,8 @@ public class SetupActivity extends Activity {
         else text(t("Dit is de variant zonder dienst. Open DeX TV in DeX met het app-icoon. Vanzelf openen, de Xbox-knop, de "
                 + "joystick-muis in andere apps en het schermtoetsenbord daar werken in deze variant niet."), 16, 0xFFB4B9C2, 20);
 
-        text(t("Zonder toegankelijkheidsdienst"), 20, 0xFFFFFFFF, 28);
-        text(t("Maak in Instellingen > Modi en routines een routine: als Samsung DeX aan staat, open de app DeX TV. "
+        if (Can.sdk >= 33) text(t("Zonder toegankelijkheidsdienst"), 20, 0xFFFFFFFF, 28);
+        if (Can.sdk >= 33) text(t("Maak in Instellingen > Modi en routines een routine: als Samsung DeX aan staat, open de app DeX TV. "
                 + "De Xbox-knop, de joystick-muis in andere apps en het schermtoetsenbord werken dan niet."), 16, 0xFFB4B9C2, 6);
 
         text(t("Bediening"), 20, 0xFFFFFFFF, 28);
@@ -101,6 +106,12 @@ public class SetupActivity extends Activity {
                 + "Toetsenbord: pijltjes, Enter, Esc terug, Menu-toets opties, gewoon typen om te zoeken, Ctrl+Esc tv-scherm.\n"
                 + "Muis: klikken, rechtsklikken voor opties, scrollen."), 16, 0xFFB4B9C2, 6);
         if (!Dex.isDex(this)) button(t("Voorbeeld bekijken"), new Intent(this, PreviewActivity.class));
+
+        text(t("Wat werkt op dit toestel"), 20, 0xFFFFFFFF, 28);
+        for (Can.Item i : Can.list()) {
+            text((i.state == Can.FULL ? "✓  " : i.state == Can.OTHER ? "~  " : "✕  ") + i.name, 16, i.state == Can.FULL ? 0xFF81C995 : 0xFFFFFFFF, 12);
+            text(i.how, 14, 0xFFB4B9C2, 2);
+        }
 
         text(t("Werkt DeX TV niet goed op dit toestel?"), 20, 0xFFFFFFFF, 28);
         text(t("Het rapport toont wat je toestel over DeX vertelt. Daarmee kan DeX TV erop aangepast worden."), 16, 0xFFB4B9C2, 6);
@@ -118,13 +129,19 @@ public class SetupActivity extends Activity {
      * 2 = nog niet geprobeerd, 1 = geprobeerd maar niet toegestaan, 0 = toegestaan, -1 = onbekend.
      */
     static int restricted(Context c) {
+        if (!Can.restricts() || Can.sim) return Can.sim && Can.restricts() ? 2 : 0;
+        if (Build.VERSION.SDK_INT < 33) return 0;
         try {
             int m = c.getSystemService(AppOpsManager.class).unsafeCheckOpRawNoThrow("android:access_restricted_settings",
                     android.os.Process.myUid(), c.getPackageName());
             return m == AppOpsManager.MODE_ERRORED ? 2 : m == AppOpsManager.MODE_IGNORED ? 1 : 0;
         } catch (RuntimeException e) {
-            return -1; // Android 11 en 12 kennen dit niet
+            return -1;
         }
+    }
+
+    static Intent layers(Context c) {
+        return new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + c.getPackageName()));
     }
 
     private static Intent accessibility() { return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS); }
@@ -139,6 +156,12 @@ public class SetupActivity extends Activity {
     private void steps() {
         int r = restricted(this);
         text(t("De dienst van DeX TV staat uit"), 20, 0xFFFFFFFF, 28);
+        if (!Can.restricts()) {
+            text(t("Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps."), 16, 0xFFB4B9C2, 6);
+            text(t("Zoek DeX TV Test bij de geïnstalleerde diensten of apps en zet het aan"), 16, 0xFFB4B9C2, 6);
+            button(t("Toegankelijkheid openen"), accessibility());
+            return;
+        }
         text(t("Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Android vraagt dit na elke "
                 + "update opnieuw als je die uit een bestand installeert."), 16, 0xFFB4B9C2, 6);
         step(1, t("Probeer de dienst aan te zetten"), r == 0 || r == 1, t("Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "
@@ -163,6 +186,13 @@ public class SetupActivity extends Activity {
             button(t("Toegankelijkheid openen"), accessibility());
         } else {
             steps();
+        }
+
+        if (Can.asksLayers()) {
+            boolean may = Can.layers(this);
+            text(t("Weergeven over andere apps") + (may ? "  ✓" : ""), 20, may ? 0xFF81C995 : 0xFFFFFFFF, 28);
+            text(t("Zo zie je de pincode, de muispijl, het schermtoetsenbord en de meldingen over volume en opladen ook boven andere apps. Op dit toestel is daar deze aparte toestemming voor nodig."), 16, 0xFFB4B9C2, 6);
+            if (!may) button(t("Toestemming geven"), layers(this));
         }
 
         toggle(t("Altijd openen bij Samsung DeX"), store.auto(), new CompoundButton.OnCheckedChangeListener() {
@@ -209,6 +239,10 @@ public class SetupActivity extends Activity {
         }
         b.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                if (Can.sim && (i.getComponent() == null || i.getComponent().getClassName().equals(Report.class.getName()))) {
+                    android.widget.Toast.makeText(SetupActivity.this, t("Simulatie: hier opent {0}", t("een scherm van Android")), android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
                 try { startActivity(i); } catch (android.content.ActivityNotFoundException e) {
                     startActivity(new Intent(Settings.ACTION_SETTINGS));
                 }

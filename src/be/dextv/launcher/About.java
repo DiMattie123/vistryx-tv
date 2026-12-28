@@ -35,13 +35,17 @@ final class About {
     }
 
     static String[] rights() {
-        return new String[] {
+        java.util.List<String> l = new java.util.ArrayList<String>(java.util.Arrays.asList(
             t("Toegankelijkheidsdienst: opent DeX TV zodra DeX start, laat je controller als muis werken en typt voor je in andere apps. De dienst ziet daarvoor welke app vooraan staat, welke knoppen je indrukt en waarop je klikt. Je zet hem zelf aan. Zonder de dienst werkt het startscherm ook, maar opent het niet vanzelf."),
             t("Internet en netwerk: enkel om DeX TV Remote op je eigen wifi te laten verbinden, als je dat aanzet. DeX TV stuurt niets naar het internet."),
-            t("Bluetooth: om een controller, muis of toetsenbord te zoeken en te koppelen."),
+            Can.sdk >= 31 ? t("Bluetooth: om een controller, muis of toetsenbord te zoeken en te koppelen.")
+                    : t("Bluetooth en locatie: om een controller, muis of toetsenbord te zoeken. Op dit toestel hoort bluetooth zoeken bij de locatie. DeX TV vraagt je plaats nooit op."),
             t("Apps verwijderen: enkel als jij dat kiest, en Android vraagt het je nog eens."),
             t("Trillen: voor je controller."),
-            t("Wat je instelt, blijft op je toestel. Android kan je instellingen meenemen in je eigen back-up.")};
+            t("Wat je instelt, blijft op je toestel. Android kan je instellingen meenemen in je eigen back-up.")));
+        if (!Can.keys()) l.add(1, t("Inhoud van apps lezen: op dit toestel kan de dienst enkel klikken en typen in andere apps door te lezen welke knoppen en velden er op het scherm staan. Die inhoud dient om de app te bedienen, er wordt niets van bewaard of verstuurd. Vanaf Android 13 is dit niet nodig."));
+        if (Can.asksLayers()) l.add(t("Weergeven over andere apps: om de pincode, de muispijl en meldingen boven andere apps te tonen. Je kiest dat zelf."));
+        return l.toArray(new String[0]);
     }
 
     static String[] credits() {

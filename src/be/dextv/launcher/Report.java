@@ -11,7 +11,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Point;
-import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -60,15 +59,17 @@ public final class Report extends Activity {
     }
 
     /** Hoe groot ons tv-scherm werkelijk is en welke balken er nog staan. */
+    @SuppressWarnings("deprecation")
     static void window(Activity a) {
         View v = a.getWindow().getDecorView();
         WindowInsets i = v.getRootWindowInsets();
-        Display d = a.getDisplay();
+        Display d = Dex.display(a);
         if (i == null || d == null) return;
-        Rect r = a.getWindowManager().getCurrentWindowMetrics().getBounds();
-        window = "display " + d.getDisplayId() + ", window " + r.toShortString() + ", multi-window " + a.isInMultiWindowMode()
-                + ", visible: status " + i.isVisible(WindowInsets.Type.statusBars()) + ", navigation " + i.isVisible(WindowInsets.Type.navigationBars())
-                + ", caption " + i.isVisible(WindowInsets.Type.captionBar()) + "\n  " + a.getResources().getConfiguration();
+        String bars = "insets " + i.getSystemWindowInsetTop() + "," + i.getSystemWindowInsetBottom();
+        if (Build.VERSION.SDK_INT >= 30) bars = "visible: status " + i.isVisible(WindowInsets.Type.statusBars()) + ", navigation " + i.isVisible(WindowInsets.Type.navigationBars())
+                + ", caption " + i.isVisible(WindowInsets.Type.captionBar());
+        window = "display " + d.getDisplayId() + ", window " + v.getWidth() + "x" + v.getHeight() + ", multi-window " + a.isInMultiWindowMode() + ", " + bars
+                + "\n  " + a.getResources().getConfiguration();
     }
 
     @SuppressWarnings("deprecation")
@@ -101,6 +102,7 @@ public final class Report extends Activity {
         b.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT)
                 .append("), SEP ").append(hidden(null, "android.os.Build$VERSION", "SEM_PLATFORM_INT")).append('\n');
         android.content.res.Configuration f = c.getResources().getConfiguration();
+        b.append("can: ").append(Can.does(c)).append(Can.asksLayers() ? ", overlay permission " + Can.layers(c) : "").append(", one screen ").append(Dex.oneScreen(c)).append('\n');
         b.append("DeX display used: ").append(Dex.externalDisplay(c)).append(Dex.learned() ? " (learned)" : "").append(", on own screen: ").append(Dex.onTablet(c)).append('\n');
         b.append("semDesktopModeEnabled=").append(hidden(f, "android.content.res.Configuration", "semDesktopModeEnabled"))
                 .append(", constant=").append(hidden(null, "android.content.res.Configuration", "SEM_DESKTOP_MODE_ENABLED")).append('\n');
@@ -110,7 +112,7 @@ public final class Report extends Activity {
                 .append(", secondary displays=").append(m.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS)).append("\n\nDisplays\n");
         for (Display d : c.getSystemService(DisplayManager.class).getDisplays()) b.append("  ").append(display(c, d)).append('\n');
         b.append("\nHome screens\n");
-        for (String cat : new String[] {Intent.CATEGORY_HOME, Intent.CATEGORY_SECONDARY_HOME})
+        for (String cat : Dex.HOMES)
             for (ResolveInfo r : m.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), PackageManager.MATCH_DISABLED_COMPONENTS))
                 b.append("  ").append(cat.substring(cat.lastIndexOf('.') + 1)).append(' ').append(r.activityInfo.packageName).append('/').append(r.activityInfo.name).append('\n');
         b.append("\nTV screen\n  ").append(window).append("\n\nLog\n");

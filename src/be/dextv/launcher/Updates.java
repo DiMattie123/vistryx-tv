@@ -45,7 +45,7 @@ final class Updates {
             on = true;
             for (PackageInstaller.SessionInfo s : installer.getAllSessions()) {
                 // Een oude, blijven hangen sessie telt niet als update.
-                boolean recent = System.currentTimeMillis() - s.getCreatedMillis() < DAY;
+                boolean recent = android.os.Build.VERSION.SDK_INT < 30 || System.currentTimeMillis() - s.getCreatedMillis() < DAY;
                 if (s.isActive() || s.getProgress() > 0 && recent) follow(s);
             }
         } catch (RuntimeException e) {

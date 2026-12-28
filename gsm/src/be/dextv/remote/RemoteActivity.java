@@ -82,6 +82,7 @@ public final class RemoteActivity extends Activity {
         setContentView(root);
         // Uit de lijst met recente apps komt dezelfde opdracht terug; die is dan al uitgevoerd.
         if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) take(getIntent());
+        if (Demo.does != null) startDemo();
     }
 
     @Override
@@ -97,6 +98,40 @@ public final class RemoteActivity extends Activity {
     private long linkAt;
     /** Kan deze tablet links openen? Vanaf DeX TV 1.23. */
     private boolean opens;
+
+    /** Wat het toestel met DeX kan (Can.does van DeX TV), of null zolang het dat niet zei: dan beperken we niets. */
+    private java.util.List<String> can;
+    private String model = "", system = "";
+    /** De Android-versie van deze gsm; de simulatie kan een andere kiezen. */
+    static int sdk = Build.VERSION.SDK_INT;
+
+    private boolean can(String what) { return can == null || can.contains(what); }
+
+    private void does(String s) {
+        int m = s.indexOf(" model=");
+        model = m < 0 ? "" : s.substring(m + 7, Math.min(s.length(), m + 47));
+        can = new java.util.ArrayList<String>(java.util.Arrays.asList((m < 0 ? s : s.substring(0, m)).split(" ")));
+        system = "";
+        for (String x : can) if (x.startsWith("android=")) system = x.substring(8, Math.min(x.length(), 28)).replace('_', ' ');
+    }
+
+    /** Wat er gaat op dit toestel met DeX, en met deze gsm. */
+    private String works() {
+        String yes = "✓  ", other = "~  ";
+        StringBuilder b = new StringBuilder();
+        if (can == null) b.append(t("Verbind eerst met je toestel met DeX. Dan zegt het zelf wat het kan."));
+        else {
+            b.append(t("Op {0} met Android {1}:", model.isEmpty() ? tablet == null ? "DeX" : tablet.name : model, system)).append("\n\n");
+            b.append(yes).append(t("Alles in DeX TV zelf, apps openen, volume, afspelen, terug en startscherm")).append("\n\n");
+            b.append(can("arrows") ? yes + t("Pijltjes en OK in andere apps") : other + t("Pijltjes en OK in andere apps: ze springen van knop naar knop. Lukt dat niet in een app, gebruik dan de muis.")).append("\n\n");
+            b.append(can("touch") ? yes + t("Muis: klikken, lang drukken, scrollen en slepen") : other + t("Muis: klikken, lang drukken en scrollen gaan. Slepen kan daar niet.")).append("\n\n");
+            b.append(can("pointer") ? yes + t("Muispijl op de tv") : other + t("Muispijl: enkel te zien in DeX TV zelf. Sta op dat toestel Weergeven over andere apps toe om hem overal te zien.")).append("\n\n");
+            b.append(can("arrows") ? yes + t("Typen in andere apps") : can("enter") ? other + t("Typen in andere apps gaat in de meeste apps, niet in alle.")
+                    : other + t("Typen in andere apps gaat in de meeste apps. Enter bestaat daar niet, kies de zoekknop op de tv."));
+        }
+        b.append("\n\n").append(t("Op deze gsm:")).append("\n\n").append(sdk >= 33 ? yes + t("Alles, ook de tegel met één tik toevoegen") : other + t("Alles. Enkel de tegel moet je zelf bij je snelle instellingen slepen."));
+        return b.toString();
+    }
     private static final int LINK_LIVES = 120000, ANSWER = 4000;
 
     private void take(Intent i) {
@@ -143,7 +178,7 @@ public final class RemoteActivity extends Activity {
     };
 
     private void askTile() {
-        if (Build.VERSION.SDK_INT < 33) { say(t("Veeg je snelle instellingen open, kies bewerken en sleep DeX TV Remote erbij.")); return; }
+        if (sdk < 33 || Build.VERSION.SDK_INT < 33) { say(t("Veeg je snelle instellingen open, kies bewerken en sleep DeX TV Remote erbij.")); return; }
         getSystemService(android.app.StatusBarManager.class).requestAddTileService(new android.content.ComponentName(this, Tile.class), getString(R.string.app_name),
                 android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile), getMainExecutor(), new java.util.function.Consumer<Integer>() {
             @Override public void accept(Integer r) {
@@ -207,6 +242,7 @@ public final class RemoteActivity extends Activity {
         if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
         tablet = t;
         opens = false;
+        can = null;
         field = 0;
         if (t.secret != null) showRemote(); else showPin();
         conn = new Conn(this, store, t, new Conn.Listener() {
@@ -266,6 +302,9 @@ public final class RemoteActivity extends Activity {
     private void told(String s) {
         if (s.startsWith("lang ") && java.util.Arrays.asList(be.dextv.link.Taal.CODES).contains(s.substring(5))) {
             language(s.substring(5));
+        } else if (s.startsWith("does ")) {
+            does(s.substring(5));
+            if (page == REMOTE) { showRemote(); watch(); }
         } else if (s.startsWith("field ")) {
             field = s.charAt(6) - '0';
             clearInput();
@@ -299,7 +338,8 @@ public final class RemoteActivity extends Activity {
         stopFinder();
         drop();
         demo = new Demo();
-        tablet = new Tablets.Tablet("simulatie", t("Voorbeeld-tv"), "", 0, null);
+        tablet = new Tablets.Tablet("simulatie", Demo.does == null ? t("Voorbeeld-tv") : Demo.name, "", 0, null);
+        if (Demo.does == null) can = null; else does(Demo.does);
         demoApps();
         field = 2;
         tab = KEYS;
@@ -312,6 +352,8 @@ public final class RemoteActivity extends Activity {
     }
 
     private void stopDemo() {
+        if (Demo.does != null) { finish(); return; }
+        can = null;
         demo = null;
         tablet = null;
         shortcuts = null;
@@ -332,7 +374,11 @@ public final class RemoteActivity extends Activity {
             return;
         }
         if (s.equals("q")) return;
-        String did = demo.send(s);
+        String did = !can("touch") && s.equals("d") ? t("Slepen kan niet op dit toestel met DeX") : demo.send(s);
+        if (Demo.does != null) { // in de losse simulatie ook zien hoe typen in een andere app gaat
+            int now = demo.inApp() ? 1 : 2;
+            if (now != field) { field = now; clearInput(); updateField(); }
+        }
         if (did != null && status != null) status.setText(t("Simulatie: ") + did);
     }
 
@@ -365,6 +411,11 @@ public final class RemoteActivity extends Activity {
             @Override public void run() { askLanguage(); }
         }, null);
         card(t("Thema"), t(LOOKS[store.look()]), new Runnable() { @Override public void run() { askLook(); } }, null);
+        card(t("Wat werkt er"), can == null ? t("Hangt af van je toestel met DeX") : t("Aangepast aan {0} met Android {1}", model, system), new Runnable() {
+            @Override public void run() {
+                new AlertDialog.Builder(RemoteActivity.this).setTitle(t("Wat werkt er")).setMessage(works()).setPositiveButton(t("Sluiten"), null).show();
+            }
+        }, null);
         card(t("Licenties"), t("Wat van anderen is"), new Runnable() { @Override public void run() { licences(); } }, null);
         root.addView(wide(t("Terug"), false, new Runnable() { @Override public void run() { leaveSettings(); } }));
         // Dezelfde voettekst als onder de instellingen van DeX TV.
@@ -982,8 +1033,16 @@ public final class RemoteActivity extends Activity {
 
     private void keys() {
         pad(content, 1);
+        if (!can("arrows")) hint(t("In andere apps springen de pijltjes van knop naar knop. Lukt dat niet, gebruik dan de muis."));
         backAndHome();
         media();
+    }
+
+    private void hint(String s) {
+        TextView t = label(s, 13, Look.grey, false);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(px(8), 0, px(8), px(8));
+        content.addView(t, lp(-1, -2, 0));
     }
 
     private TouchView touch(String hint) {
@@ -994,6 +1053,8 @@ public final class RemoteActivity extends Activity {
         LinearLayout.LayoutParams p = lp(-1, 0, 1);
         p.setMargins(px(4), px(14), px(4), px(10));
         content.addView(touch(t("Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken")), p);
+        if (!can("pointer")) hint(t("In andere apps zie je de muispijl niet. Sta op je toestel met DeX Weergeven over andere apps toe."));
+        else if (!can("touch")) hint(t("Slepen kan niet op dit toestel met DeX"));
         backAndHome();
     }
 
@@ -1032,6 +1093,7 @@ public final class RemoteActivity extends Activity {
         input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int id, KeyEvent e) {
                 if (e != null && e.getAction() != KeyEvent.ACTION_DOWN) return true;
+                if (field == 1 && !can("enter")) { say(t("Enter kan niet op dit toestel met DeX. Kies de zoekknop op de tv.")); return true; }
                 send("e enter");
                 clearInput();
                 return true;
@@ -1071,7 +1133,7 @@ public final class RemoteActivity extends Activity {
         boolean open = typing || field == 1 || field == 3;
         fieldHint.setVisibility(open ? View.VISIBLE : View.GONE);
         ((View) input.getParent()).setVisibility(open ? View.VISIBLE : View.GONE);
-        fieldHint.setText(field == 0 ? t("Kies eerst een tekstveld op de tv") : field == 2 ? t("Zoeken in DeX TV") : field == 3 ? t("Wachtwoord op de tv") : t("Typen op de tv"));
+        fieldHint.setText(field == 0 ? t("Kies eerst een tekstveld op de tv") : field == 2 ? t("Zoeken in DeX TV") : field == 3 ? t("Wachtwoord op de tv") : can("enter") ? t("Typen op de tv") : t("Typen op de tv. Kies daarna daar de zoekknop, want Enter kan niet."));
         int type = InputType.TYPE_CLASS_TEXT | (field == 3 ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0);
         if (input.getInputType() != type) { input.setInputType(type); input.setTypeface(Typeface.DEFAULT); }
     }

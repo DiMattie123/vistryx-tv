@@ -6,7 +6,6 @@ import static be.dextv.link.Taal.t;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
-import android.accessibilityservice.InputMethod;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -20,7 +19,6 @@ import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.hardware.display.DisplayManager;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -144,11 +142,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             f.addAction(Dex.EXIT);
             // Het eerste bericht zegt hoe het nu is; pas een verandering daarna is het tonen waard.
             charging.first(registerReceiver(charging, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
-            if (Build.VERSION.SDK_INT >= 33) registerReceiver(dexReceiver, f, RECEIVER_EXPORTED);
+            if (Can.sdk >= 33) registerReceiver(dexReceiver, f, RECEIVER_EXPORTED);
             else registerReceiver(dexReceiver, f);
             IntentFilter sound = new IntentFilter(VOLUME_CHANGED);
             sound.addAction(MUTE_CHANGED);
-            if (Build.VERSION.SDK_INT >= 33) registerReceiver(volumeReceiver, sound, RECEIVER_EXPORTED);
+            if (Can.sdk >= 33) registerReceiver(volumeReceiver, sound, RECEIVER_EXPORTED);
             else registerReceiver(volumeReceiver, sound);
             readVolume();
         }
@@ -198,17 +196,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     /** Scherm waarop we actief mogen zijn, of -1. */
     private int targetDisplay() {
-        int d = Dex.externalDisplay(this);
-        if (d >= 0) return d;
-        if (store.autoInternal() && onTablet()) {
-            return Display.DEFAULT_DISPLAY;
-        }
-        return -1;
+        int d = Dex.oneScreen(this) ? Display.DEFAULT_DISPLAY : Dex.externalDisplay(this);
+        if (d < 0 && store.autoInternal() && onTablet()) d = Display.DEFAULT_DISPLAY;
+        if (d >= 0) Can.second = d != Display.DEFAULT_DISPLAY;
+        return d;
     }
 
     /** Moet de joystick in de app vooraan de muis zijn? */
     private boolean mouseHere() {
-        if (Build.VERSION.SDK_INT < 34 || TvActivity.focused || targetDisplay() < 0) return false;
+        if (Can.sdk < 34 || TvActivity.focused || targetDisplay() < 0) return false;
         return mouseIn(this, store, front);
     }
 
@@ -235,7 +231,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     private void update() {
         updateRemote();
-        if (targetDisplay() < 0) {
+        if (remote != null) remote.does(Can.does(this));
+        if (targetDisplay() < 0 || screen != null && !Can.layers(this) && ourScreen() == null) {
             closeKeyboard();
             dropScreen();
         } else if (TvActivity.focused) {
@@ -247,12 +244,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         pad.configure(store);
         buttons = Buttons.of(store);
         if (!mouse) hideCursor();
-        int want = Build.VERSION.SDK_INT >= 34 && (mouse || keyboard != null) ? InputDevice.SOURCE_JOYSTICK : 0;
+        int want = Can.sdk >= 34 && (mouse || keyboard != null) ? InputDevice.SOURCE_JOYSTICK : 0;
         if (want == motionSources) return;
         motionSources = want;
         if (want == 0) pad.stop();
         AccessibilityServiceInfo i = getServiceInfo();
-        if (i == null || Build.VERSION.SDK_INT < 34) return;
+        if (i == null || Can.sdk < 34) return;
         i.setMotionEventSources(want);
         setServiceInfo(i);
     }
@@ -271,15 +268,17 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (e.getEventType() != AccessibilityEvent.TYPE_VIEW_FOCUSED && e.getEventType() != AccessibilityEvent.TYPE_VIEW_CLICKED) return;
             CharSequence cls = e.getClassName();
             if (cls != null && cls.toString().contains("EditText")) fieldChosen();
+            if (!Can.keys()) fieldMoved(e.getEventType() == AccessibilityEvent.TYPE_VIEW_FOCUSED);
             return;
         }
-        if (Build.VERSION.SDK_INT >= 34 && e.getDisplayId() == target && "com.android.systemui".contentEquals(e.getPackageName() == null ? "" : e.getPackageName())) menuOnTv = true;
+        int on = displayOf(e);
+        if (on == target && "com.android.systemui".contentEquals(e.getPackageName() == null ? "" : e.getPackageName())) menuOnTv = true;
         if (!isActivity(e.getPackageName(), e.getClassName())) return;
         String p = e.getPackageName().toString();
         boolean desktop = isDesktop(e);
-        if (Build.VERSION.SDK_INT >= 34) {
-            // Alles op het tabletscherm zelf met rust laten.
-            if (e.getDisplayId() != target) return;
+        if (on >= 0) {
+            // Alles op het scherm van het toestel zelf met rust laten.
+            if (on != target) return;
         } else if (desktop && target != Display.DEFAULT_DISPLAY && !p.equals("com.sec.android.app.desktoplauncher")) {
             return;
         }
@@ -292,6 +291,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             closeKeyboard();
             update();
         }
+        if (!Can.keys()) fieldMoved(true);
         handler.removeCallbacks(openOverDesktop);
         long now = SystemClock.uptimeMillis();
         if (!desktop) {
@@ -304,12 +304,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private boolean isDesktop(AccessibilityEvent e) {
         String p = e.getPackageName().toString(), cls = e.getClassName().toString();
         return Dex.isDesktop(this, p, cls)
-                || Build.VERSION.SDK_INT >= 34 && e.getDisplayId() > Display.DEFAULT_DISPLAY && Dex.isHome(this, p, cls);
+                || Can.sdk >= 33 && e.getDisplayId() > Display.DEFAULT_DISPLAY && Dex.isHome(this, p, cls);
     }
 
     /** Een bureaublad op een ander scherm dan dat van het toestel is DeX, ook als Samsung het niet zo noemt. */
     private void noticeDesktop(AccessibilityEvent e) {
-        if (Build.VERSION.SDK_INT < 34 || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        if (Can.sdk < 33 || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || !isActivity(e.getPackageName(), e.getClassName())) return;
         boolean desktop = isDesktop(e);
         Report.front(this, e.getDisplayId(), e.getPackageName().toString(), e.getClassName().toString(), desktop);
@@ -319,8 +319,19 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         update();
     }
 
-    private static boolean sameDisplay(AccessibilityEvent e, int target) {
-        return Build.VERSION.SDK_INT < 34 || e.getDisplayId() == target;
+    private boolean sameDisplay(AccessibilityEvent e, int target) {
+        int d = displayOf(e);
+        return d < 0 || d == target;
+    }
+
+    /** Het scherm waar dit gebeurde, of -1: Android 8 tot 10 vertelt dat niet. */
+    private int displayOf(AccessibilityEvent e) {
+        if (Can.sdk >= 33) return e.getDisplayId();
+        if (Can.sdk < 30) return -1;
+        android.util.SparseArray<java.util.List<android.view.accessibility.AccessibilityWindowInfo>> all = getWindowsOnAllDisplays();
+        for (int i = 0; all != null && i < all.size(); i++)
+            for (android.view.accessibility.AccessibilityWindowInfo w : all.valueAt(i)) if (w.getId() == e.getWindowId()) return all.keyAt(i);
+        return -1;
     }
 
     /** Een activity, niet de taakbalk of een pop-up. */
@@ -405,15 +416,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             case Buttons.OPEN:
                 lastA = SystemClock.uptimeMillis();
                 if (cursorShown) { startClick(); return KeyEvent.KEYCODE_BUTTON_A; }
-                if (k == KeyEvent.KEYCODE_BUTTON_A || Build.VERSION.SDK_INT < 33) return -1;
-                performGlobalAction(GLOBAL_ACTION_DPAD_CENTER);
+                if (k == KeyEvent.KEYCODE_BUTTON_A) return -1;
+                if (Can.keys()) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER); else nodes().press(false);
                 break;
             case Buttons.BACK:
                 if (k == KeyEvent.KEYCODE_BUTTON_B) return -1;
                 performGlobalAction(GLOBAL_ACTION_BACK);
                 break;
             case Buttons.KEYBOARD:
-                if (textField() == null) return -1;
+                if (!hasField()) return -1;
                 openKeyboard();
                 break;
             case Buttons.MOUSE:
@@ -447,7 +458,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     };
 
     private void toggleMouse() {
-        if (Build.VERSION.SDK_INT < 34 || TvActivity.focused || front.isEmpty()) return;
+        if (Can.sdk < 34 || TvActivity.focused || front.isEmpty()) return;
         boolean on = !mouseIn(this, store, front);
         store.padChoice(front, on ? 1 : 0);
         update();
@@ -481,15 +492,27 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             hideCursor();
             Rumble.play(store, Rumble.MOVE);
             if (keyboard != null) { keyboard.move(dx, dy); return; }
-            if (Build.VERSION.SDK_INT < 33) return;
-            performGlobalAction(dx < 0 ? GLOBAL_ACTION_DPAD_LEFT : dx > 0 ? GLOBAL_ACTION_DPAD_RIGHT
-                    : dy < 0 ? GLOBAL_ACTION_DPAD_UP : GLOBAL_ACTION_DPAD_DOWN);
+            arrowInApp(dx < 0 ? 2 : dx > 0 ? 3 : dy < 0 ? 0 : 1);
         }
 
         @Override public void trigger(int code, boolean down) {
             onKeyEvent(new KeyEvent(down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code));
         }
     };
+
+    /** In de volgorde van PHONE_BUTTONS: omhoog, omlaag, links, rechts. */
+    private static final int[] WAYS = {View.FOCUS_UP, View.FOCUS_DOWN, View.FOCUS_LEFT, View.FOCUS_RIGHT};
+
+    private void arrowInApp(int i) {
+        if (Can.keys()) performGlobalAction(PHONE_ACTIONS[i]); else nodes().arrow(WAYS[i]);
+    }
+
+    Nodes nodes = new Nodes(this);
+
+    Nodes nodes() {
+        if (screen()) nodes.screen(screenId, width, height);
+        return nodes;
+    }
 
     /** Bereidt tekenen op het DeX-scherm voor. */
     private boolean screen() {
@@ -500,7 +523,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         Display d = getSystemService(DisplayManager.class).getDisplay(target);
         if (d == null) return false;
         screenId = target;
-        screen = createDisplayContext(d);
+        // Voor Android 11 mag enkel de dienst zelf op het hoofdscherm tekenen; op een tweede scherm gaat het als gewone laag.
+        screen = Can.sdk < 30 && target == Display.DEFAULT_DISPLAY ? this : createDisplayContext(d);
         windows = (WindowManager) screen.getSystemService(WINDOW_SERVICE);
         measure(d);
         return true;
@@ -534,18 +558,33 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private void remove(View v) {
         if (v == null) return;
+        if (v.getParent() instanceof android.view.ViewGroup) { ((android.view.ViewGroup) v.getParent()).removeView(v); return; }
         try { windows.removeViewImmediate(v); } catch (RuntimeException e) { Log.w("DexTV", "Venster was al weg", e); }
+    }
+
+    /** Boven alles, of zonder toestemming daarvoor enkel in ons eigen scherm. */
+    private void add(View v, WindowManager.LayoutParams p) {
+        if (Can.layers(this)) { windows.addView(v, p); return; }
+        TvActivity tv = ourScreen();
+        if (tv == null) throw new IllegalStateException("Geen toestemming voor lagen boven andere apps");
+        FrameLayout.LayoutParams f = new FrameLayout.LayoutParams(p.width, p.height, Gravity.TOP | Gravity.LEFT);
+        f.leftMargin = p.x;
+        f.topMargin = p.y;
+        v.setZ(100);
+        tv.addContentView(v, f);
     }
 
     private WindowManager.LayoutParams layer(int w, int h, int flags) {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, h,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                Can.asksLayers() ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 flags | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.LEFT;
-        p.setFitInsetsTypes(0);
-        p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if (Can.sdk >= 30) {
+            p.setFitInsetsTypes(0);
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        }
         return p;
     }
 
@@ -556,7 +595,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             cursor = new CursorView(screen, u);
             f.addView(cursor, new FrameLayout.LayoutParams(-2, -2));
             try {
-                windows.addView(f, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
+                add(f, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
             } catch (RuntimeException e) {
                 Log.w("DexTV", "Kon de muispijl niet tonen", e);
                 return false;
@@ -584,7 +623,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public void run() {
             if (Math.hypot(cx - downX, cy - downY) > 8 * u) return; // slepen
             heldLong = true;
-            gesture(downX, downY, downX, downY, 700, null);
+            tap(downX, downY, true);
         }
     };
 
@@ -605,7 +644,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (heldLong || !screen()) return;
         lastA = SystemClock.uptimeMillis();
         boolean drag = Math.hypot(cx - downX, cy - downY) > 8 * u;
-        gesture(downX, downY, drag ? cx : downX, drag ? cy : downY, drag ? 350 : 50, null);
+        if (drag) drag(downX, downY, cx, cy); else tap(downX, downY, false);
     }
 
     private void swipeScroll(float x, float y) {
@@ -624,46 +663,64 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private static float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi, v)); }
 
+    private void tap(float x, float y, boolean hold) {
+        if (Can.gestures()) { gesture(x, y, x, y, hold ? 700 : 50, null); return; }
+        TvActivity tv = ourScreen();
+        if (tv != null) tv.tapAt(x, y, hold); else nodes().click(x, y, hold);
+    }
+
+    private void drag(float x1, float y1, float x2, float y2) {
+        if (Can.gestures()) gesture(x1, y1, x2, y2, 350, null);
+    }
+
     private boolean gesture(float x1, float y1, float x2, float y2, int ms, GestureResultCallback cb) {
         Path p = new Path();
         p.moveTo(x1, y1);
         if (x1 != x2 || y1 != y2) p.lineTo(x2, y2);
-        return dispatchGesture(new GestureDescription.Builder().setDisplayId(screenId)
+        return dispatchGesture(where(new GestureDescription.Builder())
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, ms)).build(), cb, handler);
     }
+
+    private GestureDescription.Builder where(GestureDescription.Builder b) { return Can.sdk >= 30 ? b.setDisplayId(screenId) : b; }
 
     // ---------------------------------------------------------------- schermtoetsenbord
 
     @Override
-    public InputMethod onCreateInputMethod() {
-        return new Typing(this);
+    public android.accessibilityservice.InputMethod onCreateInputMethod() {
+        return new Typing(this, new Typing.Listener() {
+            @Override public void started(boolean restarting) {
+                handler.removeCallbacks(closeLater);
+                if (textField() == null) closeKeyboard(); else fieldChosen();
+                if (!restarting && remote != null) remote.newField();
+                tellField();
+            }
+            @Override public void finished() { handler.postDelayed(closeLater, 300); }
+        });
     }
 
-    /** Laat ons typen in het gekozen veld zonder het gewone toetsenbord te vervangen (Android 13+). */
-    private static final class Typing extends InputMethod {
-        private final DexHomeService s;
-        Typing(DexHomeService s) { super(s); this.s = s; }
-
-        @Override public void onStartInput(EditorInfo e, boolean restarting) {
-            super.onStartInput(e, restarting);
-            s.handler.removeCallbacks(s.closeLater);
-            if (s.textField() == null) s.closeKeyboard(); else s.fieldChosen();
-            if (!restarting && s.remote != null) s.remote.newField();
-            s.tellField();
-        }
-
-        @Override public void onFinishInput() {
-            super.onFinishInput();
-            s.handler.postDelayed(s.closeLater, 300);
-        }
+    /** Voor Android 13 horen we enkel dat er iets anders gekozen is, niet of je er kan typen. */
+    private void fieldMoved(final boolean other) {
+        handler.removeCallbacks(lookAtField);
+        if (other && remote != null) remote.newField();
+        handler.postDelayed(lookAtField, 250);
     }
+
+    private final Runnable lookAtField = new Runnable() {
+        @Override public void run() {
+            if (keyboard != null && !hasField()) closeKeyboard();
+            tellField();
+        }
+    };
+
+    /** Kan er nu getypt worden in een andere app? */
+    boolean hasField() { return Can.keys() ? textField() != null : nodes().field() != null; }
 
     private final Runnable closeLater = new Runnable() { @Override public void run() { closeKeyboard(); tellField(); } };
 
     /** Het actieve tekstveld, of null. */
     EditorInfo textField() {
-        if (Build.VERSION.SDK_INT < 33) return null;
-        InputMethod m = getInputMethod();
+        if (!Can.keys()) return null;
+        android.accessibilityservice.InputMethod m = getInputMethod();
         if (m == null || !m.getCurrentInputStarted() || m.getCurrentInputConnection() == null) return null;
         EditorInfo e = m.getCurrentInputEditorInfo();
         return e == null || e.inputType == InputType.TYPE_NULL ? null : e;
@@ -678,7 +735,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     private final Runnable openLater = new Runnable() {
-        @Override public void run() { if (textField() != null) openKeyboard(); }
+        @Override public void run() { if (hasField()) openKeyboard(); }
     };
 
     KeyboardView keyboardForTest() { return keyboard; }
@@ -696,7 +753,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         // Koos je met de muis een veld onderaan, dan komt het toetsenbord bovenaan.
         place(cursorShown && cy > height * .55f);
         try {
-            windows.addView(v, keyboardPlace);
+            add(v, keyboardPlace);
         } catch (RuntimeException e) {
             Log.w("DexTV", "Kon het toetsenbord niet tonen", e);
             return;
@@ -760,17 +817,23 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     private void type(String s) {
-        if (textField() == null) { closeKeyboard(); return; }
+        if (!hasField()) { closeKeyboard(); return; }
         commit(s);
     }
 
-    void commit(String s) { getInputMethod().getCurrentInputConnection().commitText(s, 1, null); }
+    void commit(String s) { if (!Can.keys()) nodes().type(0, s); else getInputMethod().getCurrentInputConnection().commitText(s, 1, null); }
 
     private void keyboardAction(int what) {
         if (what == KeyboardView.CLOSE) { closeKeyboard(); return; }
         if (what == KeyboardView.SWAP) {
             place(keyboardPlace.y > height / 3);
-            windows.updateViewLayout(keyboard, keyboardPlace);
+            if (Can.layers(this)) windows.updateViewLayout(keyboard, keyboardPlace);
+            return;
+        }
+        if (!Can.keys()) {
+            if (!hasField()) { closeKeyboard(); return; }
+            if (what != KeyboardView.ENTER) { if (what == KeyboardView.BACKSPACE) erase(1); else nodes().move(what == KeyboardView.LEFT ? -1 : 1); }
+            else if (!nodes().enter()) tell(t("Enter lukt hier niet. Kies in de app zelf de zoekknop."));
             return;
         }
         EditorInfo e = textField();
@@ -816,7 +879,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         final ChargeView v = chargeView = new ChargeView(screen, width / 1920f, level, full);
         try {
             WindowManager.LayoutParams p = layer(v.wantWidth(), v.wantHeight(), WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-            windows.addView(v, p);
+            add(v, p);
         } catch (RuntimeException e) {
             Log.w("DexTV", "Kon de oplaadmelding niet tonen", e);
             chargeView = null;
@@ -894,7 +957,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 if (chargeView != null && ((WindowManager.LayoutParams) chargeView.getLayoutParams()).x == 0) {
                     p.y = Math.round(132 * width / 1920f); // onder de oplaadmelding
                 }
-                windows.addView(v, p);
+                add(v, p);
             } catch (RuntimeException e) {
                 Log.w("DexTV", "Kon het volume niet tonen", e);
                 return;
@@ -926,6 +989,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             }
         }
         remote.language(be.dextv.link.Taal.code());
+        remote.does(Can.does(this));
         tellField();
     }
 
@@ -1020,7 +1084,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         p.x = (width - w) / 2;
         p.y = (height - h) / 2;
         try {
-            windows.addView(l, p);
+            add(l, p);
             return l;
         } catch (RuntimeException e) {
             Log.w("DexTV", "Kon het venster niet tonen", e);
@@ -1039,7 +1103,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (remote == null) return;
         EditorInfo e = textField();
         int state = ourScreen() != null ? 2 : e == null ? 0 : 1;
-        if (state == 1) {
+        if (state == 0 && !Can.keys()) {
+            android.view.accessibility.AccessibilityNodeInfo f = nodes().field();
+            state = f == null ? 0 : f.isPassword() ? 3 : 1;
+        } else if (state == 1) {
             int cls = e.inputType & InputType.TYPE_MASK_CLASS, v = e.inputType & InputType.TYPE_MASK_VARIATION;
             if (cls == InputType.TYPE_CLASS_TEXT && (v == InputType.TYPE_TEXT_VARIATION_PASSWORD || v == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
                     || cls == InputType.TYPE_CLASS_NUMBER && v == InputType.TYPE_NUMBER_VARIATION_PASSWORD) state = 3;
@@ -1075,11 +1142,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (!screen()) return;
         switch (what) {
             case 'm': padListener.pointer(number(p, 1, -1, 1), number(p, 2, -1, 1)); break;
-            case 'c': showCursor(); gesture(cx, cy, cx, cy, 50, null); break;
-            case 'l': showCursor(); gesture(cx, cy, cx, cy, 700, null); break;
+            case 'c': showCursor(); tap(cx, cy, false); break;
+            case 'l': showCursor(); tap(cx, cy, true); break;
             case 'd': showCursor(); dragging = true; dragX = cx; dragY = cy; break;
             case 'u':
-                if (dragging) gesture(dragX, dragY, cx, cy, 350, null);
+                if (dragging) drag(dragX, dragY, cx, cy);
                 dragging = false;
                 break;
             case 's':
@@ -1096,6 +1163,14 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (swiping || remote == null || !screen()) return;
         float dx = Math.abs(scrollX) > Math.abs(scrollY) ? scrollX : 0, dy = dx == 0 ? scrollY : 0;
         if (Math.abs(dx + dy) < 12 * u) return;
+        if (!Can.gestures()) {
+            TvActivity tv = ourScreen();
+            if (tv != null) { tv.scrollAt(cx, cy, dy); scrollX = scrollY = 0; return; }
+            if (Math.abs(dx + dy) < height * .12f) return; // een app schuift hier telkens een heel stuk
+            scrollX = scrollY = 0;
+            nodes().scroll(cx, cy, dx + dy < 0);
+            return;
+        }
         scrollX = scrollY = 0;
         float mx = width * .06f, my = height * .08f;
         dx = clamp(dx, -width * .8f, width * .8f);
@@ -1223,7 +1298,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             TvActivity tv = ourScreen();
             if (tv != null) key(tv, PHONE_KEYS[i]);
             else if (keyboard != null) keyboardAct(PHONE_KEYS[i]);
-            else if (PHONE_ACTIONS[i] != 0 && (Build.VERSION.SDK_INT >= 33 || PHONE_ACTIONS[i] == GLOBAL_ACTION_BACK)) performGlobalAction(PHONE_ACTIONS[i]);
+            else if (PHONE_ACTIONS[i] == GLOBAL_ACTION_BACK) performGlobalAction(GLOBAL_ACTION_BACK);
+            else if (i < WAYS.length) arrowInApp(i);
+            else if (i == 4) { if (Can.keys()) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER); else nodes().press(false); }
+            else if (!Can.keys()) nodes().press(true);
             return;
         }
         throw new IllegalArgumentException();
@@ -1239,19 +1317,20 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private void typeFromPhone(int del, String s) {
         TvActivity tv = ourScreen();
         if (tv != null) { tv.typeFromPhone(del, s); return; }
-        if (textField() == null) return;
+        if (!hasField()) return;
+        if (!Can.keys()) { nodes().type(del, s); return; }
         if (del > 0) erase(del);
         if (!s.isEmpty()) commit(s);
     }
 
-    void erase(int n) { getInputMethod().getCurrentInputConnection().deleteSurroundingText(n, 0); }
+    void erase(int n) { if (!Can.keys()) nodes().type(n, ""); else getInputMethod().getCurrentInputConnection().deleteSurroundingText(n, 0); }
 
     private void edit(String what) {
         TvActivity tv = ourScreen();
         boolean enter = what.equals("enter");
         if (!enter && !what.equals("back")) throw new IllegalArgumentException();
         if (tv != null) key(tv, enter ? KeyEvent.KEYCODE_ENTER : KeyEvent.KEYCODE_DEL);
-        else if (textField() != null) keyboardAction(enter ? KeyboardView.ENTER : KeyboardView.BACKSPACE);
+        else if (hasField()) keyboardAction(enter ? KeyboardView.ENTER : KeyboardView.BACKSPACE);
     }
 
     // ---------------------------------------------------------------- schermen

@@ -6,12 +6,12 @@ cd "$(dirname "$0")/.."; mkdir -p /tmp/shots /tmp/rl
 R=$PWD; L=$(ls /tmp/lib/*.jar | grep -v android-all | tr '\n' ':'); A=/tmp/lib/android-all-14-robolectric-10818077.jar
 WHAT=$1; shift || true
 if [ "$WHAT" = compile ]; then
-  rm -rf /tmp/tc; mkdir -p /tmp/tc
+  TC=${TC:-/tmp/tc}; rm -rf "$TC"; mkdir -p "$TC"
   cp -n /tmp/lib/android-all-instrumented-*.jar /tmp/rl/ 2>/dev/null || true
-  javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d /tmp/tc $(find src gedeeld gsm/src out/gen gsm/out/gen test -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
+  javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d "$TC" $(find src gedeeld gsm/src out/gen gsm/out/gen test sim/src -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
   exit
 fi
-if [ "$WHAT" = gsm ]; then DIR=gsm PKG=be.dextv.remote MIN=26; else DIR=. PKG=be.dextv.launcher MIN=34; fi
+if [ "$WHAT" = sim ]; then DIR=sim PKG=be.dextv.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=gsm PKG=be.dextv.remote MIN=26; else DIR=. PKG=be.dextv.launcher MIN=26; fi
 C=/tmp/tc-$WHAT/com/android/tools; mkdir -p $C
 cat > $C/test_config.properties <<P
 android_merged_manifest=$R/$DIR/out/AndroidManifest.xml
@@ -19,4 +19,5 @@ android_resource_apk=$R/$DIR/out/test.apk
 android_custom_package=$PKG
 P
 sed "0,/<uses-permission/s/<uses-permission/<uses-sdk android:minSdkVersion=\"$MIN\" android:targetSdkVersion=\"34\"\/><uses-permission/; s/android:name=\"\./android:name=\"$PKG./" $DIR/AndroidManifest.xml > $DIR/out/AndroidManifest.xml.$$ && mv $DIR/out/AndroidManifest.xml.$$ $DIR/out/AndroidManifest.xml
-java --add-opens java.base/java.io=ALL-UNNAMED $OPT -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "/tmp/tc-$WHAT:/tmp/tc:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"
+[ "$WHAT" != sim ] || C="$R/sim/out/classes:"; [ "$WHAT" = sim ] || C=
+java --add-opens java.base/java.io=ALL-UNNAMED $OPT -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "/tmp/tc-$WHAT:$C${TC:-/tmp/tc}:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"

@@ -18,10 +18,12 @@ import android.os.Build;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Bluetooth zoeken en koppelen, zolang het bluetooth-menu openstaat (Android 12+). */
+/** Bluetooth zoeken en koppelen, zolang het bluetooth-menu openstaat . */
 @SuppressLint("MissingPermission")
 class Bt {
-    static final String[] PERMISSIONS = {Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN};
+    /** Voor Android 12 hoort bluetooth zoeken bij de locatie van het toestel, en moet locatie ook aanstaan. */
+    static final String[] PERMISSIONS = Build.VERSION.SDK_INT >= 31 ? new String[] {Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN}
+            : new String[] {Manifest.permission.ACCESS_FINE_LOCATION};
 
     private final Activity a;
     private final Runnable changed;
@@ -58,11 +60,18 @@ class Bt {
         adapter = m == null ? null : m.getAdapter();
     }
 
-    boolean supported() { return Build.VERSION.SDK_INT >= 31 && adapter != null; }
+    boolean supported() { return adapter != null; }
 
     boolean allowed() {
         for (String p : PERMISSIONS) if (a.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
         return true;
+    }
+
+    /** Staat locatie uit, dan vindt Android voor versie 12 niets en zegt het dat niet. */
+    boolean locationOff() {
+        if (Build.VERSION.SDK_INT >= 31) return false;
+        android.location.LocationManager m = a.getSystemService(android.location.LocationManager.class);
+        return m != null && !m.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) && !m.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER);
     }
 
     boolean on() { return adapter != null && adapter.isEnabled(); }
@@ -75,7 +84,7 @@ class Bt {
     }
 
     String name(BluetoothDevice d) {
-        String n = d.getAlias();
+        String n = Build.VERSION.SDK_INT >= 30 ? d.getAlias() : null;
         if (n == null) n = d.getName();
         return n == null ? d.getAddress() : n;
     }

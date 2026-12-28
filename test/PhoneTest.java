@@ -169,8 +169,9 @@ public class PhoneTest {
         cmd.clear(); tap("Klaar"); wait("terug naar Apps", new Ok() { public boolean yes() { return cmd.contains("q"); } }); assertNotNull(find("Spotify openen")); shot("s2-apps");
         tv.apps(new ArrayList<byte[]>()); wait("leeg", new Ok() { public boolean yes() { return find("Hier komen") != null; } }); cmd.clear();
         // volumeknoppen uit en aan
+        tap("Knoppen"); cmd.clear();
         KeyEvent vk = new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_UP); tap("Instellingen"); shot("t2-instellingen"); assertNotNull(find("Volumeknoppen: Aan")); tap("Volumeknoppen"); tap("Terug"); cmd.clear();
-        assertFalse(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); tap("Instellingen"); tap("Volumeknoppen"); tap("Terug"); assertTrue(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); wait("volume", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("[b volup]", cmd.toString()); cmd.clear();
+        assertFalse(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); tap("Instellingen"); tap("Volumeknoppen"); tap("Terug"); assertTrue(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); wait("volume", new Ok() { public boolean yes() { return cmd.contains("b volup"); } }); cmd.remove("q"); assertEquals("[b volup]", cmd.toString()); cmd.clear();
         // delen naar tv: verbonden, vanuit de instellingen, en terwijl de app dicht was
         String yt = "https://youtu.be/dQw4w9WgXcQ?si=a_B-1"; ac.newIntent(share("Kijk eens: " + yt)); wait("link", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("[open " + yt + "]", cmd.toString()); cmd.clear();
         ac.newIntent(share("https://voorbeeld.be/x")); idle(); assertEquals("Je kan enkel een YouTube-link naar je tv sturen.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); assertTrue(cmd.isEmpty());

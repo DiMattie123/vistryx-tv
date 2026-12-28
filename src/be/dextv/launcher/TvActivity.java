@@ -189,7 +189,7 @@ public class TvActivity extends Activity {
                 if (heroApp != null && heroApp.component.getPackageName().equals(pkg)) updateHero(heroApp);
             }
         });
-        getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false); else hideBars();
         build();
         IntentFilter f = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
         f.addAction(Intent.ACTION_PACKAGE_REMOVED);
@@ -206,8 +206,12 @@ public class TvActivity extends Activity {
 
     /** De weg langs de schermen van Android, in de enige volgorde die Android toelaat. Geeft de stap die nu nodig is. */
     int serviceSteps(Panel p) {
-        int r = SetupActivity.restricted(this);
         final Intent access = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        if (!Can.restricts()) {
+            step(p, t("Accessibility"), t("Zoek DeX TV Test bij de geïnstalleerde diensten of apps en zet het aan"), access);
+            return 0;
+        }
+        int r = SetupActivity.restricted(this);
         step(p, t("1. Accessibility") + (r == 0 || r == 1 ? "  ✓" : ""), t("Installed apps > tik op het grijze DeX TV Test > OK"), access);
         step(p, t("2. Apps") + (r == 0 ? "  ✓" : ""), t("DeX TV Test > ⋮ rechtsboven > Allow restricted settings"), SetupActivity.appList());
         step(p, t("3. Accessibility"), t("Installed apps > DeX TV Test > aanzetten"), access);
@@ -320,7 +324,7 @@ public class TvActivity extends Activity {
         if (!isPreview()) {
             store.paused(false);
             // Zelf geopend op een DeX-scherm dat we nog niet kenden.
-            if (Dex.learn(this, getDisplay().getDisplayId())) Report.log("learned display " + getDisplay().getDisplayId() + " from the TV screen");
+            if (Dex.learn(this, Dex.display(this).getDisplayId())) Report.log("learned display " + Dex.display(this).getDisplayId() + " from the TV screen");
             handler.postDelayed(measured, 3000);
         }
         tick.run();
@@ -369,7 +373,7 @@ public class TvActivity extends Activity {
         move();
         watch();
         rotate(false);
-        viewHeld = menuHeld = false;
+        viewHeld = menuHeld = restoring = false;
         handler.removeCallbacks(restoreButtons);
         handler.removeCallbacks(introAnyway);
         handler.removeCallbacks(reload);
@@ -435,7 +439,13 @@ public class TvActivity extends Activity {
         DexHomeService.refresh();
     }
 
+    @SuppressWarnings("deprecation")
     private void hideBars() {
+        if (Build.VERSION.SDK_INT < 30) {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            return;
+        }
         WindowInsetsController c = getWindow().getInsetsController();
         if (c == null) return;
         c.hide(WindowInsets.Type.systemBars());
@@ -487,9 +497,17 @@ public class TvActivity extends Activity {
     // ---------------------------------------------------------------- opbouw
 
     private void measureScreen() {
-        android.graphics.Rect b = getWindowManager().getCurrentWindowMetrics().getBounds();
-        width = b.width();
-        height = b.height();
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Rect b = getWindowManager().getCurrentWindowMetrics().getBounds();
+            width = b.width();
+            height = b.height();
+        } else {
+            android.graphics.Point p = new android.graphics.Point();
+            // Zonder venster eromheen verdwijnen de balken, dus telt het hele scherm.
+            if (isInMultiWindowMode()) Dex.display(this).getSize(p); else Dex.display(this).getRealSize(p);
+            width = p.x;
+            height = p.y;
+        }
         // Alles schaalt mee met de tv: 960 eenheden breed, ongeacht resolutie of DeX-schaal.
         u = Math.min(width / 960f, height / 500f);
     }
@@ -944,9 +962,10 @@ public class TvActivity extends Activity {
     // ---------------------------------------------------------------- acties
 
     boolean start(Intent i, boolean complain) {
+        if (Can.sim) { say(t("Simulatie: hier opent {0}", simulated(i))); return true; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
-            int d = getDisplay().getDisplayId();
+            int d = Dex.display(this).getDisplayId();
             startActivity(i, isPreview() ? null : Dex.fullscreen(this, d));
             lastLaunch = SystemClock.uptimeMillis();
             return true;
@@ -954,6 +973,12 @@ public class TvActivity extends Activity {
             if (complain) Toast.makeText(this, t("Dit kon niet geopend worden."), Toast.LENGTH_LONG).show();
             return false;
         }
+    }
+
+    /** Wat er op een echt toestel zou openen. */
+    private String simulated(Intent i) {
+        if (i.getComponent() != null && apps != null) for (App a : apps) if (a.component.equals(i.getComponent())) return a.label;
+        return i.getComponent() != null && i.getComponent().getPackageName().equals(getPackageName()) ? t("Rapport over dit toestel") : t("een scherm van Android");
     }
 
     // Overgang tussen tv-scherm en app
@@ -1033,7 +1058,7 @@ public class TvActivity extends Activity {
 
     private boolean launch(App a) {
         Intent i = App.intent(a.component, running.contains(a.component.getPackageName()));
-        if (start(i, true)) {
+        if (start(i, true) && !Can.sim) {
             Running.opened(this, store, a.component.getPackageName());
             dirty = true;
             return true;
@@ -1070,7 +1095,7 @@ public class TvActivity extends Activity {
             p.item(t("Naar rechts verplaatsen"), new Runnable() { @Override public void run() { shift(a, 1); } });
         }
         final String name = a.component.getPackageName();
-        if (Build.VERSION.SDK_INT >= 34) {
+        if (Can.stick()) {
             final boolean on = DexHomeService.mouseIn(this, store, name);
             p.item(t("Joystick in deze app: ") + (on ? t("muis") : t("gewoon")), new Runnable() {
                 @Override public void run() {
@@ -2131,6 +2156,29 @@ public class TvActivity extends Activity {
         hover(x - at[0], y - at[1]);
     }
 
+    /** Een tik van de gsm op een toestel waar de dienst zelf niet kan tikken. */
+    void tapAt(float x, float y, boolean hold) {
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        final float px = x - at[0], py = y - at[1];
+        final long t = SystemClock.uptimeMillis();
+        touch(t, t, MotionEvent.ACTION_DOWN, px, py);
+        handler.postDelayed(new Runnable() { @Override public void run() { touch(t, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, px, py); } }, hold ? 700 : 50);
+    }
+
+    private void touch(long down, long now, int action, float x, float y) {
+        MotionEvent e = MotionEvent.obtain(down, now, action, x, y, 0);
+        dispatchTouchEvent(e);
+        e.recycle();
+    }
+
+    /** Scrollen van de gsm, zoals met een muiswiel: positief is terug naar boven. */
+    void scrollAt(float x, float y, float dy) {
+        active();
+        hoverAt(x, y);
+        (overlay != null ? overlayScroll : scroll).scrollBy(0, -Math.round(dy));
+    }
+
     private View hover(float x, float y) {
         android.graphics.Rect r = new android.graphics.Rect();
         View f = focused();
@@ -2337,11 +2385,11 @@ public class TvActivity extends Activity {
         if (k == KeyEvent.KEYCODE_BUTTON_SELECT) viewHeld = down;
         else if (k == KeyEvent.KEYCODE_BUTTON_START) menuHeld = down;
         else return;
-        if (!viewHeld || !menuHeld) { handler.removeCallbacks(restoreButtons); return; }
-        if (!handler.hasCallbacks(restoreButtons)) handler.postDelayed(restoreButtons, 3000);
+        if (!viewHeld || !menuHeld) { restoring = false; handler.removeCallbacks(restoreButtons); return; }
+        if (!restoring) { restoring = true; handler.postDelayed(restoreButtons, 3000); }
     }
 
-    private boolean viewHeld, menuHeld;
+    private boolean viewHeld, menuHeld, restoring;
     private final Runnable restoreButtons = new Runnable() {
         @Override public void run() {
             store.buttons(0);

@@ -60,7 +60,7 @@ final class Remote {
     private DatagramSocket finder;
     private final List<Client> clients = new CopyOnWriteArrayList<Client>();
     private volatile boolean stopped;
-    private String fieldState = "field 0", langState = "lang nl";
+    private String fieldState = "field 0", langState = "lang nl", doesState = "";
 
     private Client pairing;
     private String pin;
@@ -240,6 +240,9 @@ final class Remote {
     /** De taal van de app is op beide dezelfde. Een oudere gsm-app negeert dit. */
     void language(String code) { langState = tell(langState, "lang " + code); }
 
+    /** Wat dit toestel kan; de gsm past zich daaraan aan. */
+    void does(String s) { doesState = tell(doesState, s); }
+
     private String tell(String old, String now) {
         if (!old.equals(now)) tellAll(now);
         return now;
@@ -280,6 +283,7 @@ final class Remote {
         c.known = true;
         c.text(first);
         c.text(langState);
+        if (!doesState.isEmpty()) c.text(doesState);
         c.text("can open");
         c.text("can choose");
         c.text(fieldState);

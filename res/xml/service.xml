@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 tot 10. Bewust zonder flagRetrieveInteractiveWindows: dan volgt Android 9 en 10 de app vooraan op elk scherm in plaats van enkel op het hoofdscherm. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewFocused"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestFilterKeyEvents|flagInputMethodEditor"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
     android:canPerformGestures="true"
     android:canRequestFilterKeyEvents="true"
-    android:canRetrieveWindowContent="false"
-    android:description="@string/service_desc"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/service_desc_old"
     android:notificationTimeout="100"
     android:settingsActivity="be.dextv.launcher.SetupActivity" />

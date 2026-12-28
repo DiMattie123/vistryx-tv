@@ -1,0 +1,29 @@
+#!/bin/bash
+# Gemaakt door DiMattie123 · © 2026
+# Bouwt de simulatie-app uit de broncode van DeX TV en de afstandsbediening. Zelfde gereedschap en variabelen als ../build.sh.
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
+VERSION_CODE=${VERSION_CODE:-1} VERSION_NAME=${VERSION_NAME:-test-1}
+rm -rf out && mkdir -p out/gen out/classes out/assets
+cp -r ../assets/. out/assets/
+cp -rn ../gsm/assets/. out/assets/ || true
+awk -F'\t' '!had[$1]++' ../assets/taal.txt ../gsm/assets/taal.txt assets/taal.txt > out/assets/taal.txt
+aapt2 compile --dir ../res -o out/tv.zip
+aapt2 compile --dir ../gsm/res -o out/gsm.zip
+aapt2 compile --dir res -o out/sim.zip
+link() {
+  aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A out/assets --auto-add-overlay --extra-packages be.dextv.remote \
+    --min-sdk-version 26 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$@" out/tv.zip -R out/gsm.zip -R out/sim.zip
+}
+link -o out/test.apk
+link -o out/base.apk --java out/gen --rename-manifest-package be.dextv.experiment.simulatie
+javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
+  $(find src ../src ../gsm/src ../gedeeld out/gen -name '*.java')
+dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
+cp out/base.apk out/unaligned.apk
+(cd out && zip -q unaligned.apk classes.dex)
+zipalign -f -p 4 out/unaligned.apk out/aligned.apk
+apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KEYSTORE_PASS" \
+  --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out out/simulatie.apk out/aligned.apk
+apksigner verify --min-sdk-version 26 out/simulatie.apk

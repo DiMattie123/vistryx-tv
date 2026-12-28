@@ -11,7 +11,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (Dex.isDex(this)) {
-            Dex.openTv(this, getDisplay().getDisplayId());
+            Dex.openTv(this, Dex.display(this).getDisplayId());
         } else {
             startActivity(new Intent(this, SetupActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

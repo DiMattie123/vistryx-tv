@@ -28,6 +28,9 @@ final class Dex {
     /** Onze opstartanimatie moet nog spelen voor deze start van DeX. */
     static boolean introDue;
 
+    /** CATEGORY_SECONDARY_HOME bestaat vanaf Android 10. */
+    static final String[] HOMES = {Intent.CATEGORY_HOME, "android.intent.category.SECONDARY_HOME"};
+
     private Dex() {}
 
     /** DeX meldt een start; dat gebeurt vaak meermaals kort na elkaar. */
@@ -52,9 +55,31 @@ final class Dex {
 
     /** Draait deze activity in DeX, of op een extern scherm? */
     static boolean isDex(Activity a) {
-        Display d = a.getDisplay();
+        Display d = display(a);
         if (d != null && d.getDisplayId() != Display.DEFAULT_DISPLAY) return true;
         return isDexConfig(a.getResources().getConfiguration());
+    }
+
+    /** Het scherm waarop dit venster staat, ook voor Android 11. */
+    @SuppressWarnings("deprecation")
+    static Display display(Activity a) { return a.getWindowManager().getDefaultDisplay(); }
+
+    /**
+     * Android 8: DeX is geen tweede scherm, het toestel zelf wordt het bureaublad en de tv toont dat. Stond DeX op het scherm
+     * van een tablet, dan zegt Samsungs dienst dat (type 101).
+     */
+    static boolean oneScreen(Context c) {
+        return Can.sdk < 28 && isDexConfig(c.getResources().getConfiguration()) && !standalone(c);
+    }
+
+    private static boolean standalone(Context c) {
+        try {
+            Object m = c.getSystemService("desktopmode"), s = m.getClass().getMethod("getDesktopModeState").invoke(m);
+            Class<?> k = s.getClass();
+            return k.getMethod("getDisplayType").invoke(s).equals(k.getField("DISPLAY_TYPE_STANDALONE").get(s));
+        } catch (Exception e) {
+            return false; // DeX zonder die dienst kent enkel het ene scherm
+        }
     }
 
     static boolean isDexConfig(Configuration c) {
@@ -118,7 +143,7 @@ final class Dex {
 
     /** Is dit een startscherm, van welke maker ook? */
     static boolean isHome(Context c, String pkg, String cls) {
-        for (String cat : new String[] {Intent.CATEGORY_HOME, Intent.CATEGORY_SECONDARY_HOME}) {
+        for (String cat : HOMES) {
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(pkg);
             for (ResolveInfo r : c.getPackageManager().queryIntentActivities(q, PackageManager.MATCH_DISABLED_COMPONENTS))
                 if (cls.equals(r.activityInfo.name) || cls.equals(r.activityInfo.targetActivity)) return true;
@@ -146,7 +171,7 @@ final class Dex {
     static boolean isDesktop(Context c, String pkg, String cls) {
         if (!pkg.equals("com.sec.android.app.desktoplauncher") && !pkg.equals("com.sec.android.app.launcher")) return false;
         boolean known = false;
-        for (String cat : new String[] {Intent.CATEGORY_HOME, Intent.CATEGORY_SECONDARY_HOME}) {
+        for (String cat : HOMES) {
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(pkg);
             for (ResolveInfo r : c.getPackageManager().queryIntentActivities(q, PackageManager.MATCH_DISABLED_COMPONENTS)) {
                 known = true;
