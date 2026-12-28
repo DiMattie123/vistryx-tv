@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-28} VERSION_NAME=${VERSION_NAME:-1.27}
+VERSION_CODE=${VERSION_CODE:-29} VERSION_NAME=${VERSION_NAME:-1.28}
 grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in assets/updatelog.txt"; exit 1; }
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes

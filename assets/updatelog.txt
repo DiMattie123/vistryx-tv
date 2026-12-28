@@ -1,4 +1,6 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.28 | 28 december 2026
++ Heeft een app een apart tv-scherm, dan opent DeX TV dat scherm. Per app aan of uit te zetten bij Instellingen > Apps > Tv-schermen van apps, of met Y op de tegel
 1.27 | 28 december 2026
 + Taal van de app: Nederlands, Engels, Frans of Spaans, bij Instellingen > Systeem. De taal van je tablet zelf verandert niet
 + Wissel je van taal op je tv of op je gsm, dan volgt de andere vanzelf
