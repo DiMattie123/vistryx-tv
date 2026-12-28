@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -42,7 +44,7 @@ class Bt {
                 int s = i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE);
                 if (s == BluetoothDevice.BOND_BONDING) return;
                 busyWith = null;
-                result = s == BluetoothDevice.BOND_BONDED ? "Gekoppeld" : "Koppelen mislukt, probeer opnieuw";
+                result = s == BluetoothDevice.BOND_BONDED ? t("Gekoppeld") : t("Koppelen mislukt, probeer opnieuw");
                 if (s == BluetoothDevice.BOND_BONDED) found.remove(d);
             }
             changed.run();
@@ -105,7 +107,7 @@ class Bt {
         adapter.cancelDiscovery(); // zoeken maakt koppelen onbetrouwbaar
         result = null;
         busyWith = d.getAddress();
-        if (!d.createBond()) { busyWith = null; result = "Koppelen mislukt, probeer opnieuw"; }
+        if (!d.createBond()) { busyWith = null; result = t("Koppelen mislukt, probeer opnieuw"); }
     }
 
     void close() {

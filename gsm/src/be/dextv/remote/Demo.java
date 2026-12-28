@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
+import static be.dextv.link.Taal.t;
+
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -47,26 +49,26 @@ final class Demo {
         String[] f = s.split(" ");
         char c = f[0].charAt(0);
         if (c == 'b') return button(f[1]);
-        if (c == 'g') { open(Integer.parseInt(f[1])); return APPS[open] + " openen"; }
+        if (c == 'g') { open(Integer.parseInt(f[1])); return t("{0} openen", APPS[open]); }
         if (c == 't') {
             String[] t = s.split(" ", 3);
             text = text.substring(0, Math.max(0, text.length() - Integer.parseInt(t[1]))) + t[2];
-            return "Typen";
+            return t("Typen");
         }
         if (c == 'e') {
-            if (f[1].equals("enter")) { text = ""; return "Enter"; }
+            if (f[1].equals("enter")) { text = ""; return t("Enter"); }
             if (!text.isEmpty()) text = text.substring(0, text.offsetByCodePoints(text.length(), -1));
-            return "Wissen";
+            return t("Wissen");
         }
         if (c == 'm') {
             pointer = true;
             mx = clip(mx + Float.parseFloat(f[1]));
             my = clip(my + Float.parseFloat(f[2]) * W / H);
-            return "Muis bewegen";
+            return t("Muis bewegen");
         }
-        if (c == 'c') { pointer = true; click(); return "Klikken"; }
-        if (c == 'p') { mx = Float.parseFloat(f[1]); my = Float.parseFloat(f[2]); click(); return "Tikken"; }
-        return c == 's' ? "Scrollen" : c == 'w' ? "Vegen" : c == 'l' || c == 'h' ? "Lang drukken" : c == 'd' ? "Slepen" : null;
+        if (c == 'c') { pointer = true; click(); return t("Klikken"); }
+        if (c == 'p') { mx = Float.parseFloat(f[1]); my = Float.parseFloat(f[2]); click(); return t("Tikken"); }
+        return c == 's' ? t("Scrollen") : c == 'w' ? t("Vegen") : c == 'l' || c == 'h' ? t("Lang drukken") : c == 'd' ? t("Slepen") : null;
     }
 
     private static float clip(float v) { return Math.max(0, Math.min(1, v)); }
@@ -77,15 +79,15 @@ final class Demo {
         if (b.equals("volup") || b.equals("voldown")) {
             mute = false;
             volume = Math.max(0, Math.min(100, volume + (b.equals("volup") ? 5 : -5)));
-            return "Volume " + volume + "%";
+            return t("Volume ") + volume + "%";
         }
-        if (b.equals("mute")) { mute = !mute; return mute ? "Geluid uit" : "Geluid aan"; }
-        if (b.equals("play")) { paused = !paused; return paused ? "Pauzeren" : "Afspelen"; }
-        if (b.equals("prev")) return "Vorige";
-        if (b.equals("next")) return "Volgende";
-        if (b.equals("menu")) return "Lang op OK";
+        if (b.equals("mute")) { mute = !mute; return mute ? t("Geluid uit") : t("Geluid aan"); }
+        if (b.equals("play")) { paused = !paused; return paused ? t("Pauzeren") : t("Afspelen"); }
+        if (b.equals("prev")) return t("Vorige");
+        if (b.equals("next")) return t("Volgende");
+        if (b.equals("menu")) return t("Lang op OK");
         pointer = false;
-        if (b.equals("back") || b.equals("home")) { open = -1; return b.equals("back") ? "Terug" : "Startscherm"; }
+        if (b.equals("back") || b.equals("home")) { open = -1; return b.equals("back") ? t("Terug") : t("Startscherm"); }
         if (b.equals("ok")) { if (open < 0) open(focus); return "OK"; }
         if (open < 0) {
             if (b.equals("left") && focus % 3 > 0) focus--;
@@ -93,7 +95,7 @@ final class Demo {
             if (b.equals("up") && focus > 2) focus -= 3;
             if (b.equals("down") && focus < 3) focus += 3;
         }
-        return b.equals("left") ? "Links" : b.equals("right") ? "Rechts" : b.equals("up") ? "Omhoog" : "Omlaag";
+        return b.equals("left") ? t("Links") : b.equals("right") ? t("Rechts") : b.equals("up") ? t("Omhoog") : t("Omlaag");
     }
 
     private static int x(int i) { return LEFT + i % 3 * (TILE + GAP); }
@@ -129,7 +131,7 @@ final class Demo {
         if (open >= 0) {
             c.drawColor(COLORS[open]);
             text(c, APPS[open], W / 2f, H / 2f, 72, 0xFFFFFFFF, Paint.Align.CENTER);
-            text(c, paused ? "Gepauzeerd" : "Speelt af", W / 2f, H / 2f + 54, 26, 0xCCFFFFFF, Paint.Align.CENTER);
+            text(c, paused ? t("Gepauzeerd") : t("Speelt af"), W / 2f, H / 2f + 54, 26, 0xCCFFFFFF, Paint.Align.CENTER);
         } else {
             c.drawColor(0xFF0E1526);
             Calendar now = Calendar.getInstance();
@@ -139,8 +141,8 @@ final class Demo {
             String s = text;
             p.setTextSize(24);
             while (p.measureText(s) > 430) s = s.substring(s.offsetByCodePoints(0, 1));
-            text(c, s.isEmpty() ? "Zoeken" : s, LEFT + 24, 68, 24, s.isEmpty() ? 0xFF9AA0AA : 0xFFFFFFFF, Paint.Align.LEFT);
-            text(c, "Jouw apps", LEFT, 134, 26, 0xFFFFFFFF, Paint.Align.LEFT);
+            text(c, s.isEmpty() ? t("Zoeken") : s, LEFT + 24, 68, 24, s.isEmpty() ? 0xFF9AA0AA : 0xFFFFFFFF, Paint.Align.LEFT);
+            text(c, t("Jouw apps"), LEFT, 134, 26, 0xFFFFFFFF, Paint.Align.LEFT);
             for (int i = 0; i < APPS.length; i++) {
                 int x = x(i), y = y(i);
                 if (i == focus) { p.setColor(0xFFFFFFFF); c.drawRoundRect(x - 6, y - 6, x + TILE + 6, y + HIGH + 6, 20, 20, p); }

@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -20,10 +22,10 @@ final class Logo {
 
     static String name(int n) {
         switch (n) {
-            case 5: return "Horizon";
-            case 7: return "Echo";
-            case 8: return "Stand-by";
-            default: return "Origineel";
+            case 5: return t("Horizon");
+            case 7: return t("Echo");
+            case 8: return t("Stand-by");
+            default: return t("Origineel");
         }
     }
 

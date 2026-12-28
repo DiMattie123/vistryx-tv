@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -23,7 +25,7 @@ final class Background {
     private Background() {}
 
     static String name(int n) {
-        return n == COLOR ? "Kleur van de app" : n == OWN ? "Eigen foto" : NAMES[n - 1];
+        return n == COLOR ? t("Kleur van de app") : n == OWN ? t("Eigen foto") : t(NAMES[n - 1]);
     }
 
     static final int STARS = 7;

@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -39,7 +41,7 @@ final class TouchView extends View {
         this.out = out;
         dp = getResources().getDisplayMetrics().density;
         slop = 9 * dp;
-        setContentDescription(mirror ? "Beeld van DeX" : "Muismat");
+        setContentDescription(mirror ? t("Beeld van DeX") : t("Muismat"));
     }
 
     void image(Bitmap b) { image = b; invalidate(); }

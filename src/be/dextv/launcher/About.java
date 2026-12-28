@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.content.pm.PackageManager;
 import java.util.Calendar;
@@ -14,9 +16,9 @@ final class About {
         catch (PackageManager.NameNotFoundException e) { return ""; }
     }
 
-    static String maker(Context c) { return c.getString(R.string.app_name) + " is gemaakt door DiMattie123"; }
+    static String maker(Context c) { return c.getString(R.string.app_name) + t(" is gemaakt door DiMattie123"); }
 
     static String details(Context c) {
-        return "Versie " + version(c) + " · © " + Calendar.getInstance().get(Calendar.YEAR) + " · Licentie: zie LICENSE";
+        return t("Versie ") + version(c) + " · © " + Calendar.getInstance().get(Calendar.YEAR) + t(" · Licentie: zie LICENSE");
     }
 }

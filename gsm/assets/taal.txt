@@ -1,0 +1,210 @@
+# Nederlands, Engels, Frans, Spaans, gescheiden door tabs. test/taal.py controleert of er niets ontbreekt.
+Nieuw	New	Nouveau	Nuevo
+Veranderd	Changed	Modifié	Cambios
+Koppelen vraagt DeX TV 1.23 of nieuwer op je tablet. Werk DeX TV daar eerst bij.	Pairing needs DeX TV 1.23 or newer on your tablet. Update DeX TV there first.	L'association nécessite DeX TV 1.23 ou plus récent sur votre tablette. Mettez-y d'abord DeX TV à jour.	Para vincular hace falta DeX TV 1.23 o posterior en la tableta. Actualiza primero DeX TV allí.
+Je tablet heeft een nieuwere versie van DeX TV Remote nodig. Installeer die eerst op je gsm.	Your tablet needs a newer version of DeX TV Remote. Install it on your phone first.	Votre tablette nécessite une version plus récente de DeX TV Remote. Installez-la d'abord sur votre téléphone.	Tu tableta necesita una versión más reciente de DeX TV Remote. Instálala primero en el móvil.
+De tablet brak het koppelen af. Probeer het opnieuw.	The tablet stopped the pairing. Try again.	La tablette a interrompu l'association. Réessayez.	La tableta interrumpió la vinculación. Inténtalo de nuevo.
+Geen antwoord van 	No answer from 	Pas de réponse de 	Sin respuesta de 
+. Staat DeX aan, en zit je gsm op dezelfde wifi?	. Is DeX on, and is your phone on the same Wi-Fi?	. DeX est-il activé, et votre téléphone est-il sur le même Wi-Fi ?	. ¿Está DeX activado y el móvil en la misma wifi?
+Er is al een andere gsm aan het koppelen. Probeer het zo meteen opnieuw.	Another phone is already pairing. Try again in a moment.	Un autre téléphone est déjà en cours d'association. Réessayez dans un instant.	Ya hay otro móvil vinculándose. Inténtalo de nuevo en un momento.
+Open eerst op je tv Instellingen > Gsm, en probeer het dan opnieuw.	First open Settings > Phone on your TV, then try again.	Ouvrez d'abord Paramètres > Téléphone sur votre téléviseur, puis réessayez.	Abre primero Ajustes > Móvil en el televisor y vuelve a intentarlo.
+De pincode is verlopen. Probeer het opnieuw.	The PIN has expired. Try again.	Le code PIN a expiré. Réessayez.	El PIN ha caducado. Inténtalo de nuevo.
+Te veel foute pincodes. Wacht enkele minuten en probeer het opnieuw.	Too many wrong PINs. Wait a few minutes and try again.	Trop de codes PIN erronés. Attendez quelques minutes et réessayez.	Demasiados PIN incorrectos. Espera unos minutos e inténtalo de nuevo.
+{0} openen	Open {0}	Ouvrir {0}	Abrir {0}
+Typen	Type	Écrire	Escribir
+Enter	Enter	Entrée	Intro
+Wissen	Clear	Effacer	Borrar
+Muis bewegen	Move mouse	Déplacer la souris	Mover el ratón
+Klikken	Click	Cliquer	Clic
+Tikken	Tap	Toucher	Tocar
+Scrollen	Scroll	Défiler	Desplazar
+Vegen	Swipe	Balayer	Deslizar
+Lang drukken	Long press	Appui long	Pulsación larga
+Slepen	Drag	Faire glisser	Arrastrar
+Volume 	Volume 	Volume 	Volumen 
+Geluid uit	Sound off	Son coupé	Sonido desactivado
+Geluid aan	Sound on	Son activé	Sonido activado
+Pauzeren	Pause	Pause	Pausar
+Afspelen	Play	Lecture	Reproducir
+Vorige	Previous	Précédent	Anterior
+Volgende	Next	Suivant	Siguiente
+Lang op OK	Long press on OK	Appui long sur OK	Pulsación larga en OK
+Terug	Back	Retour	Atrás
+Startscherm	Home screen	Écran d'accueil	Pantalla de inicio
+Links	Left	Gauche	Izquierda
+Rechts	Right	Droite	Derecha
+Omhoog	Up	Haut	Arriba
+Omlaag	Down	Bas	Abajo
+Gepauzeerd	Paused	En pause	En pausa
+Speelt af	Playing	Lecture en cours	Reproduciendo
+Zoeken	Search	Rechercher	Buscar
+Jouw apps	Your apps	Vos applis	Tus apps
+Pijltjes en OK	Arrows and OK	Flèches et OK	Flechas y OK
+Je kan enkel een YouTube-link naar je tv sturen.	You can only send a YouTube link to your TV.	Vous ne pouvez envoyer qu'un lien YouTube à votre téléviseur.	Solo puedes enviar un enlace de YouTube al televisor.
+Koppel eerst je tablet, en deel de video dan opnieuw.	Pair your tablet first, then share the video again.	Associez d'abord votre tablette, puis partagez à nouveau la vidéo.	Vincula primero la tableta y vuelve a compartir el vídeo.
+Delen naar tv vraagt DeX TV 	Sharing to TV needs DeX TV 	Le partage vers le téléviseur nécessite DeX TV 	Para compartir en el televisor hace falta DeX TV 
+ op je tablet.	 on your tablet.	 sur votre tablette.	 en la tableta.
+Veeg je snelle instellingen open, kies bewerken en sleep DeX TV Remote erbij.	Swipe open your quick settings, choose edit and drag DeX TV Remote into them.	Ouvrez les réglages rapides, choisissez modifier et faites-y glisser DeX TV Remote.	Abre los ajustes rápidos, elige editar y arrastra DeX TV Remote.
+De tegel staat al in je snelle instellingen.	The tile is already in your quick settings.	Le bouton est déjà dans vos réglages rapides.	El botón ya está en tus ajustes rápidos.
+De tegel staat nu in je snelle instellingen.	The tile is now in your quick settings.	Le bouton est maintenant dans vos réglages rapides.	El botón ya aparece en tus ajustes rápidos.
+Dat lukte niet. Voeg de tegel zelf toe via bewerken in je snelle instellingen.	That didn't work. Add the tile yourself by editing your quick settings.	Échec. Ajoutez vous-même le bouton en modifiant vos réglages rapides.	No ha funcionado. Añade el botón tú mismo editando los ajustes rápidos.
+Verbinden met 	Connecting to 	Connexion à 	Conectando con 
+Bijwerken lukte niet. Probeer het later opnieuw.	The update failed. Try again later.	La mise à jour a échoué. Réessayez plus tard.	La actualización falló. Inténtalo más tarde.
+Je gsm hield de update tegen. Staat Auto Blocker nog aan?	Your phone blocked the update. Is Auto Blocker still on?	Votre téléphone a bloqué la mise à jour. Auto Blocker est-il encore activé ?	El móvil bloqueó la actualización. ¿Sigue activado Auto Blocker?
+ antwoordt niet. Staat DeX aan, de afstandsbediening aan, en zit je gsm op dezelfde wifi? Ik blijf proberen.	 isn't answering. Is DeX on, is the remote on, and is your phone on the same Wi-Fi? I'll keep trying.	 ne répond pas. DeX est-il activé, la télécommande aussi, et votre téléphone est-il sur le même Wi-Fi ? Je continue d'essayer.	 no responde. ¿Está DeX activado, el mando a distancia activado y el móvil en la misma wifi? Sigo intentándolo.
+Vlot beeld lukt nu niet. 	The smooth picture isn't working right now. 	L'image fluide ne fonctionne pas pour le moment. 	La imagen fluida no funciona ahora mismo. 
+ Je ziet nu het gewone beeld.	 You now see the normal picture.	 Vous voyez maintenant l'image normale.	 Ahora ves la imagen normal.
+Gekoppeld. Het vlotte beeld start nu.	Paired. The smooth picture is starting.	Associé. L'image fluide démarre.	Vinculado. La imagen fluida se está iniciando.
+De video opent op je tv.	The video is opening on your TV.	La vidéo s'ouvre sur votre téléviseur.	El vídeo se está abriendo en el televisor.
+Die app kon niet openen op de tv.	That app could not open on the TV.	Cette appli n'a pas pu s'ouvrir sur le téléviseur.	Esa app no pudo abrirse en el televisor.
+De tablet geeft nu geen beeld door.\nJe kan de knoppen wel gebruiken.	The tablet isn't sending a picture right now.\nYou can still use the buttons.	La tablette n'envoie pas d'image pour le moment.\nVous pouvez toujours utiliser les boutons.	La tableta no envía imagen ahora mismo.\nPuedes seguir usando los botones.
+Voorbeeld-tv	Example TV	Téléviseur d'exemple	Televisor de ejemplo
+Simulatie: 	Simulation: 	Simulation : 	Simulación: 
+Instellingen	Settings	Paramètres	Ajustes
+DeX TV Remote	DeX TV Remote	DeX TV Remote	DeX TV Remote
+Simulatiemodus	Simulation mode	Mode simulation	Modo simulación
+Bekijk de app met een nagebootste tv, zonder je tablet	See the app with an imitation TV, without your tablet	Découvrez l'appli avec un téléviseur simulé, sans votre tablette	Prueba la app con un televisor simulado, sin tu tableta
+Volumeknoppen	Volume keys	Touches de volume	Botones de volumen
+Aan, de knoppen van je gsm regelen je tv terwijl de afstandsbediening open is	On, your phone's keys control the TV while the remote is open	Activé, les touches du téléphone règlent le téléviseur quand la télécommande est ouverte	Activado, los botones del móvil controlan el televisor mientras el mando está abierto
+Uit, ze regelen je gsm zelf	Off, they control the phone itself	Désactivé, elles règlent le téléphone	Desactivado, controlan el propio móvil
+Tegel in snelle instellingen	Quick settings tile	Bouton des réglages rapides	Botón en ajustes rápidos
+Opent de afstandsbediening vanuit elke app	Opens the remote from any app	Ouvre la télécommande depuis n'importe quelle appli	Abre el mando a distancia desde cualquier app
+Trillen bij aanraken	Vibrate on touch	Vibrer au toucher	Vibrar al tocar
+Aan, licht zoals bij typen	On, light as when typing	Activé, léger comme en tapant	Activado, suave como al escribir
+Uit	Off	Désactivé	Desactivado
+Taal van de app	App language	Langue de l'appli	Idioma de la app
+\nVraagt DeX TV 	\nNeeds DeX TV 	\nNécessite DeX TV 	\nHace falta DeX TV 
+ op je tablet	 on your tablet	 sur votre tablette	 en la tableta
+\nGaat ook op je tablet in zodra je verbindt	\nAlso applies to your tablet once you connect	\nS'applique aussi à la tablette dès que vous vous connectez	\nTambién se aplica en la tableta cuando te conectes
+Thema	Theme	Thème	Tema
+Ontwikkelaarsopties	Developer options	Options développeur	Opciones de desarrollador
+Updatelog	Update log	Journal des mises à jour	Registro de actualizaciones
+Wat er per versie nieuw en veranderd is	What is new and changed in each version	Ce qui est nouveau et modifié dans chaque version	Lo nuevo y lo que cambió en cada versión
+DeX TV Remote is gemaakt door DiMattie123	DeX TV Remote was made by DiMattie123	DeX TV Remote a été créé par DiMattie123	DeX TV Remote ha sido creado por DiMattie123
+Versie 	Version 	Version 	Versión 
+ · Licentie: zie LICENSE	 · Licence: see LICENSE	 · Licence : voir LICENSE	 · Licencia: ver LICENSE
+Voor DeX TV 	For DeX TV 	Pour DeX TV 	Para DeX TV 
+ of nieuwer, vlot beeld vanaf 	 or newer, smooth picture from 	 ou plus récent, image fluide à partir de 	 o posterior, imagen fluida desde 
+\nGaat in zodra je verbindt met je tablet	\nApplies once you connect to your tablet	\nS'applique dès que vous vous connectez à la tablette	\nSe aplica cuando te conectes a la tableta
+Schermmodus	Screen mode	Mode écran	Modo pantalla
+Aan, je ziet en bedient het DeX-scherm bij Scherm	On, you see and control the DeX screen under Screen	Activé, vous voyez et commandez l'écran DeX dans Écran	Activado, ves y controlas la pantalla de DeX en Pantalla
+Uit, enkel de afstandsbediening	Off, only the remote	Désactivé, seulement la télécommande	Desactivado, solo el mando a distancia
+Soort beeld	Picture type	Type d'image	Tipo de imagen
+\nNog één keer koppelen, bij Scherm	\nPair once more, under Screen	\nEncore une association à faire, dans Écran	\nFalta vincular una vez, en Pantalla
+Annuleren	Cancel	Annuler	Cancelar
+  ·  deze versie	  ·  this version	  ·  cette version	  ·  esta versión
+Bijwerken is gelukt	Update succeeded	Mise à jour réussie	Actualización completada
+Je gebruikt nu DeX TV Remote 	You are now using DeX TV Remote 	Vous utilisez maintenant DeX TV Remote 	Ahora usas DeX TV Remote 
+. Wat er nieuw is, lees je bij Instellingen > Updatelog.	. You can read what's new in Settings > Update log.	. Les nouveautés sont dans Paramètres > Journal des mises à jour.	. Las novedades están en Ajustes > Registro de actualizaciones.
+Oké	OK	OK	Aceptar
+Bijwerken is niet gelukt	Update failed	Échec de la mise à jour	La actualización falló
+Sluiten	Close	Fermer	Cerrar
+Opnieuw	Try again	Réessayer	Reintentar
+Verbind eerst met je tablet. Dan komt de vraag vanzelf terug.	Connect to your tablet first. The question will then come back by itself.	Connectez-vous d'abord à votre tablette. La question reviendra d'elle-même.	Conéctate primero a la tableta. La pregunta volverá a aparecer sola.
+DeX TV Remote bijwerken?	Update DeX TV Remote?	Mettre à jour DeX TV Remote ?	¿Actualizar DeX TV Remote?
+Je tablet heeft versie 	Your tablet has version 	Votre tablette a la version 	Tu tableta tiene la versión 
+ bij zich. Ze komt via je wifi van de tablet, niet van het internet.\n\nHeeft je gsm Auto Blocker? Zet die eerst even uit bij Instellingen > Beveiliging en privacy.	 ready. It comes from the tablet over your Wi-Fi, not from the internet.\n\nDoes your phone have Auto Blocker? Turn it off first in Settings > Security and privacy.	 à disposition. Elle vient de la tablette par votre Wi-Fi, pas d'internet.\n\nVotre téléphone a Auto Blocker ? Désactivez-le d'abord dans Paramètres > Sécurité et confidentialité.	 preparada. Llega desde la tableta por tu wifi, no desde internet.\n\n¿Tu móvil tiene Auto Blocker? Desactívalo primero en Ajustes > Seguridad y privacidad.
+Later	Later	Plus tard	Más tarde
+Bijwerken	Update	Mettre à jour	Actualizar
+Zet de schakelaar aan en keer terug.	Turn on the switch and come back.	Activez l'interrupteur et revenez.	Activa el interruptor y vuelve.
+Je gsm laat dit niet toe.	Your phone doesn't allow this.	Votre téléphone ne le permet pas.	Tu móvil no lo permite.
+6 cijfers	6 digits	6 chiffres	6 cifras
+Koppelcode	Pairing code	Code d'association	Código de vinculación
+Vlot beeld koppelen	Pair smooth picture	Associer l'image fluide	Vincular imagen fluida
+Open op je tablet Developer options > Wireless debugging > Pair device with pairing code. Laat dat venster open en geef hier de code in.\n\nAlle stappen staan op de tv bij Instellingen > Gsm > Soort beeld.	On your tablet, open Developer options > Wireless debugging > Pair device with pairing code. Leave that window open and enter the code here.\n\nAll steps are on the TV in Settings > Phone > Picture type.	Sur votre tablette, ouvrez Developer options > Wireless debugging > Pair device with pairing code. Laissez cette fenêtre ouverte et saisissez le code ici.\n\nToutes les étapes sont sur le téléviseur dans Paramètres > Téléphone > Type d'image.	En la tableta, abre Developer options > Wireless debugging > Pair device with pairing code. Deja esa ventana abierta e introduce aquí el código.\n\nTodos los pasos están en el televisor, en Ajustes > Móvil > Tipo de imagen.
+Koppelen	Pair	Associer	Vincular
+De code heeft 6 cijfers.	The code has 6 digits.	Le code comporte 6 chiffres.	El código tiene 6 cifras.
+Koppelen…	Pairing…	Association…	Vinculando…
+Apps laden…	Loading apps…	Chargement des applis…	Cargando apps…
+Hier komen de apps die je kiest. Er staan er nu nog geen in.	The apps you choose appear here. There are none yet.	Les applis que vous choisissez apparaissent ici. Il n'y en a pas encore.	Aquí aparecen las apps que elijas. Todavía no hay ninguna.
+{0} openen op tv	Open {0} on TV	Ouvrir {0} sur le téléviseur	Abrir {0} en el televisor
+Apps kiezen	Choose apps	Choisir des applis	Elegir apps
+Zelf apps kiezen vraagt DeX TV 	Choosing apps yourself needs DeX TV 	Choisir vous-même les applis nécessite DeX TV 	Para elegir apps hace falta DeX TV 
+Er is nu even geen verbinding met je tablet.	There is no connection to your tablet right now.	Il n'y a pas de connexion à votre tablette pour le moment.	Ahora mismo no hay conexión con la tableta.
+Wat je aanvinkt, komt in het tabblad Apps op je gsm. De rijen op je tv blijven zoals ze zijn.	What you tick appears in the Apps tab on your phone. The rows on your TV stay as they are.	Ce que vous cochez apparaît dans l'onglet Applis de votre téléphone. Les rangées du téléviseur ne changent pas.	Lo que marques aparece en la pestaña Apps del móvil. Las filas del televisor no cambian.
+Zelfde apps als de rij Jouw apps op je tv	Same apps as the Your apps row on your TV	Mêmes applis que la rangée Vos applis du téléviseur	Las mismas apps que la fila Tus apps del televisor
+Klaar	Done	Terminé	Listo
+, gekozen	, selected	, sélectionnée	, elegida
+, niet gekozen	, not selected	, non sélectionnée	, no elegida
+Tablets op je wifi	Tablets on your Wi-Fi	Tablettes sur votre Wi-Fi	Tabletas en tu wifi
+Zelf een adres ingeven	Enter an address yourself	Saisir une adresse	Introducir una dirección
+ · voor DeX TV 	 · for DeX TV 	 · pour DeX TV 	 · para DeX TV 
+ of nieuwer	 or newer	 ou plus récent	 o posterior
+Gekoppeld, nu niet gevonden	Paired, not found right now	Associée, introuvable pour le moment	Vinculada, ahora no se encuentra
+Gekoppeld, klaar om te verbinden	Paired, ready to connect	Associée, prête à se connecter	Vinculada, lista para conectar
+Nieuw, koppelen met een pincode	New, pair with a PIN	Nouvelle, associer avec un code PIN	Nueva, vincular con un PIN
+Zoeken…\n\n	Searching…\n\n	Recherche…\n\n	Buscando…\n\n
+Staat je tablet er niet bij? Start DeX en zet op de tv bij Instellingen > Gsm de afstandsbediening aan. Je gsm en je tablet moeten op dezelfde wifi zitten.	Don't see your tablet? Start DeX and turn on the remote on the TV in Settings > Phone. Your phone and tablet must be on the same Wi-Fi.	Votre tablette n'apparaît pas ? Démarrez DeX et activez la télécommande sur le téléviseur dans Paramètres > Téléphone. Le téléphone et la tablette doivent être sur le même Wi-Fi.	¿No aparece tu tableta? Inicia DeX y activa el mando a distancia en el televisor, en Ajustes > Móvil. El móvil y la tableta deben estar en la misma wifi.
+ herkent deze gsm niet	 doesn't recognise this phone	 ne reconnaît pas ce téléphone	 no reconoce este móvil
+Vergat je deze gsm op de tv, bij Instellingen > Gsm? Koppel dan opnieuw. Deed je dat niet, koppel dan enkel als de pincode echt op je tv verschijnt.	Did you forget this phone on the TV, in Settings > Phone? Then pair again. If you didn't, only pair if the PIN really appears on your TV.	Avez-vous oublié ce téléphone sur le téléviseur, dans Paramètres > Téléphone ? Associez-le alors à nouveau. Sinon, ne l'associez que si le code PIN apparaît vraiment sur votre téléviseur.	¿Olvidaste este móvil en el televisor, en Ajustes > Móvil? Entonces vuelve a vincularlo. Si no, vincúlalo solo si el PIN aparece de verdad en tu televisor.
+Opnieuw koppelen	Pair again	Associer à nouveau	Vincular de nuevo
+{0} vergeten?	Forget {0}?	Oublier {0} ?	¿Olvidar {0}?
+Om opnieuw te verbinden heb je dan een nieuwe pincode nodig.	You will need a new PIN to connect again.	Il vous faudra un nouveau code PIN pour vous reconnecter.	Necesitarás un PIN nuevo para volver a conectarte.
+Vergeten	Forget	Oublier	Olvidar
+Adres van de tablet	Tablet address	Adresse de la tablette	Dirección de la tableta
+Het staat op de tv bij Instellingen > Gsm.	You find it on the TV in Settings > Phone.	Elle est affichée sur le téléviseur dans Paramètres > Téléphone.	Está en el televisor, en Ajustes > Móvil.
+Verbinden	Connect	Connecter	Conectar
+Dat is geen adres zoals 192.168.0.25	That isn't an address like 192.168.0.25	Ce n'est pas une adresse comme 192.168.0.25	Eso no es una dirección como 192.168.0.25
+Koppelen met	Pair with	Associer avec	Vincular con
+Verbinden…	Connecting…	Connexion…	Conectando…
+Pincode	PIN	Code PIN	PIN
+Op je tv staat nu een pincode van 6 cijfers. Geef ze hier in.	Your TV now shows a 6-digit PIN. Enter it here.	Votre téléviseur affiche maintenant un code PIN à 6 chiffres. Saisissez-le ici.	El televisor muestra ahora un PIN de 6 cifras. Introdúcelo aquí.
+Die pincode klopt niet. Nog 	That PIN isn't right. Left: 	Ce code PIN est incorrect. Il reste 	Ese PIN no es correcto. Te quedan: 
+1 poging.	1 attempt.	1 essai.	1 intento.
+ pogingen.	 attempts.	 essais.	 intentos.
+Stoppen	Stop	Arrêter	Parar
+Tablets	Tablets	Tablettes	Tabletas
+Knoppen	Buttons	Boutons	Botones
+Muis	Mouse	Souris	Ratón
+Apps	Apps	Applis	Apps
+Scherm	Screen	Écran	Pantalla
+Simulatie, niet verbonden met je tablet	Simulation, not connected to your tablet	Simulation, non connecté à votre tablette	Simulación, sin conexión con la tableta
+Verbonden	Connected	Connecté	Conectado
+Startscherm van DeX TV	DeX TV home screen	Écran d'accueil de DeX TV	Pantalla de inicio de DeX TV
+Liggend scherm	Landscape	Écran horizontal	Pantalla horizontal
+Afspelen of pauzeren	Play or pause	Lecture ou pause	Reproducir o pausar
+Zachter	Quieter	Moins fort	Más bajo
+Dempen	Mute	Couper le son	Silenciar
+Luider	Louder	Plus fort	Más alto
+Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken	Move with one finger, tap to click\nScroll with two fingers\nHold for a long press	Déplacez avec un doigt, touchez pour cliquer\nDéfilez avec deux doigts\nMaintenez pour un appui long	Mueve con un dedo, toca para hacer clic\nDesplázate con dos dedos\nMantén pulsado para una pulsación larga
+Beeld laden…	Loading picture…	Chargement de l'image…	Cargando imagen…
+Staand scherm	Portrait	Écran vertical	Pantalla vertical
+Typ hier	Type here	Écrivez ici	Escribe aquí
+Wissen op de tv	Erase on the TV	Effacer sur le téléviseur	Borrar en el televisor
+Kies eerst een tekstveld op de tv	First select a text field on the TV	Choisissez d'abord un champ de texte sur le téléviseur	Elige primero un campo de texto en el televisor
+Zoeken in DeX TV	Search in DeX TV	Rechercher dans DeX TV	Buscar en DeX TV
+Wachtwoord op de tv	Password on the TV	Mot de passe sur le téléviseur	Contraseña en el televisor
+Typen op de tv	Type on the TV	Écrire sur le téléviseur	Escribir en el televisor
+Gewoon, ongeveer 3 beelden per seconde	Normal, about 3 pictures per second	Normale, environ 3 images par seconde	Normal, unas 3 imágenes por segundo
+Vlot met scrcpy, experimenteel	Smooth with scrcpy, experimental	Fluide avec scrcpy, expérimentale	Fluida con scrcpy, experimental
+Donker	Dark	Sombre	Oscuro
+Licht	Light	Clair	Claro
+Zoals mijn gsm	Same as my phone	Comme mon téléphone	Como mi móvil
+Beeld van DeX	DeX picture	Image de DeX	Imagen de DeX
+Muismat	Touchpad	Pavé tactile	Panel táctil
+DeX TV Remote is bijgewerkt. Je kan de app weer openen.	DeX TV Remote has been updated. You can open the app again.	DeX TV Remote a été mis à jour. Vous pouvez rouvrir l'appli.	DeX TV Remote se ha actualizado. Ya puedes volver a abrir la app.
+Je gsm heeft de update niet geïnstalleerd. Meestal komt dat door Auto Blocker.\n\nZet Auto Blocker uit bij Instellingen > Beveiliging en privacy, en probeer opnieuw. Zet hem daarna weer aan.\n\nKoos je zelf Annuleren, dan is er niets mis. De app blijft gewoon werken.	Your phone did not install the update. Usually that is because of Auto Blocker.\n\nTurn off Auto Blocker in Settings > Security and privacy, and try again. Then turn it back on.\n\nIf you chose Cancel yourself, nothing is wrong. The app keeps working.	Votre téléphone n'a pas installé la mise à jour. C'est généralement à cause d'Auto Blocker.\n\nDésactivez Auto Blocker dans Paramètres > Sécurité et confidentialité, et réessayez. Réactivez-le ensuite.\n\nSi vous avez choisi Annuler, tout va bien. L'appli continue de fonctionner.	El móvil no instaló la actualización. Normalmente se debe a Auto Blocker.\n\nDesactiva Auto Blocker en Ajustes > Seguridad y privacidad, e inténtalo de nuevo. Después vuelve a activarlo.\n\nSi elegiste Cancelar, no pasa nada. La app sigue funcionando.
+Er is te weinig opslagruimte vrij op je gsm. Maak wat ruimte en probeer opnieuw.	There is too little free storage on your phone. Make some room and try again.	Il n'y a pas assez d'espace libre sur votre téléphone. Libérez de l'espace et réessayez.	No queda suficiente espacio en el móvil. Libera espacio e inténtalo de nuevo.
+Android kon de update niet installeren. De app blijft gewoon werken.	Android could not install the update. The app keeps working.	Android n'a pas pu installer la mise à jour. L'appli continue de fonctionner.	Android no pudo instalar la actualización. La app sigue funcionando.
+\n\nMelding van Android: 	\n\nMessage from Android: 	\n\nMessage d'Android : 	\n\nMensaje de Android: 
+Taal van de app: Nederlands, Engels, Frans of Spaans. Wissel je op je gsm of op je tv, dan volgt de andere vanzelf (met DeX TV 1.27)	App language: Dutch, English, French or Spanish. If you change it on your phone or on your TV, the other follows by itself (with DeX TV 1.27)	Langue de l'appli : néerlandais, anglais, français ou espagnol. Si vous la changez sur le téléphone ou le téléviseur, l'autre suit automatiquement (avec DeX TV 1.27)	Idioma de la app: neerlandés, inglés, francés o español. Si lo cambias en el móvil o en el televisor, el otro lo sigue solo (con DeX TV 1.27)
+Na het bijwerken zegt de app altijd of het lukte. Lukte het niet, dan lees je waarom, bijvoorbeeld omdat Auto Blocker nog aan staat	After updating, the app always tells you whether it worked. If it didn't, you read why, for example because Auto Blocker is still on	Après une mise à jour, l'appli indique toujours si elle a réussi. Sinon, vous lisez pourquoi, par exemple parce qu'Auto Blocker est encore activé	Después de actualizar, la app siempre dice si ha funcionado. Si no, lees por qué, por ejemplo porque Auto Blocker sigue activado
+Is de app te oud om met je tablet te koppelen, dan zegt ze dat voortaan duidelijk	If the app is too old to pair with your tablet, it now says so clearly	Si l'appli est trop ancienne pour s'associer à votre tablette, elle le dit maintenant clairement	Si la app es demasiado antigua para vincularse con la tableta, ahora lo dice claramente
+Apps kiezen: bepaal zelf welke apps van je tablet in het tabblad Apps staan (met DeX TV 1.24)	Choose apps: decide which apps from your tablet are in the Apps tab (with DeX TV 1.24)	Choisir des applis : décidez quelles applis de la tablette sont dans l'onglet Applis (avec DeX TV 1.24)	Elegir apps: decide qué apps de la tableta están en la pestaña Apps (con DeX TV 1.24)
+Delen naar tv: deel een YouTube-link en hij opent op je tv (met DeX TV 1.23)	Share to TV: share a YouTube link and it opens on your TV (with DeX TV 1.23)	Partager vers le téléviseur : partagez un lien YouTube et il s'ouvre sur votre téléviseur (avec DeX TV 1.23)	Compartir en el televisor: comparte un enlace de YouTube y se abre en el televisor (con DeX TV 1.23)
+Tegel voor de snelle instellingen	Tile for the quick settings	Bouton pour les réglages rapides	Botón para los ajustes rápidos
+Schakelaar voor de volumeknoppen bij Instellingen	Switch for the volume keys in Settings	Interrupteur pour les touches de volume dans Paramètres	Interruptor para los botones de volumen en Ajustes
+Koppelen met de pincode is veiliger: een nagemaakte tablet op je wifi kan er niet meer tussen komen. Een nieuwe tablet koppelen vraagt DeX TV 1.23	Pairing with the PIN is safer: a fake tablet on your Wi-Fi can no longer get in between. Pairing a new tablet needs DeX TV 1.23	L'association par code PIN est plus sûre : une fausse tablette sur votre Wi-Fi ne peut plus s'interposer. Associer une nouvelle tablette nécessite DeX TV 1.23	Vincular con el PIN es más seguro: una tableta falsa en tu wifi ya no puede interponerse. Para vincular una tableta nueva hace falta DeX TV 1.23
+Herkent de tablet je gsm niet meer, dan vraagt de app eerst of je opnieuw wilt koppelen	If the tablet no longer recognises your phone, the app first asks whether you want to pair again	Si la tablette ne reconnaît plus votre téléphone, l'appli demande d'abord si vous voulez l'associer à nouveau	Si la tableta ya no reconoce el móvil, la app pregunta primero si quieres volver a vincularlo
+Schermmodus aan of uit bij Instellingen, met de keuze tussen gewoon beeld en vlot met scrcpy (met DeX TV 1.22)	Screen mode on or off in Settings, with a choice between normal picture and smooth with scrcpy (with DeX TV 1.22)	Mode écran activé ou désactivé dans Paramètres, au choix image normale ou fluide avec scrcpy (avec DeX TV 1.22)	Modo pantalla activado o desactivado en Ajustes, con imagen normal o fluida con scrcpy (con DeX TV 1.22)
+Instellingen openen vanuit de afstandsbediening, zonder de verbinding te verbreken	Open the settings from the remote without breaking the connection	Ouvrir les paramètres depuis la télécommande sans couper la connexion	Abrir los ajustes desde el mando sin cortar la conexión
+De simulatie toont het tabblad Scherm enkel als de schermmodus aanstaat	The simulation only shows the Screen tab when screen mode is on	La simulation n'affiche l'onglet Écran que si le mode écran est activé	La simulación solo muestra la pestaña Pantalla si el modo pantalla está activado
+Lichte trilling bij aanraken, zoals bij typen, aan of uit te zetten bij Instellingen	Light vibration on touch, as when typing, can be turned on or off in Settings	Légère vibration au toucher, comme en tapant, à activer ou désactiver dans Paramètres	Vibración suave al tocar, como al escribir, se activa o desactiva en Ajustes
+Vlot schermbeeld, experimenteel met scrcpy, met DeX TV 1.20	Smooth screen picture, experimental with scrcpy, with DeX TV 1.20	Image fluide de l'écran, expérimentale avec scrcpy, avec DeX TV 1.20	Imagen fluida de la pantalla, experimental con scrcpy, con DeX TV 1.20
+Knop voor liggend scherm: het beeld van de tv schermvullend, om rechtstreeks op te tikken	Landscape button: the TV picture in full screen, to tap on directly	Bouton pour l'écran horizontal : l'image du téléviseur en plein écran, à toucher directement	Botón de pantalla horizontal: la imagen del televisor a pantalla completa, para tocarla directamente
+Donker of licht thema bij Instellingen	Dark or light theme in Settings	Thème sombre ou clair dans Paramètres	Tema oscuro o claro en Ajustes
+Updatelog bij Instellingen	Update log in Settings	Journal des mises à jour dans Paramètres	Registro de actualizaciones en Ajustes
+Eerste versie: knoppen, muis, apps, scherm en typen	First version: buttons, mouse, apps, screen and typing	Première version : boutons, souris, applis, écran et saisie	Primera versión: botones, ratón, apps, pantalla y escritura
+Koppelen met een pincode, en vanzelf opnieuw verbinden	Pair with a PIN, and reconnect automatically	Association par code PIN, et reconnexion automatique	Vinculación con un PIN y reconexión automática
+Simulatiemodus om de app te bekijken zonder tablet	Simulation mode to see the app without a tablet	Mode simulation pour découvrir l'appli sans tablette	Modo simulación para ver la app sin tableta
+Bijwerken vanuit DeX TV op je tablet	Update from DeX TV on your tablet	Mise à jour depuis DeX TV sur votre tablette	Actualización desde DeX TV en la tableta

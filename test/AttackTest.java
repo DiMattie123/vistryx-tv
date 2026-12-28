@@ -124,7 +124,7 @@ public class AttackTest {
     /** De oude manier van koppelen wordt geweigerd, en een oudere tablet brengt de gsm niet terug naar de oude manier. */
     @Test public void oldWay() throws Exception {
         Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585431); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
-        TvTest.wait("uitleg op de tv", new TvTest.Ok() { public boolean yes() { return s.oldForTest() != null; } }); android.view.View v = s.oldForTest(); assertTrue(((android.widget.TextView) ((android.widget.LinearLayout) v).getChildAt(2)).getText().toString().contains("versie 1.7"));
+        TvTest.wait("uitleg op de tv", new TvTest.Ok() { public boolean yes() { return s.oldForTest() != null; } }); android.view.View v = s.oldForTest(); assertTrue(((android.widget.TextView) ((android.widget.LinearLayout) v).getChildAt(2)).getText().toString().contains("versie 1.8"));
         android.view.ViewGroup.LayoutParams lp = v.getLayoutParams(); v.measure(android.view.View.MeasureSpec.makeMeasureSpec(lp.width, 1 << 30), android.view.View.MeasureSpec.makeMeasureSpec(lp.height, 1 << 30)); v.layout(0, 0, lp.width, lp.height); android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(lp.width, lp.height, android.graphics.Bitmap.Config.ARGB_8888); v.draw(new android.graphics.Canvas(bm));
         try (java.io.FileOutputStream f = new java.io.FileOutputStream("/tmp/shots/m2-oud.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, f); }
         t.run(21000); assertNull(s.oldForTest());

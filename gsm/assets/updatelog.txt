@@ -1,4 +1,6 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.8 | 28 december 2026
++ Taal van de app: Nederlands, Engels, Frans of Spaans. Wissel je op je gsm of op je tv, dan volgt de andere vanzelf (met DeX TV 1.27)
 1.7 | 28 december 2026
 * Na het bijwerken zegt de app altijd of het lukte. Lukte het niet, dan lees je waarom, bijvoorbeeld omdat Auto Blocker nog aan staat
 1.6 | 28 december 2026

@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
+import static be.dextv.link.Taal.t;
+
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -40,13 +42,14 @@ public final class Updater extends BroadcastReceiver {
     }
 
     @Override public void onReceive(Context c, Intent i) {
+        be.dextv.link.Taal.start(c);
         int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (ask != null) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else if (status == PackageInstaller.STATUS_SUCCESS) {
             // Android sloot de oude versie en mag ze niet zelf weer openen; bij het openen volgt nog een venster.
-            Toast.makeText(c, "DeX TV Remote is bijgewerkt. Je kan de app weer openen.", Toast.LENGTH_LONG).show();
+            Toast.makeText(c, t("DeX TV Remote is bijgewerkt. Je kan de app weer openen."), Toast.LENGTH_LONG).show();
         } else {
             String why = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             Log.w("DexTVRemote", "Bijwerken mislukt: " + status + " " + why);
@@ -60,15 +63,15 @@ public final class Updater extends BroadcastReceiver {
     /** Het scherm dat nu open staat, of null: dan volgt de uitleg wanneer je de app weer opent. */
     static RemoteActivity screen;
 
-    static final String BLOCKED = "Je gsm heeft de update niet geïnstalleerd. Meestal komt dat door Auto Blocker.\n\n"
+    static String blocked() { return t("Je gsm heeft de update niet geïnstalleerd. Meestal komt dat door Auto Blocker.\n\n"
             + "Zet Auto Blocker uit bij Instellingen > Beveiliging en privacy, en probeer opnieuw. Zet hem daarna weer aan.\n\n"
-            + "Koos je zelf Annuleren, dan is er niets mis. De app blijft gewoon werken.";
+            + "Koos je zelf Annuleren, dan is er niets mis. De app blijft gewoon werken."); }
 
     private static String reason(int status, String why) {
         // Android geeft hetzelfde antwoord voor Annuleren en voor tegengehouden, dus de uitleg noemt allebei.
-        if (status == PackageInstaller.STATUS_FAILURE_ABORTED || status == PackageInstaller.STATUS_FAILURE_BLOCKED) return BLOCKED;
-        if (status == PackageInstaller.STATUS_FAILURE_STORAGE) return "Er is te weinig opslagruimte vrij op je gsm. Maak wat ruimte en probeer opnieuw.";
-        return "Android kon de update niet installeren. De app blijft gewoon werken." + (why == null ? "" : "\n\nMelding van Android: " + why);
+        if (status == PackageInstaller.STATUS_FAILURE_ABORTED || status == PackageInstaller.STATUS_FAILURE_BLOCKED) return blocked();
+        if (status == PackageInstaller.STATUS_FAILURE_STORAGE) return t("Er is te weinig opslagruimte vrij op je gsm. Maak wat ruimte en probeer opnieuw.");
+        return t("Android kon de update niet installeren. De app blijft gewoon werken.") + (why == null ? "" : t("\n\nMelding van Android: ") + why);
     }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("bijwerken", Context.MODE_PRIVATE); }

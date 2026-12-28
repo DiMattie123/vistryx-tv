@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-8} VERSION_NAME=${VERSION_NAME:-1.7}
+VERSION_CODE=${VERSION_CODE:-9} VERSION_NAME=${VERSION_NAME:-1.8}
 grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in gsm/assets/updatelog.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 aapt2 compile --dir res -o out/res.zip

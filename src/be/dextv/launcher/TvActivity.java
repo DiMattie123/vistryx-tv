@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.SearchManager;
@@ -110,6 +112,16 @@ public class TvActivity extends Activity {
         @Override public void onReceive(Context c, Intent i) { power(i); }
     };
 
+    /** Een andere taal, hier of op de gsm gekozen: alles opnieuw opbouwen, en open instellingen blijven open. */
+    static void languageChanged() {
+        TvActivity a = current;
+        if (a == null || a.root == null) return;
+        boolean open = a.window != null;
+        int section = open ? a.window.section : 0;
+        a.build();
+        if (open) a.menu.main(section);
+    }
+
     int batteryLevel() { return batteryLevel < 0 ? 64 : batteryLevel; }
 
     /** Android stuurt dit bij elke procent en telkens de lader in of uit gaat, en meteen één keer bij het registreren. */
@@ -161,6 +173,7 @@ public class TvActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        be.dextv.link.Taal.start(this);
         store = new Store(this);
         pad = new Pad(padListener);
         menu = new SettingsMenu(this, store);
@@ -193,9 +206,9 @@ public class TvActivity extends Activity {
     int serviceSteps(Panel p) {
         int r = SetupActivity.restricted(this);
         final Intent access = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
-        step(p, "1. Accessibility" + (r == 0 || r == 1 ? "  ✓" : ""), "Installed apps > tik op het grijze DeX TV > OK", access);
-        step(p, "2. Apps" + (r == 0 ? "  ✓" : ""), "DeX TV > ⋮ rechtsboven > Allow restricted settings", SetupActivity.appList());
-        step(p, "3. Accessibility", "Installed apps > DeX TV > aanzetten", access);
+        step(p, t("1. Accessibility") + (r == 0 || r == 1 ? "  ✓" : ""), t("Installed apps > tik op het grijze DeX TV > OK"), access);
+        step(p, t("2. Apps") + (r == 0 ? "  ✓" : ""), t("DeX TV > ⋮ rechtsboven > Allow restricted settings"), SetupActivity.appList());
+        step(p, t("3. Accessibility"), t("Installed apps > DeX TV > aanzetten"), access);
         return r == 0 ? 2 : r == 1 ? 1 : 0;
     }
 
@@ -552,7 +565,7 @@ public class TvActivity extends Activity {
         if (tab == SEARCH) { searchPage(); updateDim(); return; }
         if (tab == HOME) page.addView(hero());
         if (apps == null) {
-            page.addView(message("Apps laden…"));
+            page.addView(message(t("Apps laden…")));
         } else if (tab == HOME) {
             homePage();
         } else {
@@ -567,13 +580,13 @@ public class TvActivity extends Activity {
         bar.setPadding(px(40), px(14), px(40), px(6));
         Nav.Lane lane = nav.lane(false);
         Glyph s = new Glyph(this, Glyph.SEARCH);
-        s.setContentDescription("Zoeken");
+        s.setContentDescription(t("Zoeken"));
         s.setSelected(tab == SEARCH);
         wire(s, lane, "tab:zoek", new Runnable() { @Override public void run() { show(SEARCH, false); } });
         bar.addView(s, new LinearLayout.LayoutParams(px(34), px(34)));
         for (int i = 0; i < TABS.length; i++) {
             final int t = i;
-            TextView v = pill(TABS[i], 14);
+            TextView v = pill(t(TABS[i]), 14);
             v.setSelected(tab == i);
             wire(v, lane, "tab:" + i, new Runnable() { @Override public void run() { show(t, true); } });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(32));
@@ -582,11 +595,11 @@ public class TvActivity extends Activity {
         }
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         Glyph g = new Glyph(this, Glyph.SETTINGS);
-        g.setContentDescription("Instellingen");
+        g.setContentDescription(t("Instellingen"));
         wire(g, lane, "tab:inst", new Runnable() { @Override public void run() { menu.main(0); } });
         bar.addView(g, new LinearLayout.LayoutParams(px(34), px(34)));
         Glyph off = new Glyph(this, Glyph.POWER);
-        off.setContentDescription(isPreview() ? "Voorbeeld sluiten" : "DeX TV afsluiten");
+        off.setContentDescription(isPreview() ? t("Voorbeeld sluiten") : t("DeX TV afsluiten"));
         wire(off, lane, "tab:uit", new Runnable() { @Override public void run() { askLeave(); } });
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(px(34), px(34));
         op.leftMargin = px(4);
@@ -634,7 +647,7 @@ public class TvActivity extends Activity {
     private String padHint() {
         Buttons b = Buttons.of(store);
         String options = b.keyFor(Buttons.OPTIONS);
-        return "   •   " + b.keyFor(Buttons.OPEN) + ": openen" + (options == null ? "" : "   •   " + options + ": opties");
+        return "   •   " + b.keyFor(Buttons.OPEN) + t(": openen") + (options == null ? "" : "   •   " + options + t(": opties"));
     }
 
     /** De knopindeling is gewijzigd. */
@@ -649,21 +662,21 @@ public class TvActivity extends Activity {
         if (heroTitle == null) return;
         if (a == null) {
             int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            heroTitle.setText(h < 6 ? "Goedenacht" : h < 12 ? "Goedemorgen" : h < 18 ? "Goedemiddag" : "Goedenavond");
-            heroSub.setText("Waar heb je zin in?");
+            heroTitle.setText(h < 6 ? t("Goedenacht") : h < 12 ? t("Goedemorgen") : h < 18 ? t("Goedemiddag") : t("Goedenavond"));
+            heroSub.setText(t("Waar heb je zin in?"));
         } else {
             heroTitle.setText(a.label);
             int kind = store.kind(a);
-            String k = kind == App.MEDIA ? "Streaming en muziek" : kind == App.GAME ? "Game" : "App";
+            String k = kind == App.MEDIA ? t("Streaming en muziek") : kind == App.GAME ? t("Game") : t("App");
             float up = updates.of(a.component.getPackageName());
             if (up != Updates.NONE) {
-                heroSub.setText(up == Updates.DONE ? "Bijgewerkt" : "Wordt bijgewerkt   •   " + Math.round(up * 100) + "%");
+                heroSub.setText(up == Updates.DONE ? t("Bijgewerkt") : t("Wordt bijgewerkt   •   ") + Math.round(up * 100) + "%");
                 return;
             }
-            if (running.contains(a.component.getPackageName())) k += "   •   Nog open";
+            if (running.contains(a.component.getPackageName())) k += t("   •   Nog open");
             heroSub.setText(k + (input == PAD ? padHint()
-                    : input == KEYBOARD ? "   •   Enter: openen   •   Menu-toets: opties"
-                    : "   •   Klik: openen   •   Rechtsklik: opties"));
+                    : input == KEYBOARD ? t("   •   Enter: openen   •   Menu-toets: opties")
+                    : t("   •   Klik: openen   •   Rechtsklik: opties")));
         }
     }
 
@@ -684,17 +697,17 @@ public class TvActivity extends Activity {
             int kind = store.kind(a);
             (kind == App.MEDIA ? media : kind == App.GAME ? games : other).add(a);
         }
-        row("Jouw apps", byIds(fav, hidden));
+        row(t("Jouw apps"), byIds(fav, hidden));
         List<App> open = new ArrayList<App>(), before = byIds(recent, hidden);
         for (String pkg : running) for (App a : apps) {
             if (a.component.getPackageName().equals(pkg) && !hidden.contains(a.id)) open.add(a);
         }
         before.removeAll(open);
-        row("Nog open", open);
-        if (store.recentRow()) row("Onlangs geopend", before);
-        row(ROWS[App.MEDIA], ordered(media, App.MEDIA));
-        row(ROWS[App.GAME], ordered(games, App.GAME));
-        row(ROWS[App.OTHER], ordered(other, App.OTHER));
+        row(t("Nog open"), open);
+        if (store.recentRow()) row(t("Onlangs geopend"), before);
+        row(t(ROWS[App.MEDIA]), ordered(media, App.MEDIA));
+        row(t(ROWS[App.GAME]), ordered(games, App.GAME));
+        row(t(ROWS[App.OTHER]), ordered(other, App.OTHER));
         page.addView(new View(this), new LinearLayout.LayoutParams(1, px(150)));
     }
 
@@ -770,7 +783,7 @@ public class TvActivity extends Activity {
             line.addView(card(a, lane, "grid", 134, 75));
         }
         if (n == 0) page.addView(message(tab == GAMES
-                ? "Geen games gevonden. Games uit de Play Store verschijnen hier vanzelf." : "Geen apps gevonden."));
+                ? t("Geen games gevonden. Games uit de Play Store verschijnen hier vanzelf.") : t("Geen apps gevonden.")));
         page.addView(new View(this), new LinearLayout.LayoutParams(1, px(60)));
     }
 
@@ -778,7 +791,7 @@ public class TvActivity extends Activity {
         CardView v = new CardView(this, a, u, px(w), px(h));
         v.update(updates.of(a.component.getPackageName()));
         v.open = running.contains(a.component.getPackageName());
-        if (v.open) v.setContentDescription(a.label + ", nog open");
+        if (v.open) v.setContentDescription(a.label + t(", nog open"));
         wire(v, lane, name + "|" + a.id, new Runnable() { @Override public void run() { open(a); } });
         final View cv = v;
         v.setOnLongClickListener(new View.OnLongClickListener() {
@@ -814,11 +827,11 @@ public class TvActivity extends Activity {
                 final String k = KEYS[r].substring(i, i + 1);
                 key(l, lane, k, 34, new Runnable() { @Override public void run() { setQuery(query + k, false); } });
             }
-            if (r == 0) key(l, lane, "Wissen", 72, new Runnable() {
+            if (r == 0) key(l, lane, t("Wissen"), 72, new Runnable() {
                 @Override public void run() { setQuery("", false); }
             });
             if (r == 1) key(l, lane, "⌫", 72, new Runnable() { @Override public void run() { backspace(false); } });
-            if (r == 2) key(l, lane, "Spatie", 72, new Runnable() {
+            if (r == 2) key(l, lane, t("Spatie"), 72, new Runnable() {
                 @Override public void run() { setQuery(query + " ", false); }
             });
             page.addView(l);
@@ -860,7 +873,7 @@ public class TvActivity extends Activity {
     }
 
     private void fillResults() {
-        queryView.setText(query.isEmpty() ? "Typ om te zoeken" : query + "▏");
+        queryView.setText(query.isEmpty() ? t("Typ om te zoeken") : query + "▏");
         queryView.setTextColor(query.isEmpty() ? 0xFF80868F : WHITE);
         results.removeAllViews();
         resultLane.views.clear();
@@ -872,12 +885,12 @@ public class TvActivity extends Activity {
         for (int rank = 0; rank < 3; rank++) {
             for (App a : apps) if (a.match(plain) == rank && hits.size() < 12) hits.add(a);
         }
-        if (hits.isEmpty()) results.addView(message("Geen app met die naam. Zoek verder:"));
+        if (hits.isEmpty()) results.addView(message(t("Geen app met die naam. Zoek verder:")));
         else results.addView(strip(hits, resultLane, "zoek"));
         LinearLayout l = new LinearLayout(this);
         l.setPadding(px(43), px(10), 0, 0);
-        web(l, "Zoek op YouTube", new Runnable() { @Override public void run() { searchYouTube(q); } });
-        web(l, "Zoek met Google", new Runnable() { @Override public void run() { searchGoogle(q); } });
+        web(l, t("Zoek op YouTube"), new Runnable() { @Override public void run() { searchYouTube(q); } });
+        web(l, t("Zoek met Google"), new Runnable() { @Override public void run() { searchGoogle(q); } });
         results.addView(l);
     }
 
@@ -912,7 +925,7 @@ public class TvActivity extends Activity {
             lastLaunch = SystemClock.uptimeMillis();
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
-            if (complain) Toast.makeText(this, "Dit kon niet geopend worden.", Toast.LENGTH_LONG).show();
+            if (complain) Toast.makeText(this, t("Dit kon niet geopend worden."), Toast.LENGTH_LONG).show();
             return false;
         }
     }
@@ -1010,15 +1023,15 @@ public class TvActivity extends Activity {
         final boolean fav = store.list(Store.FAV).contains(a.id);
         if (overlay == null) menuTag = focused() == null ? "" : String.valueOf(focused().getTag());
         // Nog open en Onlangs geopend volgen de tijd, daar valt niets te verplaatsen.
-        final boolean movable = menuTag.startsWith((fav ? "Jouw apps" : ROWS[store.kind(a)]) + "|");
+        final boolean movable = menuTag.startsWith((fav ? t("Jouw apps") : t(ROWS[store.kind(a)])) + "|");
         Panel p = new Panel(a.label, null);
         final boolean open = running.contains(a.component.getPackageName());
         final int extra = open ? 1 : 0;
-        p.item(open ? "Verdergaan" : "Openen", new Runnable() { @Override public void run() { closeOverlay(); open(a); } });
-        if (open) p.item("Uit Nog open halen", new Runnable() {
+        p.item(open ? t("Verdergaan") : t("Openen"), new Runnable() { @Override public void run() { closeOverlay(); open(a); } });
+        if (open) p.item(t("Uit Nog open halen"), new Runnable() {
             @Override public void run() { Running.forget(store, a.component.getPackageName()); closeOverlay(); rebuild(); }
         });
-        p.item(fav ? "Verwijderen uit Jouw apps" : "Toevoegen aan Jouw apps", new Runnable() {
+        p.item(fav ? t("Verwijderen uit Jouw apps") : t("Toevoegen aan Jouw apps"), new Runnable() {
             @Override public void run() {
                 List<String> l = store.list(Store.FAV);
                 if (!l.remove(a.id)) l.add(a.id);
@@ -1028,20 +1041,20 @@ public class TvActivity extends Activity {
             }
         });
         if (movable) {
-            p.item("Naar links verplaatsen", new Runnable() { @Override public void run() { shift(a, -1); } });
-            p.item("Naar rechts verplaatsen", new Runnable() { @Override public void run() { shift(a, 1); } });
+            p.item(t("Naar links verplaatsen"), new Runnable() { @Override public void run() { shift(a, -1); } });
+            p.item(t("Naar rechts verplaatsen"), new Runnable() { @Override public void run() { shift(a, 1); } });
         }
         final String name = a.component.getPackageName();
         if (Build.VERSION.SDK_INT >= 34) {
             final boolean on = DexHomeService.mouseIn(this, store, name);
-            p.item("Joystick in deze app: " + (on ? "muis" : "gewoon"), new Runnable() {
+            p.item(t("Joystick in deze app: ") + (on ? t("muis") : t("gewoon")), new Runnable() {
                 @Override public void run() {
                     store.padChoice(name, on ? 0 : 1);
                     menu(a, (movable ? 4 : 2) + extra);
                 }
             });
         }
-        p.item("Verbergen", new Runnable() {
+        p.item(t("Verbergen"), new Runnable() {
             @Override public void run() {
                 List<String> l = store.list(Store.HIDDEN);
                 if (!l.contains(a.id)) l.add(a.id);
@@ -1051,13 +1064,13 @@ public class TvActivity extends Activity {
             }
         });
         final Uri pkg = Uri.fromParts("package", a.component.getPackageName(), null);
-        p.item("App-info", new Runnable() {
+        p.item(t("App-info"), new Runnable() {
             @Override public void run() {
                 closeOverlay();
                 start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg), true);
             }
         });
-        p.item("App van tablet verwijderen…", new Runnable() {
+        p.item(t("App van tablet verwijderen…"), new Runnable() {
             @Override public void run() { closeOverlay(); start(new Intent(Intent.ACTION_DELETE, pkg), true); }
         });
         p.show(focus);
@@ -1097,12 +1110,12 @@ public class TvActivity extends Activity {
     /** Het pictogram staat vlak naast het tandwiel, dus vragen we het eerst; de keuze staat veilig op Annuleren. */
     private void askLeave() {
         if (isPreview()) { leave(); return; }
-        Panel p = panel("DeX TV afsluiten?", null);
+        Panel p = panel(t("DeX TV afsluiten?"), null);
         p.small = true;
-        p.note("Na Afsluiten zie je het gewone DeX-bureaublad.");
-        p.button("Annuleren", false, new Runnable() { @Override public void run() { closeOverlay(); } });
-        p.button("Afsluiten", true, new Runnable() { @Override public void run() { leave(); } });
-        p.item("Tablet uitschakelen", store.powerDirect() && store.fastPaired() ? "Je tablet gaat helemaal uit, we vragen het eerst nog eens" : "Opent het aan/uit-menu van Android", new Runnable() {
+        p.note(t("Na Afsluiten zie je het gewone DeX-bureaublad."));
+        p.button(t("Annuleren"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
+        p.button(t("Afsluiten"), true, new Runnable() { @Override public void run() { leave(); } });
+        p.item(t("Tablet uitschakelen"), store.powerDirect() && store.fastPaired() ? t("Je tablet gaat helemaal uit, we vragen het eerst nog eens") : t("Opent het aan/uit-menu van Android"), new Runnable() {
             @Override public void run() { if (store.powerDirect() && store.fastPaired()) askPowerOff(); else powerOff(); }
         });
         p.show(0);
@@ -1110,28 +1123,28 @@ public class TvActivity extends Activity {
 
     /** Hierna gaat de tablet echt uit, dus altijd nog een aparte vraag, met de keuze op Annuleren. Het menu van Android vraagt het zelf. */
     private void askPowerOff() {
-        Panel p = panel("Tablet uitschakelen?", null);
+        Panel p = panel(t("Tablet uitschakelen?"), null);
         p.small = true;
-        p.note("Alle apps sluiten en je tablet gaat helemaal uit. Aanzetten doe je met de knop op de tablet.");
-        p.button("Annuleren", false, new Runnable() { @Override public void run() { closeOverlay(); } });
-        p.button("Uitschakelen", true, new Runnable() { @Override public void run() { powerOff(); } });
+        p.note(t("Alle apps sluiten en je tablet gaat helemaal uit. Aanzetten doe je met de knop op de tablet."));
+        p.button(t("Annuleren"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
+        p.button(t("Uitschakelen"), true, new Runnable() { @Override public void run() { powerOff(); } });
         p.show(0);
     }
 
     /** Het menu van Android staat niet op de tv, dus wacht hier niet voor niets. */
     void lookAtTablet() {
-        if (overlay != null) { say("Kies Power off in het aan/uit-menu op je tablet."); return; } // niet door een ander venster heen
-        Panel p = panel("Kijk op je tablet", null);
+        if (overlay != null) { say(t("Kies Power off in het aan/uit-menu op je tablet.")); return; } // niet door een ander venster heen
+        Panel p = panel(t("Kijk op je tablet"), null);
         p.small = true;
-        p.note("Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je tablet. Kies daar Power off.");
-        p.note("Liever alles op de tv? Zet dan Rechtstreeks uitschakelen aan bij Instellingen > Systeem.");
-        p.button("Oké", false, new Runnable() { @Override public void run() { closeOverlay(); } });
+        p.note(t("Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je tablet. Kies daar Power off."));
+        p.note(t("Liever alles op de tv? Zet dan Rechtstreeks uitschakelen aan bij Instellingen > Systeem."));
+        p.button(t("Oké"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
         p.show(0);
     }
 
     private void powerOff() {
         closeOverlay();
-        if (!DexHomeService.powerOff()) say("Zet eerst de dienst van DeX TV aan bij Instellingen > Samsung DeX.");
+        if (!DexHomeService.powerOff()) say(t("Zet eerst de dienst van DeX TV aan bij Instellingen > Samsung DeX."));
     }
 
     /** Sluit af. De dienst opent ons pas weer als DeX opnieuw start of als je er zelf om vraagt. */
@@ -1139,8 +1152,8 @@ public class TvActivity extends Activity {
         closeOverlay();
         if (isPreview()) { finish(); return; }
         store.paused(true);
-        say(SetupActivity.hasService(this) ? "DeX TV is afgesloten. Open het weer met de Xbox-knop of het app-icoon."
-                : "DeX TV is afgesloten. Open het weer met het app-icoon.");
+        say(SetupActivity.hasService(this) ? t("DeX TV is afgesloten. Open het weer met de Xbox-knop of het app-icoon.")
+                : t("DeX TV is afgesloten. Open het weer met het app-icoon."));
         finishAndRemoveTask();
         overridePendingTransition(0, android.R.anim.fade_out);
     }
@@ -1340,7 +1353,7 @@ public class TvActivity extends Activity {
             startActivityForResult(pick, PICK);
         } catch (ActivityNotFoundException e) {
             try { startActivityForResult(open, PICK); }
-            catch (ActivityNotFoundException e2) { say("Geen app gevonden om foto's te kiezen."); }
+            catch (ActivityNotFoundException e2) { say(t("Geen app gevonden om foto's te kiezen.")); }
         }
     }
 
@@ -1355,7 +1368,7 @@ public class TvActivity extends Activity {
                 handler.post(new Runnable() {
                     @Override public void run() {
                         if (isDestroyed()) return;
-                        if (!ok) { say("Deze foto kon niet geopend worden."); return; }
+                        if (!ok) { say(t("Deze foto kon niet geopend worden.")); return; }
                         store.background(Background.OWN);
                         loadBackground();
                         if (overlay != null) menu.backgrounds(-1);
@@ -1399,7 +1412,7 @@ public class TvActivity extends Activity {
             overlayNav = new Nav();
             LinearLayout left = column(px(12), px(20), px(12), px(10));
             TextView t = new TextView(TvActivity.this);
-            t.setText("Instellingen");
+            t.setText(t("Instellingen"));
             style(t, 20, th.text, true);
             t.setPadding(px(10), px(4), 0, px(16));
             left.addView(t);
@@ -1459,7 +1472,7 @@ public class TvActivity extends Activity {
             Row l = new Row(TvActivity.this);
             l.setGravity(Gravity.CENTER_VERTICAL);
             l.setPadding(px(8), 0, px(8), 0);
-            l.setContentDescription(SettingsMenu.SECTIONS[i]);
+            l.setContentDescription(t(SettingsMenu.SECTIONS[i]));
             StateListDrawable d = new StateListDrawable();
             d.addState(new int[] {android.R.attr.state_focused}, round(th.focus, 10));
             d.addState(new int[] {android.R.attr.state_selected}, round(th.selected, 10));
@@ -1470,7 +1483,7 @@ public class TvActivity extends Activity {
             icon.setPadding(px(5), px(5), px(5), px(5));
             l.addView(icon, new LinearLayout.LayoutParams(px(26), px(26)));
             TextView t = new TextView(TvActivity.this);
-            t.setText(SettingsMenu.SECTIONS[i]);
+            t.setText(t(SettingsMenu.SECTIONS[i]));
             style(t, 14, th.text, true);
             t.setTextColor(new ColorStateList(new int[][] {{android.R.attr.state_focused}, {}}, new int[] {th.onFocus, th.text}));
             t.setDuplicateParentStateEnabled(true);
@@ -1627,7 +1640,7 @@ public class TvActivity extends Activity {
         }
 
         private void mark(Row v, TextView t, String label, boolean on) {
-            v.setContentDescription(label + (on ? ": aan" : ": uit"));
+            v.setContentDescription(label + (on ? t(": aan") : t(": uit")));
             t.setText(on ? "✓" : "");
             StateListDrawable d = new StateListDrawable();
             int box = th.light ? 0xFF1A5FD0 : 0xFFF1F3F4, inv = th.light ? 0xFFFFFFFF : 0xFF17191E;
@@ -2339,7 +2352,7 @@ public class TvActivity extends Activity {
         if (!on) hideCursor();
         DexHomeService.refresh();
         menu.refresh();
-        say(on ? "De joystick is nu de muis" : "De joystick werkt weer als pijltjes");
+        say(on ? t("De joystick is nu de muis") : t("De joystick werkt weer als pijltjes"));
     }
 
     /** View en Menu samen drie seconden ingedrukt: altijd terug naar de standaardindeling. */
@@ -2357,7 +2370,7 @@ public class TvActivity extends Activity {
             store.buttons(0);
             buttonsChanged();
             menu.refresh();
-            say("Je controller heeft weer de standaardindeling");
+            say(t("Je controller heeft weer de standaardindeling"));
         }
     };
 

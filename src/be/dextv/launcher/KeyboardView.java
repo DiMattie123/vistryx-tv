@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -61,7 +63,7 @@ final class KeyboardView extends View {
             for (int k = 0; k < src[i].length(); k++) l.add(new Key(src[i].substring(k, k + 1), TEXT, 1));
             if (i == 0) l.add(new Key("⌫", BACKSPACE, 2));
             if (i == 1) l.add(new Key("Enter", ENTER, 2));
-            if (i == 2) l.add(new Key("Klaar", CLOSE, 2));
+            if (i == 2) l.add(new Key(t("Klaar"), CLOSE, 2));
             if (i == 3) l.add(new Key("⇅", SWAP, 1.5f));
             rows.add(l);
         }

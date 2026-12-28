@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.SystemClock;
@@ -41,22 +43,22 @@ final class Closing {
         } else if (system && said.matches(".*\\b(all|alle|alles)\\b.*")) {
             for (String p : Running.list(context, store)) Running.forget(store, p);
             Running.changed();
-            result = " = alles gesloten";
+            result = t(" = alles gesloten");
         } else if (app == null && system && !pkg.equals("com.android.systemui") && !pkg.equals("android")) {
             // Een knop in de taakbalk zonder naam erbij: dan gaat het over het pictogram dat je net aanklikte.
             if (named != null && SystemClock.uptimeMillis() - namedAt < NAMED) app = named;
-            result = " = onbekend welke app";
+            result = t(" = onbekend welke app");
         }
         if (close && app != null) {
             closed(app);
-            result = " = " + app + " gesloten";
+            result = " = " + app + t(" gesloten");
         } else if (close && result.isEmpty()) {
             expect(front);
-            result = " = " + front + " sluit?";
+            result = " = " + front + t(" sluit?");
         }
         // Een melding waarop je klikt, kan een bericht bevatten; de tekst daarvan tonen we niet.
         boolean button = close || !pkg.equals("com.android.systemui") || String.valueOf(e.getClassName()).matches(".*(Button|Image).*");
-        log(pkg + " | " + e.getClassName() + " | " + (button ? said : "(tekst weggelaten)") + result);
+        log(pkg + " | " + e.getClassName() + " | " + (button ? said : t("(tekst weggelaten)")) + result);
     }
 
     /** Deze app gaat waarschijnlijk dicht; zeker is het pas als er iets anders vooraan komt. */
@@ -72,7 +74,7 @@ final class Closing {
         pending = null;
         if (SystemClock.uptimeMillis() - pendingAt > GONE) return;
         closed(p);
-        log(p + " gesloten, nu vooraan: " + pkg);
+        log(p + t(" gesloten, nu vooraan: ") + pkg);
     }
 
     private void closed(String pkg) {

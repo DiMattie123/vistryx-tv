@@ -71,6 +71,9 @@ final class Tablets {
     void picture(boolean mirror, boolean fast, boolean wish) {
         p.edit().putBoolean("mirror", mirror).putBoolean("fast", fast).putBoolean("wish", wish).apply();
     }
+    /** Hier een andere taal gekozen, en de tablet weet het nog niet. */
+    boolean langWish() { return p.getBoolean("taalwens", false); }
+    void langWish(boolean v) { p.edit().putBoolean("taalwens", v).apply(); }
     boolean volume() { return p.getBoolean("volume", true); }
     void volume(boolean v) { p.edit().putBoolean("volume", v).apply(); }
     int look() { return p.getInt("look", Look.DARK); }

@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -137,10 +139,10 @@ final class Conn {
                     post(new Runnable() { @Override public void run() { stop(); out.unknown(who); } });
                     return;
                 } catch (Link.Old e) {
-                    fail("Koppelen vraagt DeX TV 1.23 of nieuwer op je tablet. Werk DeX TV daar eerst bij.");
+                    fail(t("Koppelen vraagt DeX TV 1.23 of nieuwer op je tablet. Werk DeX TV daar eerst bij."));
                     return;
                 } catch (Link.Behind e) {
-                    fail("Je tablet heeft een nieuwere versie van DeX TV Remote nodig. Installeer die eerst op je gsm.");
+                    fail(t("Je tablet heeft een nieuwere versie van DeX TV Remote nodig. Installeer die eerst op je gsm."));
                     return;
                 } catch (IOException e) {
                     if (!stopped) Log.i("DexTVRemote", "Verbinding weg: " + e);
@@ -153,8 +155,8 @@ final class Conn {
                 }
                 if (stopped) return;
                 if (t.secret == null && tablet.secret == null) {
-                    fail(had ? "De tablet brak het koppelen af. Probeer het opnieuw."
-                            : "Geen antwoord van " + t.name + ". Staat DeX aan, en zit je gsm op dezelfde wifi?");
+                    fail(had ? t("De tablet brak het koppelen af. Probeer het opnieuw.")
+                            : t("Geen antwoord van ") + t.name + t(". Staat DeX aan, en zit je gsm op dezelfde wifi?"));
                     return;
                 }
                 lookAround();
@@ -250,10 +252,10 @@ final class Conn {
             post(new Runnable() { @Override public void run() { out.pin(left); } });
         } else if (!s.equals("o")) {
             if (!pairing) throw new IOException("Onverwacht antwoord");
-            fail(s.equals("busy") ? "Er is al een andere gsm aan het koppelen. Probeer het zo meteen opnieuw."
-                    : s.equals("menu") ? "Open eerst op je tv Instellingen > Gsm, en probeer het dan opnieuw."
-                    : s.equals("late") ? "De pincode is verlopen. Probeer het opnieuw."
-                    : "Te veel foute pincodes. Wacht enkele minuten en probeer het opnieuw.");
+            fail(s.equals("busy") ? t("Er is al een andere gsm aan het koppelen. Probeer het zo meteen opnieuw.")
+                    : s.equals("menu") ? t("Open eerst op je tv Instellingen > Gsm, en probeer het dan opnieuw.")
+                    : s.equals("late") ? t("De pincode is verlopen. Probeer het opnieuw.")
+                    : t("Te veel foute pincodes. Wacht enkele minuten en probeer het opnieuw."));
             return true;
         }
         return false;

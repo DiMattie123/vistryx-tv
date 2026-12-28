@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
@@ -146,7 +148,7 @@ final class ChargeView extends View {
             float gone = soft(part(t, 1.1f, 1.35f));
             if (gone < 1) bolt(c, 0, 0, 84 * (1 - .4f * gone), 0xFF7DF0C0, 1 - gone);
             check(c, 0, -12, 1.35f, 0xFF7DF0C0, out(part(t, 1.3f, 1.75f)));
-            words(c, "Opgeladen", 0, 45, 21, Paint.Align.CENTER, soft(part(t, 1.45f, 1.85f)));
+            words(c, t("Opgeladen"), 0, 45, 21, Paint.Align.CENTER, soft(part(t, 1.45f, 1.85f)));
         } else {
             bolt(c, 0, 44 * k, 84 - 52 * k, 0xFF7DF0C0, 1);
             words(c, Math.round(level * v) + "%", 0, 16, 54, Paint.Align.CENTER, soft(part(t, .8f, 1.2f)));
@@ -200,7 +202,7 @@ final class ChargeView extends View {
             float gone = soft(part(t, 1.2f, 1.45f));
             bolt(c, 0, 0, 84 * (1 - .4f * gone), WHITE, seen * (1 - gone));
             check(c, 0, -20, 1.5f, WHITE, out(part(t, 1.4f, 1.85f)));
-            words(c, "Opgeladen", 0, 56, 32, Paint.Align.CENTER, soft(part(t, 1.55f, 1.95f)));
+            words(c, t("Opgeladen"), 0, 56, 32, Paint.Align.CENTER, soft(part(t, 1.55f, 1.95f)));
         } else {
             String n = Math.round(level * v) + "%";
             text.setTextSize(74);
@@ -264,7 +266,7 @@ final class ChargeView extends View {
             c.drawRect(X, Y, edge, Y + H, p);
             p.setShader(null);
         }
-        words(c, full ? "Volledig opgeladen" : "Opladen", X + 128, Y + 70, 38, Paint.Align.LEFT, words);
+        words(c, full ? t("Volledig opgeladen") : t("Opladen"), X + 128, Y + 70, 38, Paint.Align.LEFT, words);
         if (!full) words(c, Math.round(level * v) + "%", X + wide - 40, Y + 71, 42, Paint.Align.RIGHT, words);
         c.restore();
 

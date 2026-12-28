@@ -1,0 +1,79 @@
+// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+package be.dextv.link;
+
+import android.content.Context;
+import android.util.Log;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * De taal van deze app, los van de taal van het toestel. De teksten staan in het Nederlands in de code;
+ * assets/taal.txt heeft per regel het Nederlands, Engels, Frans en Spaans, gescheiden door tabs.
+ */
+public final class Taal {
+    public static final String[] CODES = {"nl", "en", "fr", "es"};
+    /** Elke taal in haar eigen naam: zo vind je ze altijd terug. */
+    public static final String[] NAMES = {"Nederlands", "English", "Français", "Español"};
+    private static final Locale[] LOCALES = {new Locale("nl", "BE"), Locale.UK, Locale.FRANCE, new Locale("es", "ES")};
+
+    private static volatile int now;
+    private static volatile Map<String, String> words = new HashMap<String, String>();
+    private static boolean started;
+
+    private Taal() {}
+
+    /** Eén keer per start van de app; daarna geldt wat set koos. */
+    public static synchronized void start(Context c) {
+        if (started) return;
+        started = true;
+        use(c, c.getSharedPreferences("taal", Context.MODE_PRIVATE).getString("taal", CODES[0]));
+    }
+
+    public static synchronized void set(Context c, String code) {
+        started = true;
+        c.getSharedPreferences("taal", Context.MODE_PRIVATE).edit().putString("taal", code).apply();
+        use(c, code);
+    }
+
+    private static void use(Context c, String code) {
+        int n = Math.max(0, Arrays.asList(CODES).indexOf(code));
+        Map<String, String> m = new HashMap<String, String>();
+        if (n > 0) try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("taal.txt"), "UTF-8"))) {
+            for (String l = r.readLine(); l != null; l = r.readLine()) {
+                String[] p = l.split("\t", -1);
+                if (p.length == CODES.length && !l.startsWith("#")) m.put(p[0].replace("\\n", "\n"), p[n].replace("\\n", "\n"));
+            }
+        } catch (IOException e) {
+            Log.w("DexTV", "Geen vertalingen", e);
+            n = 0;
+        }
+        words = m;
+        now = n;
+    }
+
+    public static int index() { return now; }
+    public static String code() { return CODES[now]; }
+    /** Voor datums, getallen en alfabetische volgorde. */
+    public static Locale locale() { return LOCALES[now]; }
+
+    /** De tekst in de gekozen taal; zonder vertaling blijft het Nederlands. */
+    public static String t(String nl) {
+        String s = nl == null || now == 0 ? nl : words.get(nl);
+        return s == null ? nl : s;
+    }
+
+    /** Zoals t, met waarden op de plaats van {0} en {1}. */
+    public static String t(String nl, Object a) { return t(nl).replace("{0}", String.valueOf(a)); }
+    public static String t(String nl, Object a, Object b) {
+        String[] p = t(nl).split("\\{0\\}", -1);
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < p.length; i++) s.append(i == 0 ? "" : String.valueOf(a)).append(p[i].replace("{1}", String.valueOf(b)));
+        return s.toString();
+    }
+}

@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -28,7 +30,7 @@ final class BatteryView extends View {
         this.level = level;
         this.plugged = plugged;
         setVisibility(level < 0 ? GONE : VISIBLE);
-        setContentDescription("Batterij " + level + "%" + (plugged ? ", lader aangesloten" : ""));
+        setContentDescription(t("Batterij ") + level + "%" + (plugged ? t(", lader aangesloten") : ""));
         requestLayout();
         invalidate();
     }

@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -95,7 +97,7 @@ final class Fast {
                 String problem = null;
                 try {
                     int port = port(PAIR, 6000);
-                    if (port == 0) throw new Problem("Ik vind het venster met de code niet. Laat het open staan op je tablet, en kijk of die op wifi zit.");
+                    if (port == 0) throw new Problem(t("Ik vind het venster met de code niet. Laat het open staan op je tablet, en kijk of die op wifi zit."));
                     Identity me = new Identity(key(c));
                     Pairing.pair("127.0.0.1", port, code, me);
                     store.fastPaired(true);
@@ -104,13 +106,13 @@ final class Fast {
                     a.run("pm grant " + c.getPackageName() + " " + Manifest.permission.WRITE_SECURE_SETTINGS);
                     rest();
                 } catch (Pairing.WrongCode e) {
-                    problem = "Die code klopt niet. Open een nieuwe code op je tablet en probeer het opnieuw.";
+                    problem = t("Die code klopt niet. Open een nieuwe code op je tablet en probeer het opnieuw.");
                 } catch (IOException e) {
                     Log.w("DexTV", "Koppelen met foutopsporing mislukt", e);
-                    problem = e instanceof Problem ? e.getMessage() : "Koppelen lukte niet. Open een nieuwe code op je tablet en probeer het opnieuw.";
+                    problem = e instanceof Problem ? e.getMessage() : t("Koppelen lukte niet. Open een nieuwe code op je tablet en probeer het opnieuw.");
                 } catch (RuntimeException | LinkageError e) {
                     Log.w("DexTV", "Koppelen met foutopsporing mislukt", e);
-                    problem = "Koppelen werkt niet op deze tablet.";
+                    problem = t("Koppelen werkt niet op deze tablet.");
                 }
                 final String p = problem;
                 main.post(new Runnable() { @Override public void run() { out.done(p); } });
@@ -132,10 +134,10 @@ final class Fast {
                     SystemClock.sleep(STARTS);
                 } catch (Adb.NotPaired e) {
                     store.fastPaired(false);
-                    problem = "Android kent DeX TV niet meer.";
+                    problem = t("Android kent DeX TV niet meer.");
                 } catch (IOException | RuntimeException | LinkageError e) {
                     Log.w("DexTV", "Uitschakelen mislukt", e);
-                    problem = "De koppeling werkt nu niet.";
+                    problem = t("De koppeling werkt nu niet.");
                 }
                 rest(); // foutopsporing blijft niet aanstaan voor de volgende start
                 if (problem == null) store.adbLeft(true); // misschien haalde dat het niet voor de tablet uitging
@@ -155,18 +157,18 @@ final class Fast {
                 String why;
                 try {
                     watch(mine, display, out);
-                    why = "Het beeld viel weg.";
+                    why = t("Het beeld viel weg.");
                 } catch (Problem e) {
                     why = e.getMessage();
                 } catch (Adb.NotPaired e) {
                     store.fastPaired(false);
-                    why = "Android kent DeX TV niet meer. Koppel opnieuw.";
+                    why = t("Android kent DeX TV niet meer. Koppel opnieuw.");
                 } catch (IOException e) {
                     Log.w("DexTV", "Vlot beeld mislukt", e);
-                    why = "scrcpy kon niet starten.";
+                    why = t("scrcpy kon niet starten.");
                 } catch (RuntimeException | LinkageError e) {
                     Log.w("DexTV", "Vlot beeld mislukt", e);
-                    why = "Dit werkt niet op deze tablet.";
+                    why = t("Dit werkt niet op deze tablet.");
                 }
                 if (turn.get() == mine) out.failed(why);
             }
@@ -262,7 +264,7 @@ final class Fast {
     /** Het formaat staat in doc/develop.md van scrcpy. */
     private void read(DataInputStream in, int mine, Screen out) throws IOException {
         try {
-            if (in.readInt() != 0x68323634) throw new Problem("scrcpy kan het DeX-scherm niet opnemen.");
+            if (in.readInt() != 0x68323634) throw new Problem(t("scrcpy kan het DeX-scherm niet opnemen."));
             while (turn.get() == mine) {
                 long head = in.readLong();
                 int n = in.readInt();
@@ -284,7 +286,7 @@ final class Fast {
         try { byte[] b = new byte[65536]; for (int n; (n = in.read(b)) > 0; ) all.write(b, 0, n); } finally { in.close(); }
         Adb.Stream s = a.open("exec:head -c " + all.size() + " > " + FILE + " && echo klaar");
         try { s.write(all.toByteArray()); s.read(); } finally { s.close(); }
-        if (!a.run(check).startsWith(SHA)) throw new Problem("scrcpy kon niet op de tablet gezet worden.");
+        if (!a.run(check).startsWith(SHA)) throw new Problem(t("scrcpy kon niet op de tablet gezet worden."));
     }
 
     // ---------------------------------------------------------------- verbinden
@@ -295,8 +297,8 @@ final class Fast {
             try { a.run("true"); return a; } catch (IOException e) { a.close(); adb = null; }
         }
         boolean on = Settings.Global.getInt(c.getContentResolver(), WIFI, 0) == 1;
-        if (!on && !allowed()) throw new Problem("Zet draadloze foutopsporing aan op je tablet.");
-        if (stopped) throw new Problem("DeX TV stopt."); // dan niets meer aanzetten
+        if (!on && !allowed()) throw new Problem(t("Zet draadloze foutopsporing aan op je tablet."));
+        if (stopped) throw new Problem(t("DeX TV stopt.")); // dan niets meer aanzetten
         if (!on) { store.adbLeft(true); turnedOn = true; Settings.Global.putInt(c.getContentResolver(), WIFI, 1); }
         Identity me = new Identity(key(c));
         for (int i = 0; i < 3 && !stopped; i++) {
@@ -306,8 +308,8 @@ final class Fast {
             catch (java.net.ConnectException e) { SystemClock.sleep(300); } // een oud adres
         }
         if (Settings.Global.getInt(c.getContentResolver(), WIFI, 0) != 1)
-            throw new Problem("Android hield draadloze foutopsporing tegen. Zet ze aan op je tablet en vink Always allow on this network aan.");
-        throw new Problem("Ik vind draadloze foutopsporing niet. Zit de tablet op wifi?");
+            throw new Problem(t("Android hield draadloze foutopsporing tegen. Zet ze aan op je tablet en vink Always allow on this network aan."));
+        throw new Problem(t("Ik vind draadloze foutopsporing niet. Zit de tablet op wifi?"));
     }
 
     private int port(String type, int millis) {

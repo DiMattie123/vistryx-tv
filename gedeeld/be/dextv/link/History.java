@@ -40,11 +40,22 @@ public final class History {
         return all;
     }
 
+    /** De datum in de taal van de app. */
+    public String date() {
+        if (Taal.index() == 0) return date;
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("d MMMM yyyy", new java.util.Locale("nl", "BE")).parse(date);
+            return java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, Taal.locale()).format(d);
+        } catch (java.text.ParseException e) {
+            return date;
+        }
+    }
+
     /** Alles onder elkaar, met kopjes. */
     public String text() {
         StringBuilder b = new StringBuilder();
-        part(b, "Nieuw", added);
-        part(b, "Veranderd", changed);
+        part(b, Taal.t("Nieuw"), added);
+        part(b, Taal.t("Veranderd"), changed);
         return b.toString();
     }
 
@@ -52,6 +63,6 @@ public final class History {
         if (l.isEmpty()) return;
         if (b.length() > 0) b.append("\n\n");
         b.append(title);
-        for (String s : l) b.append("\n• ").append(s);
+        for (String s : l) b.append("\n• ").append(Taal.t(s));
     }
 }

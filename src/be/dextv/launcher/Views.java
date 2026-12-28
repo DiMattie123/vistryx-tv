@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -68,8 +70,8 @@ final class CardView extends View {
             });
             filling.start();
         }
-        setContentDescription(p == Updates.NONE ? app.label : p == Updates.DONE ? app.label + ", bijgewerkt"
-                : app.label + ", wordt bijgewerkt, " + Math.round(p * 100) + "%");
+        setContentDescription(p == Updates.NONE ? app.label : p == Updates.DONE ? app.label + t(", bijgewerkt")
+                : app.label + t(", wordt bijgewerkt, ") + Math.round(p * 100) + "%");
         invalidate();
     }
 

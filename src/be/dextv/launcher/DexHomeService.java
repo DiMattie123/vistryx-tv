@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
@@ -128,6 +130,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     @Override
     protected void onServiceConnected() {
+        be.dextv.link.Taal.start(this);
         store = new Store(this);
         closing = new Closing(this, store);
         instance = this;
@@ -433,8 +436,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store.padChoice(front, on ? 1 : 0);
         update();
         if (on) showCursor();
-        if (screen()) Toast.makeText(screen, on ? "Joystick is nu de muis in deze app"
-                : "Joystick werkt weer gewoon in deze app", Toast.LENGTH_SHORT).show();
+        if (screen()) Toast.makeText(screen, on ? t("Joystick is nu de muis in deze app")
+                : t("Joystick werkt weer gewoon in deze app"), Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -928,10 +931,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 remoteError = null;
             } catch (java.io.IOException e) {
                 Log.w("DexTV", "Afstandsbediening start niet", e);
-                remoteError = "De afstandsbediening kon niet starten. Zet ze uit en weer aan.";
+                remoteError = t("De afstandsbediening kon niet starten. Zet ze uit en weer aan.");
                 return;
             }
         }
+        remote.language(be.dextv.link.Taal.code());
         remote.mirror(store.remoteMirror());
         remote.picture(store.remoteMirror(), store.fast());
         remote.fast(!store.fast() || !store.remoteMirror() ? 0 : store.fastPaired() ? 2 : 1);
@@ -944,7 +948,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         final DexHomeService s = instance;
         if (s == null) return false;
         if (!s.store.powerDirect() || !s.store.fastPaired()) { s.powerMenu(); return true; }
-        s.tell("Je tablet wordt uitgeschakeld…");
+        s.tell(t("Je tablet wordt uitgeschakeld…"));
         if (s.fast == null) s.fast = new Fast(s, s.store, s.handler);
         s.fast.powerOff(new Fast.Paired() {
             @Override public void done(String problem) {
@@ -964,12 +968,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     private void powerMenu() {
         menuOnTv = false;
-        if (!performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)) { tell("Het aan/uit-menu opent niet. Hou de aan/uit-knop van je tablet ingedrukt."); return; }
+        if (!performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)) { tell(t("Het aan/uit-menu opent niet. Hou de aan/uit-knop van je tablet ingedrukt.")); return; }
         handler.postDelayed(new Runnable() {
             @Override public void run() {
                 if (menuOnTv) return;
                 TvActivity a = ourScreen();
-                if (a != null) a.lookAtTablet(); else tell("Kies Power off in het aan/uit-menu op je tablet.");
+                if (a != null) a.lookAtTablet(); else tell(t("Kies Power off in het aan/uit-menu op je tablet."));
             }
         }, 1200);
     }
@@ -1060,8 +1064,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (Remote.listener != null) Remote.listener.run(); // staan de instellingen open op de tv, dan volgen ze
         }
 
+        @Override public void language(String code) {
+            if (code.equals(be.dextv.link.Taal.code())) return;
+            be.dextv.link.Taal.set(DexHomeService.this, code);
+            updateRemote();
+            TvActivity.languageChanged();
+        }
+
         @Override public void clients(String joined) {
-            if (joined != null && screen()) Toast.makeText(screen, joined + " is verbonden als afstandsbediening", Toast.LENGTH_SHORT).show();
+            if (joined != null && screen()) Toast.makeText(screen, joined + t(" is verbonden als afstandsbediening"), Toast.LENGTH_SHORT).show();
             film();
             if (remote == null || !remote.watched()) return;
             lastFrame = null; // wie begint te kijken, moet ook een stilstaand beeld krijgen
@@ -1072,16 +1083,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     /** De pincode staat boven elke app, zodat je ze op de tv altijd ziet. */
     private void showPin(String name, String pin) {
-        pinView = box(190, new float[] {17, 44, 12.5f}, name + " wil verbinden", pin.substring(0, 3) + " " + pin.substring(3),
-                "Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets.");
+        pinView = box(190, new float[] {17, 44, 12.5f}, name + t(" wil verbinden"), pin.substring(0, 3) + " " + pin.substring(3),
+                t("Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets."));
     }
 
     /** Een gsm-app van voor 1.4 kan niet veilig koppelen, en weet zelf niet waarom het niet lukt. */
     private boolean showOld() {
         if (pinView != null || !screen()) return false;
         hideOld.run();
-        oldView = box(170, new float[] {20, 14, 14}, "Werk eerst de app op je gsm bij", "Je gsm heeft een oude versie van DeX TV Remote, en die kan niet veilig koppelen.",
-                "Installeer op je gsm versie " + (remote == null ? "1.4 of nieuwer" : remote.newest()) + ", en koppel dan opnieuw.");
+        oldView = box(170, new float[] {20, 14, 14}, t("Werk eerst de app op je gsm bij"), t("Je gsm heeft een oude versie van DeX TV Remote, en die kan niet veilig koppelen."),
+                t("Installeer op je gsm versie ") + (remote == null ? t("1.4 of nieuwer") : remote.newest()) + t(", en koppel dan opnieuw."));
         handler.postDelayed(hideOld, Remote.OLD_TIME);
         return oldView != null;
     }

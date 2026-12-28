@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.remote;
 
+import static be.dextv.link.Taal.t;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -25,7 +27,7 @@ final class PadView extends View {
     PadView(Context c, Listener out) {
         super(c);
         this.out = out;
-        setContentDescription("Pijltjes en OK");
+        setContentDescription(t("Pijltjes en OK"));
     }
 
     private final Runnable again = new Runnable() {

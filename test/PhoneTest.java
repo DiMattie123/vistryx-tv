@@ -71,7 +71,7 @@ public class PhoneTest {
             public void pin(String n, String p) { pin = p; }
             public void fast(String c, Fast.Paired out) { code = c; out.done(null); }
             public void picture(boolean m, boolean f) { sets.add(m + " " + f); tv.mirror(m); tv.fast(m && f ? 1 : 0); tv.picture(m, f); }
-            public boolean tooOld() { return true; }
+            public boolean tooOld() { return true; } public void language(String c) { be.dextv.link.Taal.set(org.robolectric.RuntimeEnvironment.getApplication(), c); tv.language(c); }
         });
         tv.field(0); tv.mirror(false);
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Galaxy van Tester");
@@ -217,7 +217,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Versie 1.7 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.7  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
+        assertNotNull(find("Versie 1.8 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan")); tap("Updatelog"); assertNotNull(find("Versie 1.8  ·  deze versie")); shot("r1-log"); a.onBackPressed(); idle();
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));

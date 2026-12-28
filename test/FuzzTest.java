@@ -120,7 +120,7 @@ public class FuzzTest {
         tv[0] = new Remote(t.ctx, st, new android.os.Handler(Looper.getMainLooper()), new Remote.Host() {
             public void command(String l) { got[0]++; } public void clients(String n) {} public void pin(String n, String p) { pin[0] = p; }
             public void fast(String c, Fast.Paired out) { out.done(c.startsWith("1") ? "Die code klopt niet." : null); }
-            public void picture(boolean m, boolean f) { tv[0].mirror(m); tv[0].fast(m && f ? 1 : 0); tv[0].picture(m, f); } public boolean tooOld() { return true; }
+            public void picture(boolean m, boolean f) { tv[0].mirror(m); tv[0].fast(m && f ? 1 : 0); tv[0].picture(m, f); } public boolean tooOld() { return true; } public void language(String c) { tv[0].language(c); }
         });
         be.dextv.remote.PhoneForTest.local(); PhoneTest x = new PhoneTest(); x.ctx = t.ctx; x.ac = Robolectric.buildActivity(be.dextv.remote.RemoteActivity.class).setup(); x.a = x.ac.get();
         final PhoneTest y = x; TvTest.wait("tablet gevonden", new TvTest.Ok() { public boolean yes() { return hasNew(y); } });

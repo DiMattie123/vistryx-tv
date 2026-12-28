@@ -1,6 +1,8 @@
 // Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
 package be.dextv.launcher;
 
+import static be.dextv.link.Taal.t;
+
 import android.app.Activity;
 import android.app.AppOpsManager;
 import android.content.ComponentName;
@@ -27,6 +29,7 @@ public class SetupActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        be.dextv.link.Taal.start(this);
         store = new Store(this);
         ScrollView s = new ScrollView(this);
         s.setFillViewport(true);
@@ -70,28 +73,28 @@ public class SetupActivity extends Activity {
         ((View) box.getParent()).setBackgroundColor(th.light ? th.panel : 0xFF101319);
         getWindow().getInsetsController().setSystemBarsAppearance(th.light ? 24 : 0, 24); // donkere iconen in de balken
         boolean on = serviceOn(this);
-        text("DeX TV instellen", 28, 0xFFFFFFFF, 0);
-        text("Het tv-scherm verschijnt enkel in Samsung DeX. Je gewone startscherm op de tablet verandert niet.", 16, 0xFFB4B9C2, 8);
+        text(t("DeX TV instellen"), 28, 0xFFFFFFFF, 0);
+        text(t("Het tv-scherm verschijnt enkel in Samsung DeX. Je gewone startscherm op de tablet verandert niet."), 16, 0xFFB4B9C2, 8);
 
         if (hasService(this)) service(on);
-        else text("Dit is de variant zonder dienst. Open DeX TV in DeX met het app-icoon. Vanzelf openen, de Xbox-knop, de "
-                + "joystick-muis in andere apps en het schermtoetsenbord daar werken in deze variant niet.", 16, 0xFFB4B9C2, 20);
+        else text(t("Dit is de variant zonder dienst. Open DeX TV in DeX met het app-icoon. Vanzelf openen, de Xbox-knop, de "
+                + "joystick-muis in andere apps en het schermtoetsenbord daar werken in deze variant niet."), 16, 0xFFB4B9C2, 20);
 
-        text("Logo en opstartanimatie", 20, 0xFFFFFFFF, 28);
+        text(t("Logo en opstartanimatie"), 20, 0xFFFFFFFF, 28);
         logos();
-        text("Gekozen: " + Logo.name(store.logo()) + ". Je app-icoon verandert mee. Of de animatie speelt en geluid maakt, "
-                + "kies je in het tv-scherm bij het tandwiel.", 16, 0xFFB4B9C2, 8);
+        text(t("Gekozen: ") + Logo.name(store.logo()) + t(". Je app-icoon verandert mee. Of de animatie speelt en geluid maakt, "
+                + "kies je in het tv-scherm bij het tandwiel."), 16, 0xFFB4B9C2, 8);
 
-        text("Zonder toegankelijkheidsdienst", 20, 0xFFFFFFFF, 28);
-        text("Maak in Instellingen > Modi en routines een routine: als Samsung DeX aan staat, open de app DeX TV. "
-                + "De Xbox-knop, de joystick-muis in andere apps en het schermtoetsenbord werken dan niet.", 16, 0xFFB4B9C2, 6);
+        text(t("Zonder toegankelijkheidsdienst"), 20, 0xFFFFFFFF, 28);
+        text(t("Maak in Instellingen > Modi en routines een routine: als Samsung DeX aan staat, open de app DeX TV. "
+                + "De Xbox-knop, de joystick-muis in andere apps en het schermtoetsenbord werken dan niet."), 16, 0xFFB4B9C2, 6);
 
-        text("Bediening", 20, 0xFFFFFFFF, 28);
-        text("Xbox (standaard, aan te passen bij Instellingen > Controller): A openen, B terug, X zoeken, Y opties, LB/RB tabblad, Menu instellingen, Xbox-knop tv-scherm.\n"
+        text(t("Bediening"), 20, 0xFFFFFFFF, 28);
+        text(t("Xbox (standaard, aan te passen bij Instellingen > Controller): A openen, B terug, X zoeken, Y opties, LB/RB tabblad, Menu instellingen, Xbox-knop tv-scherm.\n"
                 + "Schermtoetsenbord: kies een tekstveld met A, of druk op de View-knop.\n"
                 + "Toetsenbord: pijltjes, Enter, Esc terug, Menu-toets opties, gewoon typen om te zoeken, Ctrl+Esc tv-scherm.\n"
-                + "Muis: klikken, rechtsklikken voor opties, scrollen.", 16, 0xFFB4B9C2, 6);
-        if (!Dex.isDex(this)) button("Voorbeeld bekijken", new Intent(this, PreviewActivity.class));
+                + "Muis: klikken, rechtsklikken voor opties, scrollen."), 16, 0xFFB4B9C2, 6);
+        if (!Dex.isDex(this)) button(t("Voorbeeld bekijken"), new Intent(this, PreviewActivity.class));
 
         text(About.maker(this), 13, 0xFFB4B9C2, 36);
         ((TextView) box.getChildAt(box.getChildCount() - 1)).setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -124,17 +127,17 @@ public class SetupActivity extends Activity {
     /** Toont altijd beide wegen, met een vinkje bij wat al in orde is; bij terugkeer kijken we opnieuw. */
     private void steps() {
         int r = restricted(this);
-        text("De dienst van DeX TV staat uit", 20, 0xFFFFFFFF, 28);
-        text("Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Android vraagt dit na elke "
-                + "update opnieuw als je die uit een bestand installeert.", 16, 0xFFB4B9C2, 6);
-        step(1, "Probeer de dienst aan te zetten", r == 0 || r == 1, "Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "
-                + "\"DeX TV: openen en controller\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2.");
-        button("1. Toegankelijkheid (Accessibility)", accessibility());
-        step(2, "Geef toestemming", r == 0, "Kies DeX TV in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
-                + "dan zelf Instellingen > Apps > DeX TV.");
-        button("2. Apps", appList());
-        step(3, "Zet de dienst aan", false, "Ga terug naar Geïnstalleerde apps > \"DeX TV: openen en controller\" en zet de schakelaar aan.");
-        button("3. Toegankelijkheid (Accessibility)", accessibility());
+        text(t("De dienst van DeX TV staat uit"), 20, 0xFFFFFFFF, 28);
+        text(t("Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Android vraagt dit na elke "
+                + "update opnieuw als je die uit een bestand installeert."), 16, 0xFFB4B9C2, 6);
+        step(1, t("Probeer de dienst aan te zetten"), r == 0 || r == 1, t("Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "
+                + "\"DeX TV: openen en controller\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2."));
+        button(t("1. Toegankelijkheid (Accessibility)"), accessibility());
+        step(2, t("Geef toestemming"), r == 0, t("Kies DeX TV in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
+                + "dan zelf Instellingen > Apps > DeX TV."));
+        button(t("2. Apps"), appList());
+        step(3, t("Zet de dienst aan"), false, t("Ga terug naar Geïnstalleerde apps > \"DeX TV: openen en controller\" en zet de schakelaar aan."));
+        button(t("3. Toegankelijkheid (Accessibility)"), accessibility());
     }
 
     private void step(int n, String title, boolean done, String how) {
@@ -145,31 +148,31 @@ public class SetupActivity extends Activity {
     /** Alles over de toegankelijkheidsdienst. */
     private void service(boolean on) {
         if (on) {
-            text("✓  De dienst van DeX TV staat aan", 20, 0xFF81C995, 28);
-            button("Toegankelijkheid openen", accessibility());
+            text(t("✓  De dienst van DeX TV staat aan"), 20, 0xFF81C995, 28);
+            button(t("Toegankelijkheid openen"), accessibility());
         } else {
             steps();
         }
 
-        toggle("Altijd openen bij Samsung DeX", store.auto(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("Altijd openen bij Samsung DeX"), store.auto(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.auto(c); }
         });
-        toggle("Ook als DeX op het tabletscherm zelf draait", store.autoInternal(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("Ook als DeX op het tabletscherm zelf draait"), store.autoInternal(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.autoInternal(c); }
         });
 
-        text("Controller", 20, 0xFFFFFFFF, 28);
-        toggle("Joystick werkt als muis (uit = pijltjes)", store.joystickMouse(), new CompoundButton.OnCheckedChangeListener() {
+        text(t("Controller"), 20, 0xFFFFFFFF, 28);
+        toggle(t("Joystick werkt als muis (uit = pijltjes)"), store.joystickMouse(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) {
                 store.joystickMouse(c);
                 DexHomeService.refresh();
             }
         });
-        toggle("Schermtoetsenbord als ik met de controller een tekstveld kies", store.padKeyboard(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("Schermtoetsenbord als ik met de controller een tekstveld kies"), store.padKeyboard(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.padKeyboard(c); }
         });
-        text("Muis en toetsenbord worden vanzelf herkend. In games werkt de joystick standaard gewoon. "
-                + "Hou de Xbox-knop ingedrukt om dat per app om te wisselen.", 16, 0xFFB4B9C2, 6);
+        text(t("Muis en toetsenbord worden vanzelf herkend. In games werkt de joystick standaard gewoon. "
+                + "Hou de Xbox-knop ingedrukt om dat per app om te wisselen."), 16, 0xFFB4B9C2, 6);
     }
 
     private void logos() {

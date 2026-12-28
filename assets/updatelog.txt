@@ -1,4 +1,8 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.27 | 28 december 2026
++ Taal van de app: Nederlands, Engels, Frans of Spaans, bij Instellingen > Systeem. De taal van je tablet zelf verandert niet
++ Wissel je van taal op je tv of op je gsm, dan volgt de andere vanzelf
++ Brengt DeX TV Remote 1.8 mee voor je gsm
 1.26 | 28 december 2026
 + Kies hoe de tegels van je apps eruitzien bij Instellingen > Uiterlijk: je huidige tegels, A (Doorlopend) of B (Icoon op kleur), met voorbeelden van je eigen apps
 + Tegels A en B maakt DeX TV zelf uit het icoon van elke app, ook voor apps die je later installeert
