@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.remote;
 
 /** De kleuren van de app, donker of licht. Alles leest ze bij het tekenen of opbouwen, dus na een keuze volstaat opnieuw opbouwen. */

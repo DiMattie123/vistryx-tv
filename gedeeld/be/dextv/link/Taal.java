@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.link;
 
 import android.content.Context;
@@ -32,7 +32,13 @@ public final class Taal {
     public static synchronized void start(Context c) {
         if (started) return;
         started = true;
-        use(c, c.getSharedPreferences("taal", Context.MODE_PRIVATE).getString("taal", CODES[0]));
+        use(c, c.getSharedPreferences("taal", Context.MODE_PRIVATE).getString("taal", device()));
+    }
+
+    /** Tot je zelf kiest: de taal van het toestel, of Engels als we die niet hebben. */
+    private static String device() {
+        String s = Locale.getDefault().getLanguage();
+        return Arrays.asList(CODES).contains(s) ? s : CODES[1];
     }
 
     public static synchronized void set(Context c, String code) {

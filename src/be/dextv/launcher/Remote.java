@@ -1,8 +1,7 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import android.content.Context;
-import android.content.res.AssetManager;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Log;
@@ -10,7 +9,6 @@ import be.dextv.link.Link;
 import be.dextv.link.Pair;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.Inet4Address;
@@ -39,12 +37,6 @@ final class Remote {
         void clients(String joined);
         /** Toon deze pincode op de tv, of haal ze weg (null). */
         void pin(String name, String pin);
-        /** Koppel met draadloze foutopsporing; out krijgt null als het lukte. */
-        void fast(String code, Fast.Paired out);
-        /** Op de gsm gekozen: schermbeeld aan of uit, en vlot of gewoon. */
-        void picture(boolean mirror, boolean fast);
-        /** Een gsm met een oudere app wil koppelen; dat kan niet meer. */
-        boolean tooOld();
         /** Op de gsm is een andere taal gekozen. */
         void language(String code);
     }
@@ -56,8 +48,6 @@ final class Remote {
     private static final int STRANGERS = 2, ALL_STRANGERS = 4, STRANGER_TIME = 10000, STRANGER_WORDS = 100;
     /** Zoveel pincodes zonder koppeling binnen deze tijd; daarna enkel nog met de instellingen open op de tv. */
     private static final int WINDOWS = 5, WINDOW_TIME = 600000;
-    /** Zoveel beelden mogen er op weg zijn naar een gsm, een kwart tot een halve seconde. */
-    private static final int LATE = 16;
 
     /** Voor de pagina in de instellingen. */
     static Runnable listener;
@@ -70,8 +60,7 @@ final class Remote {
     private DatagramSocket finder;
     private final List<Client> clients = new CopyOnWriteArrayList<Client>();
     private volatile boolean stopped;
-    private String fieldState = "field 0", mirrorState = "mirror 0", fastState = "fast 0", pictureState = "picture 0 0", langState = "lang nl", size;
-    private byte[] config;
+    private String fieldState = "field 0", langState = "lang nl";
 
     private Client pairing;
     private String pin;
@@ -80,28 +69,12 @@ final class Remote {
     private static int tries, paused;
     private static long pausedUntil;
     private static final java.util.ArrayDeque<Long> windows = new java.util.ArrayDeque<Long>();
-    /** Wanneer de uitleg over een te oude gsm-app verscheen. Static: uit- en aanzetten van de afstandsbediening telt niet opnieuw. */
-    private static final int OLD_WINDOWS = 3, OLD_WINDOW_TIME = 3600000;
-    private static final java.util.ArrayDeque<Long> oldWindows = new java.util.ArrayDeque<Long>();
-
-    /** De gsm-app die DeX TV bij zich heeft, om een oudere bij te werken. */
-    private final AssetManager assets;
-    private int newestCode;
-    private String newestName;
 
     Remote(Context c, Store store, Handler main, Host host) throws IOException {
         this.store = store;
         this.main = main;
         this.host = host;
         name = Link.deviceName(c);
-        assets = c.getAssets();
-        try {
-            String[] v = new String(bytes("gsm-app.txt"), StandardCharsets.UTF_8).trim().split(" ");
-            newestCode = Integer.parseInt(v[0]);
-            newestName = v[1];
-        } catch (IOException e) {
-            Log.w("DexTV", "Geen gsm-app aan boord", e);
-        }
         server = listen();
         new Thread("gsm") { @Override public void run() { accept(); } }.start();
         try {
@@ -112,18 +85,6 @@ final class Remote {
         } catch (IOException e) { // verbinden met het adres kan dan nog
             Log.w("DexTV", "Gsm's kunnen de tablet niet vanzelf vinden", e);
             if (finder != null) finder.close();
-        }
-    }
-
-    private byte[] bytes(String asset) throws IOException {
-        InputStream in = assets.open(asset);
-        try {
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            byte[] b = new byte[16384];
-            for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
-            return o.toByteArray();
-        } finally {
-            in.close();
         }
     }
 
@@ -276,59 +237,8 @@ final class Remote {
     /** Een ander tekstveld van dezelfde soort: de gsm moet met een leeg vak beginnen. */
     void newField() { fieldState = ""; }
 
-    void mirror(boolean on) {
-        mirrorState = tell(mirrorState, "mirror " + (on ? 1 : 0));
-        if (!on) for (Client c : clients) c.watching = c.filming = false;
-    }
-
-    /** 0 = gewoon beeld, 1 = vlot beeld maar nog te koppelen, 2 = vlot beeld. Een oudere gsm-app negeert dit. */
-    void fast(int state) {
-        fastState = tell(fastState, "fast " + state);
-        if (state != 2) for (Client c : clients) c.filming = false;
-    }
-
-    /** Wat er in de instellingen staat, zodat gsm en tablet hetzelfde tonen. Een oudere gsm-app negeert dit. */
-    void picture(boolean mirror, boolean fast) {
-        pictureState = tell(pictureState, "picture " + (mirror ? 1 : 0) + " " + (fast ? 1 : 0));
-    }
-
     /** De taal van de app is op beide dezelfde. Een oudere gsm-app negeert dit. */
     void language(String code) { langState = tell(langState, "lang " + code); }
-
-    /** Kijkt er iemand naar het vlotte beeld? */
-    boolean filmed() {
-        for (Client c : clients) if (c.filming) return true;
-        return false;
-    }
-
-    synchronized void size(int w, int h) {
-        size = "size " + w + " " + h;
-        config = null;
-        for (Client c : clients) if (c.filming) { c.needKey = true; c.text(size); }
-    }
-
-    synchronized void video(boolean setup, boolean key, byte[] data) {
-        byte[] all = new byte[data.length + 1];
-        all[0] = (byte) (setup ? 1 : key ? 2 : 0);
-        System.arraycopy(data, 0, all, 1, data.length);
-        if (setup) config = all;
-        for (Client c : clients) if (c.filming) c.film(all, setup, key);
-    }
-
-    /** Het vlotte beeld stopte; de gsm schakelt dan zelf over op het gewone. */
-    void noVideo(String why) {
-        synchronized (this) { size = null; config = null; }
-        for (Client c : clients) if (c.filming) { c.filming = false; c.text("nofast " + why); }
-        host.clients(null);
-    }
-
-    /** Wie nu begint, krijgt eerst wat de codec nodig heeft en dan het eerstvolgende volledige beeld. */
-    private synchronized void film(Client c) {
-        c.needKey = true;
-        c.filming = true;
-        if (size != null) c.text(size);
-        if (config != null) c.film(config, true, false);
-    }
 
     private String tell(String old, String now) {
         if (!old.equals(now)) tellAll(now);
@@ -336,17 +246,6 @@ final class Remote {
     }
 
     void tellAll(String s) { for (Client c : clients) if (c.known) c.text(s); }
-
-    boolean watched() {
-        for (Client c : clients) if (c.watching) return true;
-        return false;
-    }
-
-    /** Kreeg minstens één kijker het vorige beeld al? Zo loopt het beeld op trage wifi niet achter. */
-    boolean ready() {
-        for (Client c : clients) if (c.watching && !c.busy) return true;
-        return false;
-    }
 
     /** De tegels voor de snelknoppen: per app het id, de naam en een klein beeld. */
     void apps(List<byte[]> tiles) {
@@ -371,10 +270,6 @@ final class Remote {
         return b.toByteArray();
     }
 
-    void frame(byte[] jpeg) {
-        for (Client c : clients) if (c.watching && !c.busy) { c.busy = true; c.send(Link.IMAGE, jpeg); }
-    }
-
     // ---------------------------------------------------------------- aanmelden en koppelen
 
     private void welcome(Client c, String first) {
@@ -384,9 +279,6 @@ final class Remote {
         store.savePhone(c.id, null, c.name);
         c.known = true;
         c.text(first);
-        c.text(mirrorState);
-        c.text(fastState);
-        c.text(pictureState);
         c.text(langState);
         c.text("can open");
         c.text("can choose");
@@ -455,19 +347,6 @@ final class Remote {
         }
     }
 
-    /** Zo lang staat de uitleg op de tv; pas daarna kan ze opnieuw verschijnen. */
-    static final int OLD_TIME = 20000;
-    String newest() { return newestName; }
-
-    private void old() {
-        long now = SystemClock.elapsedRealtime();
-        if (stopped || !oldWindows.isEmpty() && now - oldWindows.peekLast() < OLD_TIME) return;
-        // Iedereen op de wifi kan zich als een oude app voordoen. Drie keer per uur volstaat, tenzij je zelf bij Instellingen > Gsm staat.
-        while (!oldWindows.isEmpty() && now - oldWindows.peek() > OLD_WINDOW_TIME) oldWindows.poll();
-        if (oldWindows.size() >= OLD_WINDOWS && listener == null) return;
-        if (host.tooOld()) oldWindows.add(now);
-    }
-
     private void endPairing() {
         main.removeCallbacks(tooLate);
         if (pairing == null) return;
@@ -482,8 +361,7 @@ final class Remote {
         host.pin(null, null);
     }
 
-    static byte[] apkForTest;
-    static void resetPauseForTest() { pausedUntil = 0; tries = paused = 0; windows.clear(); oldWindows.clear(); }
+    static void resetPauseForTest() { pausedUntil = 0; tries = paused = 0; windows.clear(); }
 
     private final class Client {
         private final Socket socket;
@@ -491,13 +369,11 @@ final class Remote {
         private final ExecutorService writer = Executors.newSingleThreadExecutor();
         private volatile Link link;
         volatile String id = "", name = "";
-        volatile boolean known, watching, busy, filming, needKey;
-        private final java.util.concurrent.atomic.AtomicInteger waiting = new java.util.concurrent.atomic.AtomicInteger();
+        volatile boolean known;
 
         Client(Socket s) { socket = s; }
 
         void close() {
-            watching = filming = false;
             writer.shutdownNow();
             try { socket.close(); } catch (IOException e) { /* al dicht */ }
         }
@@ -524,12 +400,11 @@ final class Remote {
                         // Een gekoppelde gsm wacht op "ok" voor hij iets vraagt; dit is dus geen gsm-app van ons.
                         return;
                     }
-                    if (s.equals("a")) busy = false;
-                    else if (s.equals("o")) text("o");
+                    if (s.equals("o")) text("o");
                     else forward(s);
                 }
             } catch (Link.Old e) {
-                main.post(new Runnable() { @Override public void run() { old(); } });
+                Log.i("DexTV", "Deze gsm-app past niet bij deze versie");
             } catch (IOException e) {
                 // De gsm ging weg of viel in slaap; hij verbindt zelf opnieuw.
             } catch (RuntimeException e) {
@@ -554,46 +429,14 @@ final class Remote {
                 @Override public void run() {
                     if (stopped) return;
                     if (!known) { prove(Client.this, s); return; }
-                    if (s.startsWith("v ")) {
-                        watching = s.equals("v 1") && mirrorState.equals("mirror 1");
-                        busy = false;
-                        filming = false;
-                        if (s.equals("v 2") && mirrorState.equals("mirror 1") && fastState.equals("fast 2")) Remote.this.film(Client.this);
-                        host.clients(null);
-                    } else if (s.matches("adb [0-9]{6}")) {
-                        host.fast(s.substring(4), new Fast.Paired() {
-                            @Override public void done(String problem) { text(problem == null ? "adb ok" : "adb no " + problem); }
-                        });
-                    } else if (s.matches("set picture [01] [01]")) {
-                        host.picture(s.charAt(12) == '1', s.charAt(14) == '1');
-                    } else if (s.startsWith("set lang ") && java.util.Arrays.asList(be.dextv.link.Taal.CODES).contains(s.substring(9))) {
+                    if (s.startsWith("set lang ") && java.util.Arrays.asList(be.dextv.link.Taal.CODES).contains(s.substring(9))) {
                         host.language(s.substring(9));
-                    } else if (s.matches("version [0-9]{1,9}")) {
-                        if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);
-                    } else if (s.equals("update")) {
-                        try { send(Link.UPDATE, apkForTest != null ? apkForTest : bytes("gsm-app.apk")); }
-                        catch (IOException e) { Log.w("DexTV", "Gsm-app niet te lezen", e); }
                     } else host.command(s);
                 }
             });
         }
 
         void text(String s) { send(Link.TEXT, s.getBytes(StandardCharsets.UTF_8)); }
-
-        /** Op trage wifi slaan we beelden over tot het volgende volledige beeld, zodat de gsm niet achterloopt. */
-        void film(final byte[] data, boolean setup, boolean key) {
-            if (key && waiting.get() < LATE / 4) needKey = false;
-            else if (waiting.get() > LATE) needKey = true;
-            if (needKey && !setup) return;
-            waiting.incrementAndGet();
-            try {
-                writer.execute(new Runnable() {
-                    @Override public void run() {
-                        try { link.write(Link.VIDEO, data); } catch (IOException e) { close(); } finally { waiting.decrementAndGet(); }
-                    }
-                });
-            } catch (RejectedExecutionException e) { /* net gesloten */ }
-        }
 
         /** Laatste bericht, en dan dicht. */
         void last(String s) {

@@ -1,4 +1,4 @@
-# Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+# Gemaakt door DiMattie123 · © 2026
 """Heeft elke tekst een vertaling? python3 -I test/taal.py [ontbrekend]: stopt met een fout als er iets ontbreekt of niet klopt."""
 import re, glob, sys, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -15,14 +15,12 @@ def keys(files, extra):
     for f in extra:
         for l in open(f, encoding='utf-8'):
             l = l.rstrip('\n')
-            if f.endswith('updatelog.txt'):
-                if l[:2] in ('+ ', '* '): out.append(l[2:])
-            elif l.count('=') == 2 and not l.startswith('#'): out += [x.strip() for x in l.split('=')[1:]]
+            if l.count('=') == 2 and not l.startswith('#'): out += [x.strip() for x in l.split('=')[1:]]
     return list(dict.fromkeys(k for k in out if re.search('[A-Za-z]{2}', k)))
-LISTS = 'NAMES ABOUT ACTIONS LABELS SHORT SECTIONS CURVES STRENGTHS THEMES VOLUMES VOLUMES_ABOUT EFFECT_NAMES TILES CHARGES CHARGES_ABOUT TABS ROWS KINDS LOOKS'.split()
+LISTS = 'NAMES ABOUT ACTIONS LABELS SHORT SECTIONS CURVES STRENGTHS THEMES  EFFECT_NAMES TILES  TABS ROWS LOOKS APPS'.split()
 SHARED = [f for f in glob.glob('gedeeld/be/dextv/link/*.java') if not f.endswith('Taal.java')]
-SETS = {'assets/taal.txt': (glob.glob('src/be/dextv/**/*.java', recursive=True) + SHARED, ['assets/updatelog.txt', 'assets/geluid/index.txt', 'assets/bediening/index.txt']),
-        'gsm/assets/taal.txt': (glob.glob('gsm/src/be/dextv/remote/*.java') + SHARED, ['gsm/assets/updatelog.txt'])}
+SETS = {'assets/taal.txt': (glob.glob('src/be/dextv/**/*.java', recursive=True) + SHARED, ['assets/geluid/index.txt', 'assets/bediening/index.txt']),
+        'gsm/assets/taal.txt': (glob.glob('gsm/src/be/dextv/remote/*.java') + SHARED, [])}
 bad = 0
 for target, (files, extra) in SETS.items():
     have = {}

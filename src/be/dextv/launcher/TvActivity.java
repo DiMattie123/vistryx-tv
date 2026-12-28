@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import static be.dextv.link.Taal.t;
@@ -24,7 +24,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.os.Looper;
-import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -209,9 +208,9 @@ public class TvActivity extends Activity {
     int serviceSteps(Panel p) {
         int r = SetupActivity.restricted(this);
         final Intent access = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
-        step(p, t("1. Accessibility") + (r == 0 || r == 1 ? "  ✓" : ""), t("Installed apps > tik op het grijze DeX TV > OK"), access);
-        step(p, t("2. Apps") + (r == 0 ? "  ✓" : ""), t("DeX TV > ⋮ rechtsboven > Allow restricted settings"), SetupActivity.appList());
-        step(p, t("3. Accessibility"), t("Installed apps > DeX TV > aanzetten"), access);
+        step(p, t("1. Accessibility") + (r == 0 || r == 1 ? "  ✓" : ""), t("Installed apps > tik op het grijze DeX TV Test > OK"), access);
+        step(p, t("2. Apps") + (r == 0 ? "  ✓" : ""), t("DeX TV Test > ⋮ rechtsboven > Allow restricted settings"), SetupActivity.appList());
+        step(p, t("3. Accessibility"), t("Installed apps > DeX TV Test > aanzetten"), access);
         return r == 0 ? 2 : r == 1 ? 1 : 0;
     }
 
@@ -219,11 +218,33 @@ public class TvActivity extends Activity {
         p.item(label, how, new Runnable() { @Override public void run() { if (!start(new Intent(to), false)) start(new Intent(Settings.ACTION_SETTINGS), true); } });
     }
 
+    /** De eerste keer: wat voor versie dit is. */
+    private void notice() {
+        final boolean service = SetupActivity.hasService(this) && !SetupActivity.serviceOn(this);
+        Panel p = panel(t("Welkom bij de testversie van DeX TV"), null);
+        p.note(About.test());
+        p.note(About.disclaimer());
+        p.item(service ? t("Verder, en de dienst aanzetten") : t("Verder"), new Runnable() {
+            @Override public void run() {
+                store.noticeSeen(true);
+                closeOverlay();
+                askedService = true;
+                if (service) menu.service(null);
+            }
+        });
+        p.item(t("Wat DeX TV mag, en waarom"), new Runnable() {
+            @Override public void run() { menu.rights(new Runnable() { @Override public void run() { notice(); } }); }
+        });
+        p.show(0);
+    }
+
     /** Na een update staat de dienst uit. Vraag het dan één keer per keer dat DeX TV opent. */
     private final Runnable askService = new Runnable() {
         @Override public void run() {
             handler.removeCallbacks(this);
-            if (askedService || !focused || splash != null || overlay != null || !store.serviceSeen()
+            if (!focused || splash != null || overlay != null) return;
+            if (!store.noticeSeen()) { notice(); return; }
+            if (askedService || !store.serviceSeen()
                     || !SetupActivity.hasService(TvActivity.this) || SetupActivity.serviceOn(TvActivity.this)) return;
             askedService = true;
             menu.service(null);
@@ -239,7 +260,7 @@ public class TvActivity extends Activity {
         if (!Dex.introDue) return;
         Dex.introDue = false;
         if (store.intro() == 0) return;
-        cover(store.logo());
+        cover();
         covered = SystemClock.uptimeMillis();
         handler.postDelayed(introAnyway, 9000);
         if (focused) introWhenReady.run();
@@ -265,16 +286,11 @@ public class TvActivity extends Activity {
         }
     };
 
-    void playIntro(int logo) {
-        cover(logo);
-        splash.begin();
-    }
-
-    private void cover(final int logo) {
+    private void cover() {
         if (splash != null) splash.stop();
         hideCursor();
-        splash = new Splash(this, Logo.video(logo), store.intro() != 1, new Runnable() {
-            @Override public void run() { Rumble.intro(store, Logo.bass(logo)); }
+        splash = new Splash(this, Logo.VIDEO, store.intro() != 1, new Runnable() {
+            @Override public void run() { Rumble.intro(store, Logo.BASS); }
         }, new Runnable() {
             @Override public void run() { splash = null; Rumble.stop(); move(); handler.postDelayed(askService, 700); }
         });
@@ -702,7 +718,7 @@ public class TvActivity extends Activity {
     };
 
     private void homePage() {
-        List<String> hidden = store.list(Store.HIDDEN), recent = store.list(Store.RECENT), fav = store.list(Store.FAV);
+        List<String> hidden = store.list(Store.HIDDEN), fav = store.list(Store.FAV);
         List<App> media = new ArrayList<App>(), games = new ArrayList<App>(), other = new ArrayList<App>();
         for (App a : apps) {
             if (hidden.contains(a.id) || fav.contains(a.id)) continue; // niet dubbel tonen
@@ -710,13 +726,11 @@ public class TvActivity extends Activity {
             (kind == App.MEDIA ? media : kind == App.GAME ? games : other).add(a);
         }
         row(t("Jouw apps"), byIds(fav, hidden));
-        List<App> open = new ArrayList<App>(), before = byIds(recent, hidden);
+        List<App> open = new ArrayList<App>();
         for (String pkg : running) for (App a : apps) {
             if (a.component.getPackageName().equals(pkg) && !hidden.contains(a.id)) open.add(a);
         }
-        before.removeAll(open);
         row(t("Nog open"), open);
-        if (store.recentRow()) row(t("Onlangs geopend"), before);
         row(t(ROWS[App.MEDIA]), ordered(media, App.MEDIA));
         row(t(ROWS[App.GAME]), ordered(games, App.GAME));
         row(t(ROWS[App.OTHER]), ordered(other, App.OTHER));
@@ -1021,7 +1035,6 @@ public class TvActivity extends Activity {
         Intent i = App.intent(a.component, running.contains(a.component.getPackageName()));
         if (start(i, true)) {
             Running.opened(this, store, a.component.getPackageName());
-            store.addRecent(a.id);
             dirty = true;
             return true;
         }
@@ -1082,7 +1095,7 @@ public class TvActivity extends Activity {
                 start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg), true);
             }
         });
-        p.item(t("App van tablet verwijderen…"), new Runnable() {
+        p.item(t("App van je toestel verwijderen…"), new Runnable() {
             @Override public void run() { closeOverlay(); start(new Intent(Intent.ACTION_DELETE, pkg), true); }
         });
         p.show(focus);
@@ -1127,29 +1140,18 @@ public class TvActivity extends Activity {
         p.note(t("Na Afsluiten zie je het gewone DeX-bureaublad."));
         p.button(t("Annuleren"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
         p.button(t("Afsluiten"), true, new Runnable() { @Override public void run() { leave(); } });
-        p.item(t("Tablet uitschakelen"), store.powerDirect() && store.fastPaired() ? t("Je tablet gaat helemaal uit, we vragen het eerst nog eens") : t("Opent het aan/uit-menu van Android"), new Runnable() {
-            @Override public void run() { if (store.powerDirect() && store.fastPaired()) askPowerOff(); else powerOff(); }
+        p.item(t("Toestel uitschakelen"), t("Opent het aan/uit-menu van Android"), new Runnable() {
+            @Override public void run() { powerOff(); }
         });
-        p.show(0);
-    }
-
-    /** Hierna gaat de tablet echt uit, dus altijd nog een aparte vraag, met de keuze op Annuleren. Het menu van Android vraagt het zelf. */
-    private void askPowerOff() {
-        Panel p = panel(t("Tablet uitschakelen?"), null);
-        p.small = true;
-        p.note(t("Alle apps sluiten en je tablet gaat helemaal uit. Aanzetten doe je met de knop op de tablet."));
-        p.button(t("Annuleren"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
-        p.button(t("Uitschakelen"), true, new Runnable() { @Override public void run() { powerOff(); } });
         p.show(0);
     }
 
     /** Het menu van Android staat niet op de tv, dus wacht hier niet voor niets. */
     void lookAtTablet() {
-        if (overlay != null) { say(t("Kies Power off in het aan/uit-menu op je tablet.")); return; } // niet door een ander venster heen
-        Panel p = panel(t("Kijk op je tablet"), null);
+        if (overlay != null) { say(t("Kies Power off in het aan/uit-menu op je toestel.")); return; } // niet door een ander venster heen
+        Panel p = panel(t("Kijk op je toestel"), null);
         p.small = true;
-        p.note(t("Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je tablet. Kies daar Power off."));
-        p.note(t("Liever alles op de tv? Zet dan Rechtstreeks uitschakelen aan bij Instellingen > Systeem."));
+        p.note(t("Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je toestel. Kies daar Power off."));
         p.button(t("Oké"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
         p.show(0);
     }
@@ -1172,7 +1174,6 @@ public class TvActivity extends Activity {
 
     // ---------------------------------------------------------------- achtergrond
 
-    private static final int PICK = 7;
     private int backgroundSeq;
 
     void loadBackground() {
@@ -1180,7 +1181,6 @@ public class TvActivity extends Activity {
         swapped = SystemClock.elapsedRealtime();
         rotate(false);
         move();
-        if (n == Background.COLOR) { backdrop.picture(null); return; }
         new Thread(new Runnable() {
             @Override public void run() {
                 Bitmap raw = Background.load(getApplicationContext(), n, false);
@@ -1196,14 +1196,11 @@ public class TvActivity extends Activity {
     // Afwisselen
     private long swapped;
 
-    /** Plant de volgende achtergrond. start: net aangezet, dus toon meteen iets anders dan een effen kleur. */
+    /** Plant de volgende achtergrond. start: net aangezet, dus vanaf nu tellen. */
     void rotate(boolean start) {
         handler.removeCallbacks(swap);
         if (!front || !store.rotate()) return;
-        if (start) {
-            swapped = SystemClock.elapsedRealtime();
-            if (store.background() == Background.COLOR) { store.background(1); loadBackground(); return; }
-        }
+        if (start) swapped = SystemClock.elapsedRealtime();
         long left = swapped + store.rotateMinutes() * 60000L - SystemClock.elapsedRealtime();
         handler.postDelayed(swap, Math.max(left, 4000)); // niet tijdens de overgang terug uit een app
     }
@@ -1212,7 +1209,7 @@ public class TvActivity extends Activity {
         @Override public void run() {
             // Niet terwijl je in een menu bezig bent.
             if (splash != null || zoom != null || overlay != null && !resting) { handler.postDelayed(this, 4000); return; }
-            final int seq = ++backgroundSeq, n = Background.after(TvActivity.this, store.background()), w = width, h = height;
+            final int seq = ++backgroundSeq, n = Background.after(store.background()), w = width, h = height;
             swapped = SystemClock.elapsedRealtime();
             rotate(false);
             new Thread(new Runnable() {
@@ -1357,39 +1354,6 @@ public class TvActivity extends Activity {
     LiveView liveForTest() { return live; }
     ShootingStar starForTest() { return star; }
 
-    /** De fotokiezer van Android geeft enkel de gekozen foto door, dus er is geen toestemming nodig. */
-    void pickPhoto() {
-        Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
-        Intent pick = Build.VERSION.SDK_INT >= 33 ? new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*") : open;
-        try {
-            startActivityForResult(pick, PICK);
-        } catch (ActivityNotFoundException e) {
-            try { startActivityForResult(open, PICK); }
-            catch (ActivityNotFoundException e2) { say(t("Geen app gevonden om foto's te kiezen.")); }
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int code, int result, Intent data) {
-        super.onActivityResult(code, result, data);
-        if (code != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
-        final Uri from = data.getData();
-        new Thread(new Runnable() {
-            @Override public void run() {
-                final boolean ok = Background.copy(getApplicationContext(), from);
-                handler.post(new Runnable() {
-                    @Override public void run() {
-                        if (isDestroyed()) return;
-                        if (!ok) { say(t("Deze foto kon niet geopend worden.")); return; }
-                        store.background(Background.OWN);
-                        loadBackground();
-                        if (overlay != null) menu.backgrounds(-1);
-                    }
-                });
-            }
-        }).start();
-    }
-
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         super.onRequestPermissionsResult(code, p, r);
@@ -1445,7 +1409,7 @@ public class TvActivity extends Activity {
             LinearLayout foot = column(px(22), px(8), px(22), px(10));
             foot.setBackground(corners(0, 18));
             TextView a = new TextView(TvActivity.this), b = new TextView(TvActivity.this);
-            a.setText(About.maker(TvActivity.this));
+            a.setText(About.maker());
             style(a, 10, th.sub, true);
             a.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
             b.setText(About.details(TvActivity.this));

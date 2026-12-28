@@ -1,22 +1,15 @@
 #!/bin/bash
-# Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+# Gemaakt door DiMattie123 · © 2026
 # Bouwt dex-tv.apk zonder Android Studio.
 # Nodig op Ubuntu: apt install default-jdk aapt apksigner dalvik-exchange zipalign
 # ANDROID_JAR: android.jar van API 34 (of org.robolectric:android-all 14 van Maven Central)
-# KEYSTORE: je-eigen-sleutel.jks (sinds 1.8, bestanden met de eerste sleutel weigerde de tablet). Bewaar dit bestand; updates moeten met dezelfde sleutel ondertekend zijn.
+# KEYSTORE: je-eigen-sleutel.jks, met het wachtwoord in KEYSTORE_PASS. Bewaar dit bestand; updates moeten met dezelfde sleutel ondertekend zijn.
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-1} VERSION_NAME=${VERSION_NAME:-1.27-test1}
-grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in assets/updatelog.txt"; exit 1; }
+: "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
+VERSION_CODE=${VERSION_CODE:-1} VERSION_NAME=${VERSION_NAME:-test-1}
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
-# De gsm-app gaat mee, zodat DeX TV een oudere versie op je gsm kan bijwerken. Verhoog haar versie in gsm/build.sh.
-bash gsm/build.sh
-cp -r assets out/assets
-cp gsm/out/remote.apk out/assets/gsm-app.apk
-aapt2 dump badging gsm/out/remote.apk | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2/p" > out/assets/gsm-app.txt
-grep -qE '^[0-9]+ .+' out/assets/gsm-app.txt
 aapt2 compile --dir res -o out/res.zip
 # ZONDER_DIENST=1 laat de toegankelijkheidsdienst weg, voor toestellen waar Play Protect die blokkeert.
 MANIFEST=AndroidManifest.xml
@@ -24,17 +17,19 @@ if [ -n "${ZONDER_DIENST:-}" ]; then
   MANIFEST=out/manifest-zonder-dienst.xml
   python3 -c 'import re,sys; s=open("AndroidManifest.xml").read(); t,n=re.subn(r"\s*<service\b.*?</service>","",s,flags=re.S); assert n==1; open(sys.argv[1],"w").write(t)' $MANIFEST
 fi
-aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A out/assets --java out/gen \
+# Voor de tests: Robolectric vindt de activities niet in een apk met een hernoemd pakket.
+aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --min-sdk-version 34 --target-sdk-version 34 \
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/test.apk out/res.zip
+aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --java out/gen \
   --rename-manifest-package be.dextv.experiment \
-  --min-sdk-version 30 --target-sdk-version 34 \
+  --min-sdk-version 34 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
-javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR:lib/conscrypt.jar" -d out/classes \
+javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
   $(find src gedeeld out/gen -name '*.java')
-dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes lib/conscrypt.jar
+dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
 cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)
-(cd lib && zip -qr ../out/unaligned.apk lib)
 zipalign -f -p 4 out/unaligned.apk out/aligned.apk
-apksigner sign --ks "$KEYSTORE" --ks-pass "pass:${KEYSTORE_PASS:?}" \
+apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KEYSTORE_PASS" \
   --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out out/dex-tv.apk out/aligned.apk
-apksigner verify --verbose --min-sdk-version 30 out/dex-tv.apk
+apksigner verify --verbose --min-sdk-version 34 out/dex-tv.apk

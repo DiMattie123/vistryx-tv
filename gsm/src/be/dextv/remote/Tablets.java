@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.remote;
 
 import android.content.Context;
@@ -64,13 +64,6 @@ final class Tablets {
 
     boolean tik() { return p.getBoolean("tik", true); }
     void tik(boolean v) { p.edit().putBoolean("tik", v).apply(); }
-    // Schermmodus: dezelfde keuze als op de tablet. wish = hier veranderd, en de tablet weet het nog niet.
-    boolean mirror() { return p.getBoolean("mirror", false); }
-    boolean fast() { return p.getBoolean("fast", false); }
-    boolean wish() { return p.getBoolean("wish", false); }
-    void picture(boolean mirror, boolean fast, boolean wish) {
-        p.edit().putBoolean("mirror", mirror).putBoolean("fast", fast).putBoolean("wish", wish).apply();
-    }
     /** Hier een andere taal gekozen, en de tablet weet het nog niet. */
     boolean langWish() { return p.getBoolean("taalwens", false); }
     void langWish(boolean v) { p.edit().putBoolean("taalwens", v).apply(); }

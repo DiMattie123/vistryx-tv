@@ -7,9 +7,6 @@
     <!-- Enkel voor de gsm als afstandsbediening, op het eigen netwerk; zie Remote.java. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Enkel voor vlot schermbeeld (experimenteel, zie Fast.java): draadloze foutopsporing aan en uit. Werkt pas na het koppelen. -->
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
@@ -44,11 +41,9 @@
     <!-- Bewust GEEN categorie HOME: de gewone tablet-launcher blijft ongemoeid. -->
     <application
         android:label="@string/app_name"
-        android:icon="@mipmap/icon9"
+        android:icon="@mipmap/icon5"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/uitwisseling"
-        android:fullBackupContent="@xml/backup"
-        android:extractNativeLibs="true"
         android:resizeableActivity="true"
         android:theme="@style/Tv">
 
@@ -64,57 +59,11 @@
             android:noHistory="true"
             android:taskAffinity=".router"
             android:theme="@style/Router">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
         </activity>
-
-        <!-- Eén icoon per logo; enkel het gekozen logo staat aan. -->
-        <activity-alias
-            android:name=".Logo9"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/icon9"
-            android:label="@string/app_name"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".Logo5"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/icon5"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".Logo7"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/icon7"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".Logo8"
-            android:targetActivity=".MainActivity"
-            android:icon="@mipmap/icon8"
-            android:label="@string/app_name"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
 
         <activity
             android:name=".TvActivity"
@@ -139,12 +88,6 @@
             android:name=".Report"
             android:exported="false"
             android:theme="@style/Setup" />
-
-        <receiver android:name=".UpdateReceiver" android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
         <service
             android:name=".DexHomeService"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DeX TV Remote</string>
+    <string name="app_name">DeX TV Remote Test</string>
     <color name="bg">#101319</color>
     <style name="App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
@@ -12,5 +12,5 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorAccent">#1A5DC8</item>
     </style>
-    <string name="share">Naar je tv</string>
+    <string name="share">Send to your TV (test)</string>
 </resources>

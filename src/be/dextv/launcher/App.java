@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import android.content.ComponentName;
@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class App {
     static final int OTHER = 0, MEDIA = 1, GAME = 2;
     /** Soorten tegels: de huidige, of vanzelf gemaakt uit het icoon (A loopt door over de tegel, B is het icoon op een kleur). */
-    static final int CURRENT = 0, FLOW = 1, ICON = 2;
+    static final int FLOW = 1, ICON = 2;
 
     /** Herkenning op naam, omdat veel streaming-apps geen categorie opgeven. */
     private static final String[] MEDIA_NAMES = {
@@ -52,7 +52,6 @@ final class App {
     /** Alle apps. Van old blijven apps staan waarvan het pakket niet in changed zit, want iconen laden kost tijd. */
     static List<App> load(final Context c, final int w, final int h, List<App> old, Set<String> changed) {
         final int style = new Store(c).tiles();
-        final Map<String, String> tiles = Tiles.index(c);
         final PackageManager pm = c.getPackageManager();
         Map<String, App> ready = new HashMap<String, App>();
         if (old != null) for (App a : old) {
@@ -70,7 +69,7 @@ final class App {
         final AtomicInteger next = new AtomicInteger();
         Runnable work = new Runnable() {
             @Override public void run() {
-                for (int i = next.getAndIncrement(); i < todo.size(); i = next.getAndIncrement()) out.add(read(c, pm, todo.get(i), w, h, tiles, style));
+                for (int i = next.getAndIncrement(); i < todo.size(); i = next.getAndIncrement()) out.add(read(c, pm, todo.get(i), w, h, style));
             }
         };
         Thread[] help = new Thread[Math.min(3, todo.size() / 8)];
@@ -110,13 +109,12 @@ final class App {
 
     static List<App> some(Context c, List<String> ids, int w, int h, int style) {
         PackageManager pm = c.getPackageManager();
-        Map<String, String> tiles = Tiles.index(c);
         Map<String, ResolveInfo> all = new HashMap<String, ResolveInfo>();
         for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
             all.put(new ComponentName(r.activityInfo.packageName, r.activityInfo.name).flattenToShortString(), r);
         }
         List<App> out = new ArrayList<App>();
-        for (String id : ids) if (all.containsKey(id)) out.add(read(c, pm, all.get(id), w, h, tiles, style));
+        for (String id : ids) if (all.containsKey(id)) out.add(read(c, pm, all.get(id), w, h, style));
         return out;
     }
 
@@ -126,7 +124,7 @@ final class App {
         return running ? i : i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
     }
 
-    private static App read(Context c, PackageManager pm, ResolveInfo r, int w, int h, Map<String, String> tiles, int style) {
+    private static App read(Context c, PackageManager pm, ResolveInfo r, int w, int h, int style) {
         App a = new App();
         a.style = style;
         a.component = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
@@ -141,8 +139,8 @@ final class App {
         } catch (RuntimeException | OutOfMemoryError e) {
             a.icon = pm.getDefaultActivityIcon();
         }
-        if (style != CURRENT && a.auto(c, w, h)) return a;
-        a.render(w, h, Tiles.load(c, tiles.get(r.activityInfo.packageName)), banner);
+        if (a.auto(c, w, h)) return a;
+        a.render(w, h, banner);
         return a;
     }
 
@@ -206,15 +204,10 @@ final class App {
         }
     }
 
-    /** Tekent de brede tegel: onze eigen tegel, tv-banner, uitgerekt adaptief icoon, of icoon op zijn eigen kleur. */
-    private void render(int w, int h, Bitmap own, Drawable banner) {
+    /** Tekent de brede tegel: tv-banner, uitgerekt adaptief icoon, of icoon op zijn eigen kleur. */
+    private void render(int w, int h, Drawable banner) {
         card = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(card);
-        if (own != null) {
-            c.drawBitmap(Bitmap.createScaledBitmap(own, w, h, true), 0, 0, null);
-            color = dominant(card);
-            return;
-        }
         if (banner != null) {
             banner.setBounds(0, 0, w, h);
             banner.draw(c);

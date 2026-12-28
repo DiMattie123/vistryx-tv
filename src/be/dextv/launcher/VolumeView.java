@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import static be.dextv.link.Taal.t;
@@ -14,25 +14,20 @@ import android.os.SystemClock;
 import android.view.View;
 
 /**
- * Toont het volume terwijl je het aanpast: Capsule linksboven of Balkje onderaan in het midden.
+ * Toont het volume terwijl je het aanpast: een capsule linksboven.
  * Blijft staan zolang je bezig bent; elke nieuwe druk verlengt hem. Het geluidssymbool zelf beweegt niet.
  * Loopt op de klok, zoals ChargeView. Alle maten zijn beeldpunten op een scherm van 1920 breed; s rekent ze om.
  */
 final class VolumeView extends View {
-    static final int CAPSULE = 0, BALKJE = 1;
-
     /** Seconden dat hij blijft staan na de laatste druk. */
     private static final float STAY = 1.7f;
     private static final float X = 56, Y = 40, H = 112, R = H / 2, WIDE = 520;
-    private static final float EDGE = 36, BAR_W = 760, BAR_H = 104, LINE = 470, THICK = 12;
     private static final int PANEL = 0xFF1E2128, WHITE = 0xFFF1F3F4;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Path shape = new Path(), horn = new Path();
     private final Shader blue = new LinearGradient(X, 0, X + WIDE, 0, 0xFF24508F, 0xFF3B78CF, Shader.TileMode.CLAMP);
-    private final Shader mint = new LinearGradient(EDGE + 124, 0, EDGE + 124 + LINE, 0, 0xFF7DF0C0, 0xFF5FB0FF, Shader.TileMode.CLAMP);
     private final float s;
-    private final int style;
     private final Runnable gone;
     private float target, shown, open, muted, since, limit = 9;
     private int way = 1;
@@ -40,10 +35,9 @@ final class VolumeView extends View {
     private long last = -1;
 
     /** s = schermbreedte / 1920, from = volume voor deze druk (0..100), gone = als hij helemaal weg is. */
-    VolumeView(Context c, float s, int style, int from, Runnable gone) {
+    VolumeView(Context c, float s, int from, Runnable gone) {
         super(c);
         this.s = s;
-        this.style = style;
         this.gone = gone;
         target = shown = from;
         text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -53,11 +47,8 @@ final class VolumeView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    int style() { return style; }
-    int wantWidth() { return (int) Math.ceil((style == CAPSULE ? X + WIDE + 52 : BAR_W + 2 * EDGE) * s); }
-    int wantHeight() { return (int) Math.ceil((style == CAPSULE ? Y + H + 44 : BAR_H + 2 * EDGE) * s); }
-    /** Afstand van de onderkant van Balkje tot de rand van het scherm, zonder de ruimte voor zijn schaduw. */
-    static int bottom(float s) { return Math.round((70 - EDGE) * s); }
+    int wantWidth() { return (int) Math.ceil((X + WIDE + 52) * s); }
+    int wantHeight() { return (int) Math.ceil((Y + H + 44) * s); }
 
     /** Nieuwe stand. end: -1 of 1 als je al op 0% of 100% stond en verder duwt, anders 0. */
     void set(int percent, boolean mute, int end) {
@@ -94,12 +85,12 @@ final class VolumeView extends View {
     }
 
     void frame(Canvas c) {
-        float a = style == CAPSULE ? part(open, 0, .3f) : soft(part(open, 0, .6f));
+        float a = part(open, 0, .3f);
         if (a <= 0) return;
         c.save();
         c.scale(s, s);
         int layer = a < 1 ? c.saveLayerAlpha(0, 0, wantWidth() / s, wantHeight() / s, Math.round(255 * a)) : -1;
-        if (style == CAPSULE) capsule(c); else balkje(c);
+        capsule(c);
         if (layer >= 0) c.restoreToCount(layer);
         c.restore();
     }
@@ -128,24 +119,6 @@ final class VolumeView extends View {
         paint(mute ? 0xFFAAB0BA : 0xFFA9CBFF, 1);
         c.drawCircle(X + R, Y + R, 42, p);
         speaker(c, X + R, Y + R, 50, 0xFF10233F);
-    }
-
-    private void balkje(Canvas c) {
-        float y = EDGE + BAR_H / 2, x = EDGE + 124, r = THICK / 2;
-        box(c, EDGE, EDGE, BAR_W, BAR_H, BAR_H / 2);
-        speaker(c, EDGE + 68, y, 56, mute ? 0xFF8D949F : WHITE);
-        paint(0xFF3A404C, 1);
-        c.drawRoundRect(x, y - r, x + LINE, y + r, r, r, p);
-        float f = LINE * shown / 100 * out(part(open, .1f, 1)), a = (1 - .7f * muted) * Math.min(1, f / THICK);
-        if (a > 0) {
-            paint(0xFF000000, a);
-            p.setShader(mint);
-            c.drawRoundRect(x, y - r, x + Math.max(THICK, f), y + r, r, r, p);
-            p.setShader(null);
-            paint(0xFFFFFFFF, .35f * flash() * a);
-            c.drawRoundRect(x, y - r, x + Math.max(THICK, f), y + r, r, r, p);
-        }
-        words(c, label(), EDGE + BAR_W - 40, y + 14, 40, Paint.Align.RIGHT, 1);
     }
 
     private String label() { return mute ? t("Stil") : Math.round(shown) + "%"; }
@@ -207,7 +180,6 @@ final class VolumeView extends View {
     }
 
     private static float part(float t, float a, float b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
-    private static float out(float x) { return 1 - (float) Math.pow(1 - x, 4); }
     private static float inOut(float x) { return x < .5f ? 4 * x * x * x : 1 - (float) Math.pow(2 - 2 * x, 3) / 2; }
     private static float soft(float x) { return x * x * (3 - 2 * x); }
 }

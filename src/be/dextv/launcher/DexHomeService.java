@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import static be.dextv.link.Taal.t;
@@ -90,11 +90,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private Remote remote;
     private String remoteError;
     private float scrollX, scrollY, dragX, dragY;
-    private boolean dragging, shooting;
-    private View pinView, oldView;
-    private long lastShot = -10000;
-    private byte[] lastFrame;
-    private java.util.concurrent.ExecutorService shots;
+    private boolean dragging;
+    private View pinView;
 
     /** Het tv-scherm of de instellingen zijn veranderd. */
     static void refresh() {
@@ -135,7 +132,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store = new Store(this);
         closing = new Closing(this, store);
         instance = this;
-        Fast.tidy(this, store);
         store.serviceSeen(true);
         tabletDex = Dex.onTablet(this);
         // Stopte DeX terwijl de dienst niet draaide, dan telt afsluiten niet meer.
@@ -524,7 +520,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         closeKeyboard();
         remove(cursorLayer);
         cursorLayer = null;
-        hideOld.run();
         remove(pinView);
         pinView = null;
         remove(chargeView);
@@ -818,14 +813,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
         if (!screen()) return;
         remove(chargeView);
-        int style = ourScreen() != null ? store.charge() : ChargeView.CAPSULE;
-        final ChargeView v = chargeView = new ChargeView(screen, width / 1920f, style, level, full);
+        final ChargeView v = chargeView = new ChargeView(screen, width / 1920f, level, full);
         try {
             WindowManager.LayoutParams p = layer(v.wantWidth(), v.wantHeight(), WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-            if (style != ChargeView.CAPSULE) {
-                p.x = (width - p.width) / 2;
-                p.y = (height - p.height) / 2;
-            }
             windows.addView(v, p);
         } catch (RuntimeException e) {
             Log.w("DexTV", "Kon de oplaadmelding niet tonen", e);
@@ -839,13 +829,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 chargeView = null;
             }
         }, v.duration() + 100);
-    }
-
-    /** Toont de gekozen animatie meteen, vanuit de instellingen. */
-    static boolean previewCharging(int level) {
-        if (instance == null) return false;
-        instance.showCharging(level, false, 8);
-        return instance.chargeView != null;
     }
 
     ChargeView chargeForTest() { return chargeView; }
@@ -898,11 +881,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private void showVolume(int before, int end) {
         if (targetDisplay() < 0 || !screen()) return;
-        final int style = store.volumeStyle();
-        if (volumeView != null && volumeView.style() != style) { remove(volumeView); volumeView = null; }
         if (volumeView == null) {
             final VolumeView[] own = new VolumeView[1];
-            final VolumeView v = own[0] = new VolumeView(screen, width / 1920f, style, before, new Runnable() {
+            final VolumeView v = own[0] = new VolumeView(screen, width / 1920f, before, new Runnable() {
                 @Override public void run() {
                     remove(own[0]);
                     if (volumeView == own[0]) volumeView = null;
@@ -910,10 +891,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             });
             try {
                 WindowManager.LayoutParams p = layer(v.wantWidth(), v.wantHeight(), WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-                if (style == VolumeView.BALKJE) {
-                    p.x = (width - p.width) / 2;
-                    p.y = height - p.height - VolumeView.bottom(width / 1920f);
-                } else if (chargeView != null && ((WindowManager.LayoutParams) chargeView.getLayoutParams()).x == 0) {
+                if (chargeView != null && ((WindowManager.LayoutParams) chargeView.getLayoutParams()).x == 0) {
                     p.y = Math.round(132 * width / 1920f); // onder de oplaadmelding
                 }
                 windows.addView(v, p);
@@ -924,14 +902,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             volumeView = v;
         }
         volumeView.set(volume, muted, end);
-    }
-
-    /** Toont de gekozen animatie meteen, vanuit de instellingen. */
-    static boolean previewVolume() {
-        if (instance == null) return false;
-        instance.readVolume();
-        instance.showVolume(instance.volume, 0);
-        return instance.volumeView != null;
     }
 
     VolumeView volumeForTest() { return volumeView; }
@@ -956,31 +926,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             }
         }
         remote.language(be.dextv.link.Taal.code());
-        remote.mirror(store.remoteMirror());
-        remote.picture(store.remoteMirror(), store.fast());
-        remote.fast(!store.fast() || !store.remoteMirror() ? 0 : store.fastPaired() ? 2 : 1);
-        film();
         tellField();
     }
 
-    /** Schakelt de tablet uit via de koppeling van het vlotte beeld, of opent anders het aan/uit-menu. False: de dienst staat uit. */
+    /** Opent het aan/uit-menu van Android. False: de dienst staat uit. */
     static boolean powerOff() {
-        final DexHomeService s = instance;
-        if (s == null) return false;
-        if (!s.store.powerDirect() || !s.store.fastPaired()) { s.powerMenu(); return true; }
-        s.tell(t("Je tablet wordt uitgeschakeld…"));
-        if (s.fast == null) s.fast = new Fast(s, s.store, s.handler);
-        s.fast.powerOff(new Fast.Paired() {
-            @Override public void done(String problem) {
-                if (problem != null) s.powerMenu();
-                else s.handler.postDelayed(new Runnable() { @Override public void run() { if (instance == s) s.powerMenu(); } }, STILL_ON);
-            }
-        });
+        if (instance == null) return false;
+        instance.powerMenu();
         return true;
     }
-
-    /** Draait de dienst zo lang na de opdracht nog, dan ging de tablet niet uit. */
-    private static final int STILL_ON = 20000;
 
     /**
      * Het menu van Android zelf. Een app kan niet kiezen op welk scherm het komt: gewone Android neemt het hoofdscherm, dus de tablet.
@@ -988,12 +942,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     private void powerMenu() {
         menuOnTv = false;
-        if (!performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)) { tell(t("Het aan/uit-menu opent niet. Hou de aan/uit-knop van je tablet ingedrukt.")); return; }
+        if (!performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)) { tell(t("Het aan/uit-menu opent niet. Hou de aan/uit-knop van je toestel ingedrukt.")); return; }
         handler.postDelayed(new Runnable() {
             @Override public void run() {
                 if (menuOnTv) return;
                 TvActivity a = ourScreen();
-                if (a != null) a.lookAtTablet(); else tell(t("Kies Power off in het aan/uit-menu op je tablet."));
+                if (a != null) a.lookAtTablet(); else tell(t("Kies Power off in het aan/uit-menu op je toestel."));
             }
         }, 1200);
     }
@@ -1002,38 +956,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private void tell(String s) { Toast.makeText(screen() ? screen : this, s, Toast.LENGTH_LONG).show(); }
 
-    // Vlot beeld met scrcpy, experimenteel; zie Fast.
-    private Fast fast;
-    private boolean filming;
-    private int filmed;
-
-    /** Loopt enkel terwijl een gsm ernaar kijkt. */
-    private void film() {
-        final Remote to = remote;
-        int display = targetDisplay();
-        boolean want = to != null && display >= 0 && to.filmed();
-        if (filming && (!want || display != filmed)) { filming = false; fast.stop(); }
-        if (!want || filming) return;
-        if (fast == null) fast = new Fast(this, store, handler);
-        filming = true;
-        filmed = display;
-        fast.start(display, new Fast.Screen() {
-            @Override public void size(int w, int h) { to.size(w, h); }
-            @Override public void video(boolean config, boolean key, byte[] data) { to.video(config, key, data); }
-            @Override public void failed(final String why) {
-                handler.post(new Runnable() {
-                    @Override public void run() {
-                        if (remote != to || !filming) return;
-                        filming = false;
-                        fast.stop();
-                        to.noVideo(why);
-                        updateRemote();
-                    }
-                });
-            }
-        });
-    }
-
     private void stopRemote() {
         remoteError = null;
         dragging = false;
@@ -1041,14 +963,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (remote == null) return;
         remote.stop();
         remote = null;
-        filming = false;
-        if (fast != null) fast.end();
-        fast = null;
-        lastFrame = null;
-        handler.removeCallbacks(shoot);
-        if (shots != null) shots.shutdown();
-        shots = null;
-        shooting = false;
     }
 
     private final Remote.Host remoteHost = new Remote.Host() {
@@ -1059,29 +973,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public void pin(String name, String pin) {
             remove(pinView);
             pinView = null;
-            if (pin != null) hideOld.run();
             if (pin != null && screen()) showPin(name, pin);
-        }
-
-        @Override public void fast(String code, final Fast.Paired out) {
-            if (!store.fast()) return;
-            if (fast == null) fast = new Fast(DexHomeService.this, store, handler);
-            fast.pair(code, new Fast.Paired() {
-                @Override public void done(String problem) {
-                    out.done(problem);
-                    updateRemote();
-                    if (Remote.listener != null) Remote.listener.run();
-                }
-            });
-        }
-
-        @Override public boolean tooOld() { return showOld(); }
-
-        @Override public void picture(boolean mirror, boolean vlot) {
-            store.remoteMirror(mirror);
-            store.fast(vlot);
-            updateRemote();
-            if (Remote.listener != null) Remote.listener.run(); // staan de instellingen open op de tv, dan volgen ze
         }
 
         @Override public void language(String code) {
@@ -1093,11 +985,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
         @Override public void clients(String joined) {
             if (joined != null && screen()) Toast.makeText(screen, joined + t(" is verbonden als afstandsbediening"), Toast.LENGTH_SHORT).show();
-            film();
-            if (remote == null || !remote.watched()) return;
-            lastFrame = null; // wie begint te kijken, moet ook een stilstaand beeld krijgen
-            handler.removeCallbacks(shoot);
-            handler.post(shoot);
         }
     };
 
@@ -1106,24 +993,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         pinView = box(190, new float[] {17, 44, 12.5f}, name + t(" wil verbinden"), pin.substring(0, 3) + " " + pin.substring(3),
                 t("Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets."));
     }
-
-    /** Een gsm-app van voor 1.4 kan niet veilig koppelen, en weet zelf niet waarom het niet lukt. */
-    private boolean showOld() {
-        if (pinView != null || !screen()) return false;
-        hideOld.run();
-        oldView = box(170, new float[] {20, 14, 14}, t("Werk eerst de app op je gsm bij"), t("Je gsm heeft een oude versie van DeX TV Remote, en die kan niet veilig koppelen."),
-                t("Installeer op je gsm versie ") + (remote == null ? t("1.4 of nieuwer") : remote.newest()) + t(", en koppel dan opnieuw."));
-        handler.postDelayed(hideOld, Remote.OLD_TIME);
-        return oldView != null;
-    }
-
-    private final Runnable hideOld = new Runnable() {
-        @Override public void run() {
-            handler.removeCallbacks(this);
-            remove(oldView);
-            oldView = null;
-        }
-    };
 
     /** Een venster met drie regels in het midden van de tv, of null als dat niet lukt. */
     private View box(int high, float[] sizes, String... lines) {
@@ -1160,7 +1029,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     View pinForTest() { return pinView; }
-    View oldForTest() { return oldView; }
 
     /** Ons eigen scherm als het vooraan staat. Dat krijgt opdrachten rechtstreeks, ook als je net de tablet aanraakte. */
     private TvActivity ourScreen() {
@@ -1219,21 +1087,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 scrollY += number(p, 2, -1, 1) * height;
                 scrollFromPhone();
                 break;
-            case 'p': case 'h': {
-                float x = place(p, 1, width), y = place(p, 2, height);
-                hideCursor();
-                gesture(x, y, x, y, what == 'p' ? 50 : 700, null);
-                break;
-            }
-            case 'w':
-                hideCursor();
-                gesture(place(p, 1, width), place(p, 2, height), place(p, 3, width), place(p, 4, height), Math.round(number(p, 5, 50, 1500)), null);
-                break;
             default: throw new IllegalArgumentException();
         }
     }
-
-    private static float place(String[] p, int i, int size) { return Math.min(size - 1, number(p, i, 0, 1) * size); }
 
     /** Android voert één veeg tegelijk uit; wat intussen bijkomt, zit in de volgende. */
     private void scrollFromPhone() {
@@ -1319,7 +1175,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         try {
             startActivity(App.intent(n, Running.list(this, store).contains(n.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     Dex.fullscreen(this, targetDisplay()));
-            store.addRecent(id);
         } catch (RuntimeException e) {
             Log.w("DexTV", "Kon de app niet openen", e);
             if (remote != null) remote.tellAll("noapp");
@@ -1397,73 +1252,6 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (!enter && !what.equals("back")) throw new IllegalArgumentException();
         if (tv != null) key(tv, enter ? KeyEvent.KEYCODE_ENTER : KeyEvent.KEYCODE_DEL);
         else if (textField() != null) keyboardAction(enter ? KeyboardView.ENTER : KeyboardView.BACKSPACE);
-    }
-
-    // Android staat hoogstens één schermbeeld per 333 ms toe. Een vloeiende opname kan enkel van het tabletscherm, niet van DeX op de tv.
-    private static final int SHOT = 345, SHOT_WIDTH = 1280;
-
-    private final Runnable shoot = new Runnable() {
-        @Override public void run() {
-            handler.removeCallbacks(this);
-            if (remote == null || shooting || !remote.watched()) return;
-            long wait = lastShot + SHOT - SystemClock.uptimeMillis();
-            if (wait <= 0 && !remote.ready()) wait = 40;
-            if (wait > 0) { handler.postDelayed(this, wait); return; }
-            if (!screen()) return;
-            if (shots == null) shots = java.util.concurrent.Executors.newSingleThreadExecutor();
-            shooting = true;
-            lastShot = SystemClock.uptimeMillis();
-            capture(remote, screenId, shots);
-        }
-    };
-
-    void capture(final Remote to, int display, java.util.concurrent.Executor on) {
-        try {
-            takeScreenshot(display, on, new TakeScreenshotCallback() {
-                @Override public void onSuccess(ScreenshotResult r) { shot(to, jpeg(r), -1); }
-                @Override public void onFailure(int code) { shot(to, null, code); }
-            });
-        } catch (RuntimeException e) {
-            Log.w("DexTV", "Geen schermbeeld", e);
-            shot(to, null, 0);
-        }
-    }
-
-    void shot(final Remote to, final byte[] jpeg, final int error) {
-        handler.post(new Runnable() {
-            @Override public void run() {
-                if (remote != to) return;
-                shooting = false;
-                if (jpeg != null) {
-                    if (!java.util.Arrays.equals(jpeg, lastFrame)) { lastFrame = jpeg; to.frame(jpeg); }
-                    shoot.run();
-                } else {
-                    boolean soon = error == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT;
-                    if (!soon) to.tellAll("shot " + error);
-                    handler.postDelayed(shoot, soon ? 150 : 3000);
-                }
-            }
-        });
-    }
-
-    private static byte[] jpeg(ScreenshotResult r) {
-        android.hardware.HardwareBuffer h = r.getHardwareBuffer();
-        try {
-            android.graphics.Bitmap hard = android.graphics.Bitmap.wrapHardwareBuffer(h, r.getColorSpace());
-            return hard == null ? null : small(hard.copy(android.graphics.Bitmap.Config.ARGB_8888, false));
-        } catch (RuntimeException e) {
-            Log.w("DexTV", "Schermbeeld onleesbaar", e);
-            return null;
-        } finally {
-            h.close();
-        }
-    }
-
-    static byte[] small(android.graphics.Bitmap b) {
-        if (b.getWidth() > SHOT_WIDTH) b = android.graphics.Bitmap.createScaledBitmap(b, SHOT_WIDTH, Math.round(b.getHeight() * (float) SHOT_WIDTH / b.getWidth()), true);
-        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
-        b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 65, o);
-        return o.toByteArray();
     }
 
     // ---------------------------------------------------------------- schermen

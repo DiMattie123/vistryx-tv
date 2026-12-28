@@ -1,5 +1,0 @@
-android1-*.wav: Copyright The Android Open Source Project, Apache License 2.0
-https://www.apache.org/licenses/LICENSE-2.0
-Bron: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/AudioTv.mk
-Gewijzigd: omgezet naar mono wav, stilte weggeknipt, sterkte aangepast.
-google1, google2, steam1, steam2: zelf gemaakt met bron/fx2.py, geen bestanden van Google of Valve.

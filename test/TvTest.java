@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import static org.junit.Assert.*;
@@ -557,7 +557,7 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_A); assertEquals("Annuleren", focus()); shot("42-afsluiten");
         key(KeyEvent.KEYCODE_BUTTON_A); assertFalse(a.isFinishing()); assertFalse(a.overlayForTest()); assertEquals("DeX TV afsluiten", focus());
         key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("Afsluiten", focus()); shot("44-afsluiten-rood");
-        key(KeyEvent.KEYCODE_DPAD_DOWN); assertTrue(focus(), focus().contains("Tablet uitschakelen")); shot("45-uitschakelen"); key(KeyEvent.KEYCODE_BUTTON_A); assertFalse(a.isFinishing());
+        key(KeyEvent.KEYCODE_DPAD_DOWN); assertTrue(focus(), focus().contains("Toestel uitschakelen")); shot("45-uitschakelen"); key(KeyEvent.KEYCODE_BUTTON_A); assertFalse(a.isFinishing());
         assertEquals("[6]", shadowOf(s).getGlobalActionsPerformed().toString());
         // gekoppeld: eerst een aparte vraag die op Annuleren staat
         final Asked asked = new Asked(); Fast.portsForTest = asked; st.fastPaired(true);

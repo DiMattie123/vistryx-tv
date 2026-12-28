@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import android.content.Context;
@@ -9,7 +9,7 @@ import java.util.List;
 
 /** Bewaarde voorkeuren. Lijsten bevatten componentnamen, gescheiden door een nieuwe regel. */
 final class Store {
-    static final String FAV = "fav", HIDDEN = "hidden", RECENT = "recent", PHONE = "phoneApps";
+    static final String FAV = "fav", HIDDEN = "hidden", PHONE = "phoneApps";
     private final SharedPreferences p;
     /** Wat op deze tablet moet blijven: gekoppelde gsm's en alles rond foutopsporing. Gaat niet mee in een back-up. */
     private final SharedPreferences own;
@@ -17,18 +17,6 @@ final class Store {
     Store(Context c) {
         p = c.getSharedPreferences("tv", Context.MODE_PRIVATE);
         own = c.getSharedPreferences("geheim", Context.MODE_PRIVATE);
-        if (!own.getBoolean("verhuisd", false)) move(p, own);
-    }
-
-    /** Tot 1.22 stond dit bij de gewone instellingen. */
-    private static synchronized void move(SharedPreferences from, SharedPreferences to) {
-        if (to.getBoolean("verhuisd", false)) return;
-        SharedPreferences.Editor e = to.edit(), gone = from.edit();
-        for (String k : new String[] {"phones", "tabletId"}) if (from.contains(k)) e.putString(k, from.getString(k, ""));
-        for (String k : new String[] {"fastPaired", "powerDirect", "adbLeft"}) if (from.contains(k)) e.putBoolean(k, from.getBoolean(k, false));
-        if (!e.putBoolean("verhuisd", true).commit()) return;
-        for (String k : new String[] {"phones", "tabletId", "fastPaired", "powerDirect", "adbLeft"}) gone.remove(k);
-        gone.apply();
     }
 
     boolean has(String key) { return p.contains(key); }
@@ -47,19 +35,8 @@ final class Store {
     /** null = weer de rij Jouw apps volgen. */
     void phoneApps(List<String> v) { if (v == null) p.edit().remove(PHONE).apply(); else save(PHONE, v); }
 
-    /** Rij met de apps die je het laatst opende. */
-    boolean recentRow() { return p.getBoolean("recentRow", true); }
-    void recentRow(boolean v) { p.edit().putBoolean("recentRow", v).apply(); }
-
     int number(String key) { return p.getInt(key, -1); }
     void number(String key, int v) { p.edit().putInt(key, v).apply(); }
-
-    void addRecent(String id) {
-        List<String> l = list(RECENT);
-        l.remove(id);
-        l.add(0, id);
-        save(RECENT, l.size() > 12 ? l.subList(0, 12) : l);
-    }
 
     /** Marge rond het beeld in procent, voor tv's die de randen afsnijden. */
     int overscan() { return p.getInt("overscan", 0); }
@@ -149,18 +126,22 @@ final class Store {
         e.apply();
     }
 
+    /** Is de uitleg over deze testversie al gelezen? */
+    boolean noticeSeen() { return p.getBoolean("noticeSeen", false); }
+    void noticeSeen(boolean v) { p.edit().putBoolean("noticeSeen", v).apply(); }
+
     /** Heeft de dienst ooit gedraaid? Dan zette een update ze uit, en niet de gebruiker die ze nog moet leren kennen. */
     boolean serviceSeen() { return p.getBoolean("serviceSeen", false); }
     void serviceSeen(boolean v) { p.edit().putBoolean("serviceSeen", v).apply(); }
 
     /** Zie Theme: 0 = donker, 1 = licht, 2 = zoals de tablet. */
-    /** Welke tegels: App.CURRENT, App.FLOW of App.ICON. */
-    int tiles() { return p.getInt("tiles", App.CURRENT); }
+    /** Welke tegels: App.FLOW of App.ICON. */
+    int tiles() { return p.getInt("tiles", App.FLOW); }
     void tiles(int v) { p.edit().putInt("tiles", v).apply(); }
     int theme() { return p.getInt("theme", Theme.DARK); }
     void theme(int v) { p.edit().putInt("theme", v).apply(); }
 
-    int background() { return p.getInt("background", Background.COLOR); }
+    int background() { return Background.valid(p.getInt("background", 1)); }
     void background(int v) { p.edit().putInt("background", v).apply(); }
 
     /** Mogen achtergronden bewegen? */
@@ -189,30 +170,9 @@ final class Store {
     int ambientStrength() { return p.getInt("ambientStrength", 7); }
     void ambientStrength(int v) { p.edit().putInt("ambientStrength", v).apply(); }
 
-    /** Oplaadanimatie in DeX TV zelf, zie ChargeView; boven andere apps is het altijd de capsule. */
-    int charge() { return Math.max(0, Math.min(2, p.getInt("charge", ChargeView.CAPSULE))); }
-    void charge(int v) { p.edit().putInt("charge", v).apply(); }
-
-    /** Volumeanimatie, zie VolumeView; ook boven andere apps. */
-    int volumeStyle() { return p.getInt("volumeStyle", VolumeView.CAPSULE) == VolumeView.BALKJE ? VolumeView.BALKJE : VolumeView.CAPSULE; }
-    void volumeStyle(int v) { p.edit().putInt("volumeStyle", v).apply(); }
-
     /** Gsm als afstandsbediening, en of die ook het scherm mag tonen. */
     boolean remote() { return p.getBoolean("remote", false); }
     void remote(boolean v) { p.edit().putBoolean("remote", v).apply(); }
-    boolean remoteMirror() { return p.getBoolean("remoteMirror", false); }
-    void remoteMirror(boolean v) { p.edit().putBoolean("remoteMirror", v).apply(); }
-    /** Experimenteel: het schermbeeld met scrcpy. */
-    /** Wij zetten draadloze foutopsporing aan en nog niet zeker weer uit. Meteen bewaard, want de app of de tablet kan zo stoppen. */
-    boolean adbLeft() { return own.getBoolean("adbLeft", false); }
-    void adbLeft(boolean v) { own.edit().putBoolean("adbLeft", v).commit(); }
-    /** Mag DeX TV de tablet zelf uitschakelen via de koppeling? Anders opent het menu van Android. */
-    boolean powerDirect() { return own.getBoolean("powerDirect", false); }
-    void powerDirect(boolean v) { own.edit().putBoolean("powerDirect", v).apply(); }
-    boolean fast() { return p.getBoolean("fast", false); }
-    void fast(boolean v) { p.edit().putBoolean("fast", v).apply(); }
-    boolean fastPaired() { return own.getBoolean("fastPaired", false); }
-    void fastPaired(boolean v) { own.edit().putBoolean("fastPaired", v).apply(); }
     /** Waaraan een gsm deze tablet herkent, ook als zijn adres verandert. */
     synchronized String tabletId() {
         String k = own.getString("tabletId", "");
@@ -247,9 +207,6 @@ final class Store {
         for (String[] f : phones()) if (!f[0].equals(id)) l.add(f[0] + " " + f[1] + " " + f[2]);
         own.edit().putString("phones", TextUtils.join("\n", l)).apply();
     }
-
-    int logo() { return Logo.valid(p.getInt("logo", Logo.DEFAULT)); }
-    void logo(int v) { p.edit().putInt("logo", v).apply(); }
 
     /** Opstartanimatie: 0 = uit, 1 = zonder geluid, 2 = met geluid. */
     int intro() { return p.getInt("intro", 2); }

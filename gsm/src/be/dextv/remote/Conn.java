@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.remote;
 
 import static be.dextv.link.Taal.t;
@@ -38,12 +38,7 @@ final class Conn {
         /** Koppelen lukt niet; de tekst zegt waarom. */
         void failed(String why);
         void text(String s);
-        void image(Bitmap b);
         void app(String id, String name, Bitmap tile);
-        /** De nieuwe versie van deze app, van de tablet. */
-        void update(byte[] apk);
-        /** Vlot beeld, zie Link.VIDEO. Komt voor de snelheid op de thread van het netwerk. */
-        void video(byte[] data);
     }
 
     private static final int CONNECT = 1500, SILENCE = 7000, BEAT = 2500, PAUSE = 350;
@@ -138,11 +133,8 @@ final class Conn {
                     final Tablets.Tablet who = t;
                     post(new Runnable() { @Override public void run() { stop(); out.unknown(who); } });
                     return;
-                } catch (Link.Old e) {
-                    fail(t("Koppelen vraagt DeX TV 1.23 of nieuwer op je tablet. Werk DeX TV daar eerst bij."));
-                    return;
-                } catch (Link.Behind e) {
-                    fail(t("Je tablet heeft een nieuwere versie van DeX TV Remote nodig. Installeer die eerst op je gsm."));
+                } catch (Link.Old | Link.Behind e) {
+                    fail(t("DeX TV en DeX TV Remote passen niet bij elkaar. Installeer van allebei de nieuwste testversie."));
                     return;
                 } catch (IOException e) {
                     if (!stopped) Log.i("DexTVRemote", "Verbinding weg: " + e);
@@ -155,7 +147,7 @@ final class Conn {
                 }
                 if (stopped) return;
                 if (t.secret == null && tablet.secret == null) {
-                    fail(had ? t("De tablet brak het koppelen af. Probeer het opnieuw.")
+                    fail(had ? t("Je toestel met DeX brak het koppelen af. Probeer het opnieuw.")
                             : t("Geen antwoord van ") + t.name + t(". Staat DeX aan, en zit je gsm op dezelfde wifi?"));
                     return;
                 }
@@ -213,11 +205,8 @@ final class Conn {
                 throw e;
             }
             if (stopped) return true;
-            if (!up && m.type != Link.TEXT) throw new IOException("Onverwacht bericht"); // eerst bewijzen, dan pas beeld of een update
-            if (m.type == Link.IMAGE) image(m.data);
-            else if (m.type == Link.APP) app(m.data);
-            else if (m.type == Link.VIDEO) out.video(m.data);
-            else if (m.type == Link.UPDATE) update(m.data);
+            if (!up && m.type != Link.TEXT) throw new IOException("Onverwacht bericht"); // eerst bewijzen
+            if (m.type == Link.APP) app(m.data);
             else if (up) { if (!m.text().equals("o")) text(m.text()); }
             else if (greeting(t, m.text())) return true;
         }
@@ -263,8 +252,6 @@ final class Conn {
 
     private void text(final String s) { post(new Runnable() { @Override public void run() { out.text(s); } }); }
 
-    private void update(final byte[] apk) { post(new Runnable() { @Override public void run() { out.update(apk); } }); }
-
     private void app(byte[] data) throws IOException {
         java.io.ByteArrayInputStream b = new java.io.ByteArrayInputStream(data);
         java.io.DataInputStream d = new java.io.DataInputStream(b);
@@ -273,13 +260,4 @@ final class Conn {
         post(new Runnable() { @Override public void run() { out.app(id, name, tile); } });
     }
 
-    private void image(byte[] jpeg) {
-        final Bitmap b = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-        post(new Runnable() {
-            @Override public void run() {
-                if (b != null) out.image(b);
-                send("a"); // klaar voor het volgende beeld
-            }
-        });
-    }
 }

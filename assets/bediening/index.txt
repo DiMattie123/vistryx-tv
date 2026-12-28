@@ -1,5 +1,1 @@
-google1=Google TV, zacht=Korte ronde tokjes, met een zachte toon bij openen
-google2=Google TV, droog=Kleine droge klikjes
-steam1=Steam, diep=Doffe lage plopjes, met een zucht lucht bij openen
-steam2=Steam, helder=Hoger en glazig
-android1=Android TV, origineel=De echte klik van Android TV
+zacht=Zacht=Korte ronde tokjes, met een zachte toon bij openen

@@ -1,15 +1,11 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
-import static be.dextv.link.Taal.t;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * Merkt dat je zelf een app sluit, met het kruisje van het DeX-venster, via de taakbalk of met Alt+F4. Android meldt dat niet
@@ -19,10 +15,6 @@ import java.util.Locale;
 final class Closing {
     /** Zo lang na de klik mag het duren voor een ander venster vooraan komt. */
     private static final int GONE = 3000, NAMED = 20000;
-    private static final int KEEP = 14;
-
-    /** De laatste klikken op knoppen van DeX, voor de testpagina. Blijft enkel in het geheugen. */
-    static final List<String> LOG = new ArrayList<String>();
 
     private final Context context;
     private final Store store;
@@ -37,28 +29,22 @@ final class Closing {
         boolean system = system(pkg), close = close(said);
         // Wat je in apps zelf aanklikt, houden we nooit bij.
         if (!system && !(close && pkg.equals(front))) return;
-        String app = system ? label(said) : null, result = "";
+        String app = system ? label(said) : null;
         if (!close) {
             if (app != null) { named = app; namedAt = SystemClock.uptimeMillis(); }
-        } else if (system && said.matches(".*\\b(all|alle|alles)\\b.*")) {
+            return;
+        }
+        if (system && said.matches(".*\\b(all|alle|alles)\\b.*")) {
             for (String p : Running.list(context, store)) Running.forget(store, p);
             Running.changed();
-            result = t(" = alles gesloten");
-        } else if (app == null && system && !pkg.equals("com.android.systemui") && !pkg.equals("android")) {
+            return;
+        }
+        if (app == null && system && !pkg.equals("com.android.systemui") && !pkg.equals("android")) {
             // Een knop in de taakbalk zonder naam erbij: dan gaat het over het pictogram dat je net aanklikte.
-            if (named != null && SystemClock.uptimeMillis() - namedAt < NAMED) app = named;
-            result = t(" = onbekend welke app");
+            if (named == null || SystemClock.uptimeMillis() - namedAt >= NAMED) return;
+            app = named;
         }
-        if (close && app != null) {
-            closed(app);
-            result = " = " + app + t(" gesloten");
-        } else if (close && result.isEmpty()) {
-            expect(front);
-            result = " = " + front + t(" sluit?");
-        }
-        // Een melding waarop je klikt, kan een bericht bevatten; de tekst daarvan tonen we niet.
-        boolean button = close || !pkg.equals("com.android.systemui") || String.valueOf(e.getClassName()).matches(".*(Button|Image).*");
-        log(pkg + " | " + e.getClassName() + " | " + (button ? said : t("(tekst weggelaten)")) + result);
+        if (app != null) closed(app); else expect(front);
     }
 
     /** Deze app gaat waarschijnlijk dicht; zeker is het pas als er iets anders vooraan komt. */
@@ -72,19 +58,12 @@ final class Closing {
         if (pending == null || pkg.equals(pending)) return;
         String p = pending;
         pending = null;
-        if (SystemClock.uptimeMillis() - pendingAt > GONE) return;
-        closed(p);
-        log(p + t(" gesloten, nu vooraan: ") + pkg);
+        if (SystemClock.uptimeMillis() - pendingAt <= GONE) closed(p);
     }
 
     private void closed(String pkg) {
         Running.forget(store, pkg);
         Running.changed();
-    }
-
-    private static void log(String s) {
-        if (LOG.size() == KEEP) LOG.remove(0);
-        LOG.add(new java.text.SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new java.util.Date()) + "  " + s);
     }
 
     /** Vensterranden, taakbalk en recente apps. */

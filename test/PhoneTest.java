@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import static org.junit.Assert.*;
@@ -205,7 +205,7 @@ public class PhoneTest {
         tap("Instellingen"); ac.newIntent(share("http://WWW.youtube.com/watch?v=abc&t=5")); wait("link 2", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("open https://www.youtube.com/watch?v=abc&t=5", cmd.get(0)); assertNotNull(find("Verbonden")); cmd.clear();
         ac.pause().stop(); idle(); ac.newIntent(share(yt)); ac.restart().resume(); wait("link 3", new Ok() { public boolean yes() { return cmd.contains("open " + yt); } }); cmd.clear();
         // de tegel verbindt meteen, ook als je zelf naar de lijst ging
-        tap("Tablets"); assertNull(find("Verbonden")); ac.newIntent(new android.content.Intent("be.dextv.remote.OPEN")); wait("tegel", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); assertTrue(cmd.isEmpty()); tap("Scherm"); wait("kijkt", new Ok() { public boolean yes() { return tv.watched(); } }); cmd.clear();
+        tap("Toestellen"); assertNull(find("Verbonden")); ac.newIntent(new android.content.Intent("be.dextv.remote.OPEN")); wait("tegel", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); assertTrue(cmd.isEmpty()); tap("Scherm"); wait("kijkt", new Ok() { public boolean yes() { return tv.watched(); } }); cmd.clear();
         // app naar de achtergrond en terug, en helemaal opnieuw
         for (int i = 0; i < 5; i++) {
             final int was = joined; ac.pause().stop(); idle(); if (i == 0) wait("tablet merkt het", new Ok() { public boolean yes() { return !tv.watched(); } });

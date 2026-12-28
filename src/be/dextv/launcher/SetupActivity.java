@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.launcher;
 
 import static be.dextv.link.Taal.t;
@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.CompoundButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -59,6 +58,12 @@ public class SetupActivity extends Activity {
         }
     }
 
+    /** Staat de dienst van de gewone DeX TV aan? Twee diensten tegelijk zitten elkaar in de weg. */
+    static boolean otherOn(Context c) {
+        String on = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return on != null && !c.getPackageName().equals("be.dextv.launcher") && (":" + on).contains(":be.dextv.launcher/");
+    }
+
     static boolean serviceOn(Context c) {
         String on = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (on == null) return false;
@@ -74,16 +79,17 @@ public class SetupActivity extends Activity {
         getWindow().getInsetsController().setSystemBarsAppearance(th.light ? 24 : 0, 24); // donkere iconen in de balken
         boolean on = serviceOn(this);
         text(t("DeX TV instellen"), 28, 0xFFFFFFFF, 0);
-        text(t("Het tv-scherm verschijnt enkel in Samsung DeX. Je gewone startscherm op de tablet verandert niet."), 16, 0xFFB4B9C2, 8);
+        text(t("Het tv-scherm verschijnt enkel in Samsung DeX. Het gewone startscherm van je toestel verandert niet."), 16, 0xFFB4B9C2, 8);
+
+        text(About.test(), 16, 0xFFB4B9C2, 8);
+        if (otherOn(this)) text(t("Let op: je gewone DeX TV staat ook aan bij Toegankelijkheid. Zet een van de twee diensten uit, anders openen ze allebei en reageren ze allebei op je controller."), 16, 0xFFFFFFFF, 14);
+
+        text(t("Wat DeX TV mag, en waarom"), 20, 0xFFFFFFFF, 28);
+        for (String s : About.rights()) text(s, 16, 0xFFB4B9C2, 8);
 
         if (hasService(this)) service(on);
         else text(t("Dit is de variant zonder dienst. Open DeX TV in DeX met het app-icoon. Vanzelf openen, de Xbox-knop, de "
                 + "joystick-muis in andere apps en het schermtoetsenbord daar werken in deze variant niet."), 16, 0xFFB4B9C2, 20);
-
-        text(t("Logo en opstartanimatie"), 20, 0xFFFFFFFF, 28);
-        logos();
-        text(t("Gekozen: ") + Logo.name(store.logo()) + t(". Je app-icoon verandert mee. Of de animatie speelt en geluid maakt, "
-                + "kies je in het tv-scherm bij het tandwiel."), 16, 0xFFB4B9C2, 8);
 
         text(t("Zonder toegankelijkheidsdienst"), 20, 0xFFFFFFFF, 28);
         text(t("Maak in Instellingen > Modi en routines een routine: als Samsung DeX aan staat, open de app DeX TV. "
@@ -100,9 +106,10 @@ public class SetupActivity extends Activity {
         text(t("Het rapport toont wat je toestel over DeX vertelt. Daarmee kan DeX TV erop aangepast worden."), 16, 0xFFB4B9C2, 6);
         button(t("Rapport bekijken"), new Intent(this, Report.class));
 
-        text(About.maker(this), 13, 0xFFB4B9C2, 36);
+        text(About.maker(), 13, 0xFFB4B9C2, 36);
         ((TextView) box.getChildAt(box.getChildCount() - 1)).setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         text(About.details(this), 12, 0xFFB4B9C2, 4);
+        text(About.disclaimer(), 12, 0xFFB4B9C2, 4);
     }
 
     /**
@@ -135,12 +142,12 @@ public class SetupActivity extends Activity {
         text(t("Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Android vraagt dit na elke "
                 + "update opnieuw als je die uit een bestand installeert."), 16, 0xFFB4B9C2, 6);
         step(1, t("Probeer de dienst aan te zetten"), r == 0 || r == 1, t("Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "
-                + "\"DeX TV Test: openen en controller\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2."));
+                + "\"{0}\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2.", getString(R.string.service_name)));
         button(t("1. Toegankelijkheid (Accessibility)"), accessibility());
         step(2, t("Geef toestemming"), r == 0, t("Kies DeX TV Test in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
                 + "dan zelf Instellingen > Apps > DeX TV Test."));
         button(t("2. Apps"), appList());
-        step(3, t("Zet de dienst aan"), false, t("Ga terug naar Geïnstalleerde apps > \"DeX TV Test: openen en controller\" en zet de schakelaar aan."));
+        step(3, t("Zet de dienst aan"), false, t("Ga terug naar Geïnstalleerde apps > \"{0}\" en zet de schakelaar aan.", getString(R.string.service_name)));
         button(t("3. Toegankelijkheid (Accessibility)"), accessibility());
     }
 
@@ -161,7 +168,7 @@ public class SetupActivity extends Activity {
         toggle(t("Altijd openen bij Samsung DeX"), store.auto(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.auto(c); }
         });
-        toggle(t("Ook als DeX op het tabletscherm zelf draait"), store.autoInternal(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("Ook als DeX op het scherm van je toestel zelf draait"), store.autoInternal(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.autoInternal(c); }
         });
 
@@ -177,32 +184,6 @@ public class SetupActivity extends Activity {
         });
         text(t("Muis en toetsenbord worden vanzelf herkend. In games werkt de joystick standaard gewoon. "
                 + "Hou de Xbox-knop ingedrukt om dat per app om te wisselen."), 16, 0xFFB4B9C2, 6);
-    }
-
-    private void logos() {
-        LinearLayout line = new LinearLayout(this);
-        for (int i : Logo.NUMBERS) {
-            final int n = i;
-            ImageView v = new ImageView(this);
-            v.setImageResource(Logo.still(n));
-            v.setAdjustViewBounds(true);
-            v.setContentDescription(Logo.name(n));
-            v.setFocusable(true);
-            int b = dp(3);
-            v.setPadding(b, b, b, b);
-            v.setBackgroundColor(n == store.logo() ? 0xFF8AB4F8 : 0x00000000);
-            v.setForeground(getDrawable(android.R.drawable.list_selector_background));
-            v.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View x) {
-                    Logo.choose(SetupActivity.this, store, n);
-                    fill();
-                }
-            });
-            line.addView(v, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(12);
-        box.addView(line, lp);
     }
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }

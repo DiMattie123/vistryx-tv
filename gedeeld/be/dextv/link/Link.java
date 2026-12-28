@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.link;
 
 import java.io.BufferedInputStream;
@@ -23,23 +23,18 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Let op: een oudere gsm-app die al gekoppeld is, moet altijd kunnen verbinden om zichzelf bij te werken. Verander dus
- * niets aan het aanmelden met een geheim (KNOWN, "hi", "ok") en aan "version", "update" en UPDATE.
- *
  * Versleutelde verbinding tussen DeX TV en de gsm-app; beide apps gebruiken dit bestand.
  * Een gekoppelde gsm bewijst met een gedeeld geheim wie hij is. Een nieuwe gsm spreekt eerst een eenmalige sleutel af
  * (ECDH) en bewijst daarover dat hij de pincode kent, zie Pair. Elk bericht is versleuteld en genummerd (AES-GCM).
  */
 public final class Link {
-    public static final int TEXT = 1, IMAGE = 2, APP = 3, UPDATE = 4;
-    /** Een stuk H.264, met ervoor een byte: 1 = instellingen van de codec, 2 = beeld waar je kan beginnen. Enkel na "v 2". */
-    public static final int VIDEO = 5;
-    /** Voor wie wat luistert, en de vraag en het antwoord waarmee de gsm de tablet vindt. */
-    public static final int PORT = 8765, FIND_PORT = 8764;
-    public static final String ASK = "DEXTV?1", ANSWER = "DEXTV!1";
+    public static final int TEXT = 1, APP = 3;
+    /** Eigen poorten en woorden: de testversie en de gewone DeX TV vinden elkaar niet. Voor wie wat luistert, en de vraag en het antwoord waarmee de gsm de tablet vindt. */
+    public static final int PORT = 8775, FIND_PORT = 8774;
+    public static final String ASK = "DEXTVTEST?1", ANSWER = "DEXTVTEST!1";
     public static final int ID = 16, SECRET = 32;
 
-    private static final int MAGIC = 0x44585431, NONCE = 16, KEY_LIMIT = 200;
+    private static final int MAGIC = 0x44585458, NONCE = 16, KEY_LIMIT = 200;
     private static final Charset UTF8 = StandardCharsets.UTF_8;
     private static final SecureRandom RANDOM = new SecureRandom();
 

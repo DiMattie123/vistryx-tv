@@ -1,4 +1,4 @@
-# Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+# Gemaakt door DiMattie123 · © 2026
 # test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
 # test/runtest.sh tv <argumenten>     draait met de resources van DeX TV; gsm <argumenten> met die van de gsm-app
 set -e
@@ -11,11 +11,11 @@ if [ "$WHAT" = compile ]; then
   javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d /tmp/tc $(find src gedeeld gsm/src out/gen gsm/out/gen test -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
   exit
 fi
-if [ "$WHAT" = gsm ]; then DIR=gsm PKG=be.dextv.remote MIN=26; else DIR=. PKG=be.dextv.launcher MIN=30; fi
+if [ "$WHAT" = gsm ]; then DIR=gsm PKG=be.dextv.remote MIN=26; else DIR=. PKG=be.dextv.launcher MIN=34; fi
 C=/tmp/tc-$WHAT/com/android/tools; mkdir -p $C
 cat > $C/test_config.properties <<P
 android_merged_manifest=$R/$DIR/out/AndroidManifest.xml
-android_resource_apk=$R/$DIR/out/base.apk
+android_resource_apk=$R/$DIR/out/test.apk
 android_custom_package=$PKG
 P
 sed "0,/<uses-permission/s/<uses-permission/<uses-sdk android:minSdkVersion=\"$MIN\" android:targetSdkVersion=\"34\"\/><uses-permission/; s/android:name=\"\./android:name=\"$PKG./" $DIR/AndroidManifest.xml > $DIR/out/AndroidManifest.xml.$$ && mv $DIR/out/AndroidManifest.xml.$$ $DIR/out/AndroidManifest.xml

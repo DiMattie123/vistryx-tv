@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+// Gemaakt door DiMattie123 · © 2026
 package be.dextv.remote;
 
 import static be.dextv.link.Taal.t;
@@ -42,11 +42,9 @@ import java.util.Map;
 
 /** De afstandsbediening: een lijst met tablets, het ingeven van de pincode, en de knoppen. */
 public final class RemoteActivity extends Activity {
-    private static final int LIST = 0, PIN = 1, REMOTE = 2, SETTINGS = 3, HISTORY = 4, CHOOSE = 5;
-    static final int KEYS = 0, MOUSE = 1, APPS = 2, SCREEN = 3;
+    private static final int LIST = 0, PIN = 1, REMOTE = 2, SETTINGS = 3, CHOOSE = 4;
+    static final int KEYS = 0, MOUSE = 1, APPS = 2;
     private static final int SLOW = 7000;
-    /** De eerste versie van DeX TV die deze app begrijpt; aanpassen zodra Link of de opdrachten veranderen. */
-    private static final String DEX_TV = "1.18", FAST_FROM = "1.20", SYNC_FROM = "1.22", OPEN_FROM = "1.23", CHOOSE_FROM = "1.24";
     /** Van de tegel: meteen naar de laatste tablet. */
     static final String OPEN = "be.dextv.remote.OPEN";
 
@@ -61,11 +59,10 @@ public final class RemoteActivity extends Activity {
 
     private float dp;
     private int page = LIST, tab = KEYS, field;
-    private boolean started, mirror, typing, waiting;
+    private boolean started, typing, waiting;
     private LinearLayout root, rows, content;
     private TextView status, tabletName, pinError, fieldHint;
     private EditText pinField, input;
-    private TouchView picture;
     /** Wat de tv van het tekstvak al kreeg. */
     private String typed = "";
     private boolean clearing;
@@ -100,8 +97,6 @@ public final class RemoteActivity extends Activity {
     private long linkAt;
     /** Kan deze tablet links openen? Vanaf DeX TV 1.23. */
     private boolean opens;
-    /** Kan je bij deze tablet zelf apps kiezen? Vanaf DeX TV 1.24. */
-    private boolean chooses;
     private static final int LINK_LIVES = 120000, ANSWER = 4000;
 
     private void take(Intent i) {
@@ -111,14 +106,14 @@ public final class RemoteActivity extends Activity {
             CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
             String url = Video.find(t == null ? null : t.toString());
             if (url == null) { say(t("Je kan enkel een YouTube-link naar je tv sturen.")); return; }
-            if (store.all().isEmpty()) { say(t("Koppel eerst je tablet, en deel de video dan opnieuw.")); return; }
+            if (store.all().isEmpty()) { say(t("Koppel eerst je toestel met DeX, en deel de video dan opnieuw.")); return; }
             link = url;
             linkAt = SystemClock.elapsedRealtime();
         }
         if (store.all().isEmpty() || page == PIN) return;
         store.auto(true);
         if (demo != null) { demo = null; tablet = null; }
-        if (page == SETTINGS || page == HISTORY) page = LIST;
+        if (page == SETTINGS) page = LIST;
         if (!started) return; // onStart verbindt
         if (conn == null) { open(tablet != null ? tablet : store.all().get(0)); return; }
         showRemote();
@@ -143,7 +138,7 @@ public final class RemoteActivity extends Activity {
         @Override public void run() {
             if (link == null || opens || conn == null || !conn.up()) return;
             link = null;
-            say(t("Delen naar tv vraagt DeX TV ") + OPEN_FROM + t(" op je tablet."));
+            say(t("Je tv kon deze video niet openen. Installeer van DeX TV en DeX TV Remote de nieuwste testversie."));
         }
     };
 
@@ -175,7 +170,7 @@ public final class RemoteActivity extends Activity {
     protected void onStart() {
         super.onStart();
         started = true;
-        if (demo != null || page == SETTINGS || page == HISTORY) return; // blijft gewoon staan
+        if (demo != null || page == SETTINGS) return; // blijft gewoon staan
         Tablets.Tablet last = store.all().isEmpty() ? null : store.all().get(0);
         if (tablet != null && tablet.secret != null) open(tablet);
         else if (tablet == null && last != null && store.auto()) open(last);
@@ -195,7 +190,7 @@ public final class RemoteActivity extends Activity {
         if (conn != null) conn.stop();
         conn = null;
         handler.removeCallbacks(slow);
-        waiting = updating = false;
+        waiting = false;
     }
 
     private void stopFinder() {
@@ -211,8 +206,8 @@ public final class RemoteActivity extends Activity {
         demo = null;
         if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
         tablet = t;
-        mirror = noFast = syncs = opens = chooses = langs = false;
-        field = fast = 0;
+        opens = false;
+        field = 0;
         if (t.secret != null) showRemote(); else showPin();
         conn = new Conn(this, store, t, new Conn.Listener() {
             @Override public void connecting() {
@@ -228,13 +223,12 @@ public final class RemoteActivity extends Activity {
                 waiting = false;
                 tablet = now;
                 store.auto(true);
-                if (page != SETTINGS && page != HISTORY) {
+                if (page != SETTINGS) {
                     if (page != REMOTE) showRemote();
                     tabletName.setText(now.name);
                     updateStatus(null);
                 }
                 watch();
-                send("version " + code());
                 deliver();
             }
             @Override public void pin(int left) {
@@ -255,19 +249,10 @@ public final class RemoteActivity extends Activity {
                 say(why);
             }
             @Override public void text(String s) { told(s); }
-            @Override public void image(Bitmap b) { if (picture != null && film == null) picture.image(b); }
-            @Override public void video(byte[] data) { Film f = film; if (f != null) f.add(data); }
             @Override public void app(String id, String name, Bitmap tile) {
                 if (id.startsWith("?")) { thumb(id.substring(1), tile); return; }
                 coming.add(new Shortcut(id, name, tile));
                 if (coming.size() == expected) showApps();
-            }
-            @Override public void update(byte[] apk) {
-                if (!updating) return; // enkel als je er zelf om vroeg
-                updating = false;
-                try { Updater.install(RemoteActivity.this, apk); updateResult(); }
-                catch (java.io.IOException e) { say(t("Bijwerken lukte niet. Probeer het later opnieuw.")); }
-                catch (RuntimeException e) { say(t("Je gsm hield de update tegen. Staat Auto Blocker nog aan?")); }
             }
         });
     }
@@ -279,20 +264,7 @@ public final class RemoteActivity extends Activity {
     };
 
     private void told(String s) {
-        if (s.startsWith("mirror ")) {
-            mirror = s.endsWith("1");
-            if (!mirror && tab == SCREEN) tab = KEYS;
-            if (page == REMOTE) {
-                showRemote();
-                if (tab == SCREEN) watch();
-            }
-        } else if (s.startsWith("picture ")) {
-            syncs = true;
-            boolean m = s.charAt(8) == '1', f = s.charAt(10) == '1';
-            if (store.wish() && (m != store.mirror() || f != store.fast())) sendPicture();
-            else store.picture(m, f, false);
-            if (page == SETTINGS) showSettings();
-        } else if (s.startsWith("lang ") && java.util.Arrays.asList(be.dextv.link.Taal.CODES).contains(s.substring(5))) {
+        if (s.startsWith("lang ") && java.util.Arrays.asList(be.dextv.link.Taal.CODES).contains(s.substring(5))) {
             language(s.substring(5));
         } else if (s.startsWith("field ")) {
             field = s.charAt(6) - '0';
@@ -302,34 +274,15 @@ public final class RemoteActivity extends Activity {
             expected = Integer.parseInt(s.substring(5));
             coming.clear();
             if (expected == 0) showApps();
-        } else if (s.startsWith("fast ")) {
-            fast = s.charAt(5) - '0';
-            noFast = false;
-            if (page == REMOTE && tab == SCREEN) { showRemote(); watch(); }
-            if (page == SETTINGS) showSettings();
-        } else if (s.startsWith("size ")) {
-            String[] f = s.split(" ");
-            if (film != null) film.size(Integer.parseInt(f[1]), Integer.parseInt(f[2]));
-        } else if (s.startsWith("nofast ")) {
-            slowly(t("Vlot beeld lukt nu niet. ") + s.substring(7) + t(" Je ziet nu het gewone beeld."));
-        } else if (s.startsWith("adb ")) {
-            say(s.equals("adb ok") ? t("Gekoppeld. Het vlotte beeld start nu.") : s.substring(7));
-        } else if (s.startsWith("newer ")) {
-            offer(s.substring(6));
         } else if (s.equals("can open")) {
             opens = true;
             deliver();
-        } else if (s.equals("can choose")) {
-            chooses = true;
         } else if (s.startsWith("choice ")) {
             if (page == CHOOSE) fillChoice(s);
         } else if (s.equals("opened")) {
             say(t("De video opent op je tv."));
         } else if (s.equals("noapp")) {
             say(t("Die app kon niet openen op de tv."));
-        } else if (s.startsWith("shot ") && picture != null) {
-            picture.image(null);
-            picture.hint(t("De tablet geeft nu geen beeld door.\nJe kan de knoppen wel gebruiken."));
         }
     }
 
@@ -348,7 +301,6 @@ public final class RemoteActivity extends Activity {
         demo = new Demo();
         tablet = new Tablets.Tablet("simulatie", t("Voorbeeld-tv"), "", 0, null);
         demoApps();
-        mirror = store.mirror();
         field = 2;
         tab = KEYS;
         showRemote();
@@ -356,15 +308,14 @@ public final class RemoteActivity extends Activity {
 
     private void demoApps() {
         shortcuts = new java.util.ArrayList<Shortcut>();
-        for (String id : demo.chosen) shortcuts.add(new Shortcut(id, Demo.APPS[Integer.parseInt(id)], demo.tile(Integer.parseInt(id))));
+        for (String id : demo.chosen) shortcuts.add(new Shortcut(id, t(Demo.APPS[Integer.parseInt(id)]), demo.tile(Integer.parseInt(id))));
     }
 
     private void stopDemo() {
         demo = null;
         tablet = null;
-        hold = 0;
         shortcuts = null;
-        mirror = typing = false;
+        typing = false;
         field = 0;
         tab = KEYS;
         showSettings();
@@ -380,10 +331,9 @@ public final class RemoteActivity extends Activity {
             for (int i = 0; i < Demo.APPS.length; i++) thumb(String.valueOf(i), demo.tile(i));
             return;
         }
-        if (s.equals("q") || s.startsWith("v ")) { if (picture != null) picture.image(demo.picture()); return; }
+        if (s.equals("q")) return;
         String did = demo.send(s);
         if (did != null && status != null) status.setText(t("Simulatie: ") + did);
-        if (picture != null) picture.image(demo.picture());
     }
 
     private void showSettings() {
@@ -397,8 +347,7 @@ public final class RemoteActivity extends Activity {
         ScrollView s = new ScrollView(this);
         s.addView(rows);
         root.addView(s, lp(-1, 0, 1));
-        pictureCards();
-        if (demo == null) card(t("Simulatiemodus"), t("Bekijk de app met een nagebootste tv, zonder je tablet"), new Runnable() { @Override public void run() { startDemo(); } }, null);
+        if (demo == null) card(t("Simulatiemodus"), t("Bekijk de app met een nagebootste tv, zonder verbinding"), new Runnable() { @Override public void run() { startDemo(); } }, null);
         final boolean keys = store.volume();
         card(t("Volumeknoppen"), keys ? t("Aan, de knoppen van je gsm regelen je tv terwijl de afstandsbediening open is") : t("Uit, ze regelen je gsm zelf"), new Runnable() {
             @Override public void run() { store.volume(!keys); showSettings(); }
@@ -412,70 +361,28 @@ public final class RemoteActivity extends Activity {
                 Tik.tap(root);
             }
         }, null);
-        card(t("Taal van de app"), be.dextv.link.Taal.NAMES[be.dextv.link.Taal.index()] + (!store.langWish() ? "" : conn != null && conn.up() && !langs ? t("\nVraagt DeX TV ") + LANG_FROM + t(" op je tablet") : t("\nGaat ook op je tablet in zodra je verbindt")), new Runnable() {
+        card(t("Taal van de app"), be.dextv.link.Taal.NAMES[be.dextv.link.Taal.index()] + (!store.langWish() ? "" : t("\nGaat ook in DeX TV in zodra je verbindt")), new Runnable() {
             @Override public void run() { askLanguage(); }
         }, null);
         card(t("Thema"), t(LOOKS[store.look()]), new Runnable() { @Override public void run() { askLook(); } }, null);
-        TextView dev = label(t("Ontwikkelaarsopties"), 15, Look.grey, false);
-        dev.setPadding(px(4), px(14), 0, px(10));
-        rows.addView(dev, lp(-1, -2, 0));
-        card(t("Updatelog"), t("Wat er per versie nieuw en veranderd is"), new Runnable() { @Override public void run() { showHistory(); } }, null);
+        card(t("Licenties"), t("Wat van anderen is"), new Runnable() { @Override public void run() { licences(); } }, null);
         root.addView(wide(t("Terug"), false, new Runnable() { @Override public void run() { leaveSettings(); } }));
         // Dezelfde voettekst als onder de instellingen van DeX TV.
-        TextView maker = label(t("DeX TV Remote is gemaakt door DiMattie123"), 13.5f, Look.text, true);
+        TextView maker = label(t("DeX TV Remote, gemaakt door DiMattie123"), 13.5f, Look.text, true);
         maker.setGravity(Gravity.CENTER);
         maker.setPadding(0, px(16), 0, 0);
         root.addView(maker, lp(-1, -2, 0));
-        root.addView(small(t("Versie ") + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + t(" · Licentie: zie LICENSE"), 4));
-        root.addView(small(t("Voor DeX TV ") + DEX_TV + t(" of nieuwer, vlot beeld vanaf ") + FAST_FROM, 4));
-    }
-
-    /** Kent de verbonden tablet deze instellingen? Vanaf DeX TV 1.22. */
-    private boolean syncs;
-
-    /** Dezelfde twee keuzes als op de tablet bij Instellingen > Gsm; wat je hier kiest, verandert ook daar. */
-    private void pictureCards() {
-        final boolean on = store.mirror(), vlot = store.fast(), linked = conn != null && conn.up();
-        String later = !store.wish() ? "" : linked && !syncs ? t("\nVraagt DeX TV ") + SYNC_FROM + t(" op je tablet") : linked ? "" : t("\nGaat in zodra je verbindt met je tablet");
-        card(t("Schermmodus"), (on ? t("Aan, je ziet en bedient het DeX-scherm bij Scherm") : t("Uit, enkel de afstandsbediening")) + later, new Runnable() {
-            @Override public void run() { choosePicture(!on, vlot); }
-        }, null);
-        if (on) card(t("Soort beeld"), t(KINDS[vlot ? 1 : 0]) + (vlot && linked && fast == 1 ? t("\nNog één keer koppelen, bij Scherm") : ""), new Runnable() {
-            @Override public void run() {
-                new AlertDialog.Builder(RemoteActivity.this).setTitle(t("Soort beeld")).setSingleChoiceItems(all(KINDS), vlot ? 1 : 0, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int n) { d.dismiss(); choosePicture(true, n == 1); }
-                }).setNegativeButton(t("Annuleren"), null).show();
-            }
-        }, null);
-    }
-
-    private static final String[] KINDS = {"Gewoon, ongeveer 3 beelden per seconde", "Vlot met scrcpy, experimenteel"};
-
-    private void choosePicture(boolean on, boolean vlot) {
-        if (on == store.mirror() && vlot == store.fast()) return;
-        store.picture(on, vlot, true);
-        if (syncs) sendPicture();
-        if (page == SETTINGS) showSettings();
-    }
-
-    private void sendPicture() {
-        if (conn != null && conn.up()) conn.send("set picture " + (store.mirror() ? 1 : 0) + " " + (store.fast() ? 1 : 0));
+        root.addView(small(t("Testversie ") + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + t(" DiMattie123 · Op eigen risico"), 4));
+        root.addView(small(t("Werkt enkel met de testversie van DeX TV. Geen product van Samsung. Samsung en Samsung DeX zijn merken van Samsung Electronics."), 4));
     }
 
     /** Terug naar waar je was: de afstandsbediening, de simulatie of de lijst. */
     private void leaveSettings() {
         if (tablet == null) { showList(); return; }
-        if (demo != null) {
-            mirror = store.mirror();
-            if (!mirror && tab == SCREEN) tab = KEYS;
-        } else if (conn == null) { open(tablet); return; }
+        if (demo == null && conn == null) { open(tablet); return; }
         showRemote();
         watch();
     }
-
-    private static final String LANG_FROM = "1.27";
-    /** Kent de verbonden tablet de taalkeuze? */
-    private boolean langs;
 
     private static String[] all(String[] nl) {
         String[] out = new String[nl.length];
@@ -492,7 +399,7 @@ public final class RemoteActivity extends Activity {
                 if (code.equals(be.dextv.link.Taal.code())) return;
                 be.dextv.link.Taal.set(RemoteActivity.this, code);
                 store.langWish(true); // tot de tablet hetzelfde zegt
-                if (langs && conn != null && conn.up()) conn.send("set lang " + code);
+                if (conn != null && conn.up()) conn.send("set lang " + code);
                 showSettings();
             }
         }).setNegativeButton(t("Annuleren"), null).show();
@@ -500,7 +407,6 @@ public final class RemoteActivity extends Activity {
 
     /** De taal van de tablet, bij het verbinden en telkens ze daar verandert. */
     private void language(String code) {
-        langs = true;
         String mine = be.dextv.link.Taal.code();
         if (store.langWish() && !code.equals(mine)) { conn.send("set lang " + mine); return; }
         boolean wished = store.langWish();
@@ -508,7 +414,6 @@ public final class RemoteActivity extends Activity {
         if (!code.equals(mine)) be.dextv.link.Taal.set(this, code);
         else if (!wished) return;
         if (page == SETTINGS) showSettings();
-        else if (page == HISTORY) showHistory();
         else if (page == CHOOSE) showChoose();
         else if (page == REMOTE) { showRemote(); watch(); }
     }
@@ -526,32 +431,14 @@ public final class RemoteActivity extends Activity {
         }).setNegativeButton(t("Annuleren"), null).show();
     }
 
-    private void showHistory() {
-        clear(HISTORY);
-        root.addView(label(t("Updatelog"), 26, Look.text, true));
-        ScrollView s = new ScrollView(this);
-        LinearLayout l = line(LinearLayout.VERTICAL);
-        s.addView(l);
-        LinearLayout.LayoutParams sp = lp(-1, 0, 1);
-        sp.topMargin = px(14);
-        root.addView(s, sp);
-        for (be.dextv.link.History h : be.dextv.link.History.read(this)) {
-            LinearLayout c = line(LinearLayout.VERTICAL);
-            c.setGravity(Gravity.START);
-            c.setPadding(px(18), px(14), px(18), px(16));
-            c.setBackground(round(Look.card, 18));
-            c.addView(label(t("Versie ") + h.version + (h.version.equals(versionName()) ? t("  ·  deze versie") : ""), 18, Look.text, true));
-            TextView d = label(h.date(), 13.5f, Look.grey, false);
-            d.setPadding(0, px(3), 0, px(10));
-            c.addView(d);
-            TextView t = label(h.text(), 15, Look.text, false);
-            t.setLineSpacing(px(4), 1);
-            c.addView(t);
-            LinearLayout.LayoutParams p = lp(-1, -2, 0);
-            p.bottomMargin = px(10);
-            l.addView(c, p);
+    private void licences() {
+        StringBuilder b = new StringBuilder(t("Pictogrammen: ")).append("Material Icons, Google (Apache License 2.0).\n\n");
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenties/apache-2.0.txt"), "UTF-8"))) {
+            for (String l = r.readLine(); l != null; l = r.readLine()) b.append(l.trim()).append('\n');
+        } catch (java.io.IOException e) {
+            android.util.Log.w("DexTVRemote", "Geen licentietekst", e);
         }
-        root.addView(wide(t("Terug"), false, new Runnable() { @Override public void run() { showSettings(); } }));
+        new AlertDialog.Builder(this).setTitle(t("Licenties")).setMessage(b.toString().replaceAll("(?<!\n)\n(?!\n)", " ")).setPositiveButton(t("Sluiten"), null).show();
     }
 
     private String versionName() {
@@ -569,140 +456,9 @@ public final class RemoteActivity extends Activity {
 
     private void button(String name) { send("b " + name); }
 
-    // ---------------------------------------------------------------- bijwerken
-
-    /** later: je wil het nu niet. allowing: je bent in de instellingen van Android. updating: het bestand is onderweg. */
-    private boolean later, allowing, updating;
-
-    private long code() { return Updater.code(this); }
-
-    /** Zolang wachten we na het venster van Android op een antwoord, voor we zeggen dat er niets gebeurde. */
-    private static final int NO_ANSWER = 10000;
-    private final Runnable noAnswer = new Runnable() {
-        @Override public void run() { if (Updater.open(RemoteActivity.this)) updateFailed(Updater.blocked()); }
-    };
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        Updater.screen = this;
-        updateResult();
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        if (Updater.screen == this) Updater.screen = null;
-        handler.removeCallbacks(noAnswer); // het venster van Android staat open
-    }
-
-    /** Toont hoe het bijwerken afliep: gelukt, mislukt, of na even wachten geen antwoord. */
-    void updateResult() {
-        handler.removeCallbacks(noAnswer);
-        if (!Updater.open(this)) return;
-        if (Updater.done(this)) {
-            Updater.seen(this);
-            new AlertDialog.Builder(this).setTitle(t("Bijwerken is gelukt"))
-                    .setMessage(t("Je gebruikt nu DeX TV Remote ") + versionName() + t(". Wat er nieuw is, lees je bij Instellingen > Updatelog."))
-                    .setPositiveButton(t("Oké"), null).show();
-        } else if (Updater.failure(this) != null) updateFailed(Updater.failure(this));
-        else handler.postDelayed(noAnswer, NO_ANSWER);
-    }
-
-    private void updateFailed(String why) {
-        Updater.seen(this);
-        if (isFinishing()) return;
-        new AlertDialog.Builder(this).setTitle(t("Bijwerken is niet gelukt")).setMessage(why)
-                .setNegativeButton(t("Sluiten"), null).setPositiveButton(t("Opnieuw"), new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        if (conn != null && conn.up()) allowOrFetch();
-                        else { later = false; say(t("Verbind eerst met je tablet. Dan komt de vraag vanzelf terug.")); }
-                    }
-                }).show();
-    }
-
-    /** De tablet heeft een nieuwere versie van deze app bij zich. */
-    private void offer(String version) {
-        if (allowing) { // net terug uit de instellingen van Android
-            allowing = false;
-            if (getPackageManager().canRequestPackageInstalls()) { fetch(); return; }
-        }
-        if (later || updating || isFinishing()) return;
-        later = true; // eén keer vragen per keer dat je de app opent
-        new AlertDialog.Builder(this).setTitle(t("DeX TV Remote bijwerken?"))
-                .setMessage(t("Je tablet heeft versie ") + version + t(" bij zich. Ze komt via je wifi van de tablet, niet van het internet.\n\n"
-                        + "Heeft je gsm Auto Blocker? Zet die eerst even uit bij Instellingen > Beveiliging en privacy."))
-                .setNegativeButton(t("Later"), null).setPositiveButton(t("Bijwerken"), new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) { allowOrFetch(); }
-                }).show();
-    }
-
-    private void allowOrFetch() {
-        if (getPackageManager().canRequestPackageInstalls()) { fetch(); return; }
-        allowing = true;
-        say(t("Zet de schakelaar aan en keer terug."));
-        try {
-            startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName())));
-        } catch (android.content.ActivityNotFoundException e) {
-            allowing = false;
-            say(t("Je gsm laat dit niet toe."));
-        }
-    }
-
-    private void fetch() {
-        updating = true;
-        send("update");
-    }
-
-    /** Het beeld komt enkel binnen terwijl je ernaar kijkt. */
+    /** De tegels, terwijl je ernaar kijkt. */
     private void watch() {
-        send(page != REMOTE || tab != SCREEN ? "v 0" : filming() ? "v 2" : "v 1");
         if (page == REMOTE && tab == APPS) send("q");
-    }
-
-    // ---------------------------------------------------------------- vlot beeld
-
-    /** Van de tablet: 0 = gewoon beeld, 1 = vlot beeld maar nog te koppelen, 2 = vlot beeld. */
-    private int fast;
-    /** Het lukte niet; tot je opnieuw naar Scherm gaat, volstaat het gewone beeld. */
-    private boolean noFast;
-    private volatile Film film;
-
-    private boolean filming() { return fast == 2 && !noFast && demo == null; }
-
-    private void slowly(String why) {
-        noFast = true;
-        say(why);
-        if (page == REMOTE && tab == SCREEN) { showRemote(); watch(); }
-    }
-
-    private Film film() {
-        return new Film(this, new Film.Listener() {
-            @Override public void playing(float ratio) { if (picture != null) picture.live(ratio); }
-            @Override public void speed(int fps) { if (status != null && up()) status.setText(t("Verbonden · vlot beeld, {0} beelden per seconde", fps)); }
-            @Override public void broken() { slowly(t("Je gsm kan het vlotte beeld niet afspelen. Je ziet nu het gewone beeld.")); }
-        });
-    }
-
-    private void askCode() {
-        final EditText e = new EditText(this);
-        e.setHint(t("6 cijfers"));
-        e.setSingleLine();
-        e.setInputType(InputType.TYPE_CLASS_NUMBER);
-        e.setFilters(new InputFilter[] {new InputFilter.LengthFilter(6)});
-        e.setContentDescription(t("Koppelcode"));
-        FrameLayout f = new FrameLayout(this);
-        f.setPadding(px(22), px(6), px(22), 0);
-        f.addView(e);
-        new AlertDialog.Builder(this).setTitle(t("Vlot beeld koppelen")).setMessage(t("Open op je tablet Developer options > Wireless debugging > Pair device with pairing code. "
-                + "Laat dat venster open en geef hier de code in.\n\nAlle stappen staan op de tv bij Instellingen > Gsm > Soort beeld.")).setView(f)
-                .setNegativeButton(t("Annuleren"), null).setPositiveButton(t("Koppelen"), new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int w) {
-                        if (e.length() != 6) { say(t("De code heeft 6 cijfers.")); return; }
-                        say(t("Koppelen…"));
-                        send("adb " + e.getText());
-                    }
-                }).show();
     }
 
     /** Een app in het tabblad Apps. */
@@ -780,8 +536,7 @@ public final class RemoteActivity extends Activity {
     private TextView chooseButton() {
         return wide(t("Apps kiezen"), false, new Runnable() {
             @Override public void run() {
-                if (demo != null || up() && chooses) showChoose();
-                else say(up() ? t("Zelf apps kiezen vraagt DeX TV ") + CHOOSE_FROM + t(" op je tablet.") : t("Er is nu even geen verbinding met je tablet."));
+                if (linked()) showChoose();
             }
         });
     }
@@ -805,13 +560,12 @@ public final class RemoteActivity extends Activity {
         follow.setVisibility(View.GONE);
         root.addView(follow);
         root.addView(wide(t("Klaar"), true, new Runnable() { @Override public void run() { leaveChoose(); } }));
-        send("v 0");
         send("list");
     }
 
     private boolean linked() {
         if (up()) return true;
-        say(t("Er is nu even geen verbinding met je tablet."));
+        say(t("Er is nu even geen verbinding met DeX TV."));
         return false;
     }
 
@@ -892,32 +646,14 @@ public final class RemoteActivity extends Activity {
         rows = content = grid = null;
         status = tabletName = pinError = fieldHint = null;
         pinField = input = null;
-        picture = null;
-        film = null;
         int pad = px(18);
         root.setPadding(pad, pad, pad, pad);
-        setRequestedOrientation(page != REMOTE || tab != SCREEN || hold < 0 ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                : hold > 0 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_USER);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         bars();
     }
 
-    /** Bij Scherm: 0 = draait mee met de gsm, 1 = liggend en -1 = staand, met de knop gekozen, ook als draaien op de gsm vaststaat. */
-    private int hold;
-
-    private boolean flat() {
-        return page == REMOTE && tab == SCREEN && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-    }
-
-    private void hold(int way) {
-        hold = way;
-        showRemote();
-        watch();
-    }
-
-    /** Liggend krijgt het beeld het hele scherm. */
     private void bars() {
         int f = Look.light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0;
-        if (flat()) f |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
         getWindow().getDecorView().setSystemUiVisibility(f);
     }
 
@@ -991,7 +727,7 @@ public final class RemoteActivity extends Activity {
         set.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { stopFinder(); showSettings(); } });
         top.addView(set);
         root.addView(top);
-        TextView sub = label(t("Tablets op je wifi"), 15, Look.grey, false);
+        TextView sub = label(t("Toestellen met DeX TV op je wifi"), 15, Look.grey, false);
         sub.setPadding(0, px(4), 0, px(14));
         root.addView(sub);
         ScrollView s = new ScrollView(this);
@@ -999,7 +735,7 @@ public final class RemoteActivity extends Activity {
         s.addView(rows);
         root.addView(s, lp(-1, 0, 1));
         root.addView(wide(t("Zelf een adres ingeven"), false, new Runnable() { @Override public void run() { askAddress(); } }));
-        root.addView(small(t("Versie ") + versionName() + t(" · voor DeX TV ") + DEX_TV + t(" of nieuwer"), 12));
+        root.addView(small(t("Testversie ") + versionName() + t(" · werkt enkel met de testversie van DeX TV"), 12));
         fillList();
         if (finder == null && started) finder = new Finder(this, new Finder.Listener() {
             @Override public void found(final Tablets.Tablet t) {
@@ -1020,8 +756,8 @@ public final class RemoteActivity extends Activity {
             row(f == null ? t : new Tablets.Tablet(t.id, f.name, f.host, f.port, t.secret), f == null ? t("Gekoppeld, nu niet gevonden") : t("Gekoppeld, klaar om te verbinden"));
         }
         for (Tablets.Tablet t : found.values()) if (store.find(t.id) == null) row(t, t("Nieuw, koppelen met een pincode"));
-        TextView t = label((rows.getChildCount() == 0 ? t("Zoeken…\n\n") : "") + t("Staat je tablet er niet bij? Start DeX en zet op de tv bij Instellingen > Gsm de afstandsbediening aan. "
-                + "Je gsm en je tablet moeten op dezelfde wifi zitten."), 14, Look.grey, false);
+        TextView t = label((rows.getChildCount() == 0 ? t("Zoeken…\n\n") : "") + t("Staat je toestel er niet bij? Start DeX en zet op de tv bij Instellingen > Gsm de afstandsbediening aan. "
+                + "Je gsm en dat toestel moeten op dezelfde wifi zitten."), 14, Look.grey, false);
         t.setPadding(px(4), px(12), px(4), px(12));
         rows.addView(t, lp(-1, -2, 0));
     }
@@ -1076,7 +812,7 @@ public final class RemoteActivity extends Activity {
         FrameLayout f = new FrameLayout(this);
         f.setPadding(px(22), px(6), px(22), 0);
         f.addView(e);
-        new AlertDialog.Builder(this).setTitle(t("Adres van de tablet")).setMessage(t("Het staat op de tv bij Instellingen > Gsm.")).setView(f)
+        new AlertDialog.Builder(this).setTitle(t("Adres van je toestel met DeX")).setMessage(t("Het staat op de tv bij Instellingen > Gsm.")).setView(f)
                 .setNegativeButton(t("Annuleren"), null).setPositiveButton(t("Verbinden"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         Tablets.Tablet t = byAddress(e.getText().toString());
@@ -1159,14 +895,12 @@ public final class RemoteActivity extends Activity {
         boolean keep = page == REMOTE && status != null;
         CharSequence was = keep ? status.getText() : "";
         clear(REMOTE);
-        boolean flat = flat();
-        if (flat) root.setPadding(px(4), px(4), px(4), px(4));
         LinearLayout top = line(LinearLayout.HORIZONTAL);
         tabletName = label(tablet.name, 19, Look.text, true);
         tabletName.setSingleLine();
         tabletName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         top.addView(tabletName, lp(0, -2, 1));
-        TextView other = label(demo != null ? t("Stoppen") : t("Tablets"), 14, Look.accent, true);
+        TextView other = label(demo != null ? t("Stoppen") : t("Toestellen"), 14, Look.accent, true);
         other.setPadding(px(14), px(8), px(4), px(8));
         other.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (demo != null) stopDemo(); else toList(); } });
         ImageButton set = new ImageButton(this);
@@ -1179,15 +913,13 @@ public final class RemoteActivity extends Activity {
         top.addView(other);
         status = label("", 13.5f, Look.grey, false);
         status.setPadding(0, px(2), 0, px(10));
-        if (!flat) {
-            root.addView(top);
-            root.addView(status);
-            tabs();
-        }
-        content = line(flat ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        root.addView(top);
+        root.addView(status);
+        tabs();
+        content = line(LinearLayout.VERTICAL);
         root.addView(content, lp(-1, 0, 1));
-        if (tab == SCREEN) screen(flat); else if (tab == MOUSE) mouse(); else if (tab == APPS) apps(); else keys();
-        if (!flat) typeBar();
+        if (tab == MOUSE) mouse(); else if (tab == APPS) apps(); else keys();
+        typeBar();
         status.setText(was);
         updateStatus(up() ? null : was.length() > 0 ? was.toString() : t("Verbinden met ") + tablet.name + "…");
         updateField();
@@ -1196,8 +928,8 @@ public final class RemoteActivity extends Activity {
     private void tabs() {
         LinearLayout l = line(LinearLayout.HORIZONTAL);
         l.setBackground(round(Look.card, 22));
-        String[] names = {t("Knoppen"), t("Muis"), t("Apps"), t("Scherm")};
-        for (int i = 0; i < (mirror ? 4 : 3); i++) {
+        String[] names = {t("Knoppen"), t("Muis"), t("Apps")};
+        for (int i = 0; i < names.length; i++) {
             final int n = i;
             TextView t = label(names[i], 14.5f, i == tab ? Look.on : Look.text, true);
             t.setGravity(Gravity.CENTER);
@@ -1211,15 +943,13 @@ public final class RemoteActivity extends Activity {
 
     void tab(int n) {
         tab = n;
-        noFast = false;
-        hold = 0;
         showRemote();
         watch();
     }
 
     private void updateStatus(String busy) {
         if (status == null) return;
-        status.setText(busy != null ? busy : demo != null ? t("Simulatie, niet verbonden met je tablet") : t("Verbonden"));
+        status.setText(busy != null ? busy : demo != null ? t("Simulatie, niet verbonden met DeX TV") : t("Verbonden"));
         status.setTextColor(busy == null ? Look.good : Look.grey);
         content.setAlpha(busy == null ? 1 : .4f);
     }
@@ -1234,7 +964,6 @@ public final class RemoteActivity extends Activity {
         LinearLayout l = line(LinearLayout.HORIZONTAL);
         icon(l, R.drawable.ic_back, t("Terug"), "back");
         icon(l, R.drawable.ic_home, t("Startscherm van DeX TV"), "home");
-        if (tab == SCREEN) icon(l, R.drawable.ic_wide, t("Liggend scherm"), new Runnable() { @Override public void run() { hold(1); } });
         icon(l, R.drawable.ic_keyboard, t("Typen"), new Runnable() { @Override public void run() { toggleTyping(); } });
         content.addView(l, lp(-1, -2, 0));
     }
@@ -1257,37 +986,14 @@ public final class RemoteActivity extends Activity {
         media();
     }
 
-    private TouchView touch(boolean mirror, String hint) {
-        return new TouchView(this, mirror, hint, new TouchView.Listener() { @Override public void send(String s) { RemoteActivity.this.send(s); } });
+    private TouchView touch(String hint) {
+        return new TouchView(this, hint, new TouchView.Listener() { @Override public void send(String s) { RemoteActivity.this.send(s); } });
     }
 
     private void mouse() {
         LinearLayout.LayoutParams p = lp(-1, 0, 1);
         p.setMargins(px(4), px(14), px(4), px(10));
-        content.addView(touch(false, t("Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken")), p);
-        backAndHome();
-    }
-
-    private void screen(boolean flat) {
-        picture = touch(true, t("Beeld laden…"));
-        FrameLayout both = new FrameLayout(this);
-        if (filming()) both.addView(film = film());
-        both.addView(picture);
-        if (flat) {
-            content.addView(both, lp(0, -1, 1));
-            LinearLayout l = line(LinearLayout.VERTICAL);
-            icon(l, R.drawable.ic_back, t("Terug"), "back");
-            icon(l, R.drawable.ic_home, t("Startscherm van DeX TV"), "home");
-            icon(l, R.drawable.ic_play, t("Afspelen of pauzeren"), "play");
-            icon(l, R.drawable.ic_narrow, t("Staand scherm"), new Runnable() { @Override public void run() { hold(-1); } });
-            content.addView(l, lp(-2, -1, 0));
-            return;
-        }
-        LinearLayout.LayoutParams p = lp(-1, Math.round((getResources().getDisplayMetrics().widthPixels - 2 * px(18)) * 9 / 16f), 0);
-        p.topMargin = px(14);
-        content.addView(both, p);
-        if (fast == 1 && demo == null) content.addView(wide(t("Vlot beeld koppelen"), false, new Runnable() { @Override public void run() { askCode(); } }));
-        pad(content, 1);
+        content.addView(touch(t("Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken")), p);
         backAndHome();
     }
 
@@ -1298,7 +1004,6 @@ public final class RemoteActivity extends Activity {
         look();
         if (was != Look.light && page == LIST) showList();
         if (was != Look.light && page == SETTINGS) showSettings();
-        if (was != Look.light && page == HISTORY) showHistory();
         if (was != Look.light && page == CHOOSE) showChoose();
         if (page == REMOTE) { showRemote(); watch(); }
     }
@@ -1372,7 +1077,6 @@ public final class RemoteActivity extends Activity {
     }
 
     private void toggleTyping() {
-        if (tab == SCREEN && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) return;
         typing = input.getVisibility() == View.VISIBLE && ((View) input.getParent()).getVisibility() != View.VISIBLE || !input.hasFocus();
         updateField();
         InputMethodManager m = getSystemService(InputMethodManager.class);
@@ -1396,7 +1100,7 @@ public final class RemoteActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (page == PIN) toList(); else if (flat()) hold(-1); else if (page == HISTORY) showSettings(); else if (page == CHOOSE) leaveChoose(); else if (page == SETTINGS) leaveSettings(); else if (demo != null) stopDemo(); else super.onBackPressed();
+        if (page == PIN) toList(); else if (page == CHOOSE) leaveChoose(); else if (page == SETTINGS) leaveSettings(); else if (demo != null) stopDemo(); else super.onBackPressed();
     }
 
     private abstract static class Watcher implements TextWatcher {
@@ -1408,5 +1112,4 @@ public final class RemoteActivity extends Activity {
     boolean upForTest() { return conn != null && conn.up(); }
     EditText pinFieldForTest() { return pinField; }
     EditText inputForTest() { return input; }
-    TouchView pictureForTest() { return picture; }
 }

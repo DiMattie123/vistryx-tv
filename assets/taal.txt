@@ -1,11 +1,5 @@
 # Nederlands, Engels, Frans, Spaans, gescheiden door tabs. test/taal.py controleert of er niets ontbreekt.
 Nieuw	New	Nouveau	Nuevo
-Veranderd	Changed	Modifié	Cambios
- is gemaakt door DiMattie123	 was made by DiMattie123	 a été créé par DiMattie123	 ha sido creado por DiMattie123
-Versie 	Version 	Version 	Versión 
- · Licentie: zie LICENSE	 · Licence: see LICENSE	 · Licence : voir LICENSE	 · Licencia: ver LICENSE
-Kleur van de app	App colour	Couleur de l'appli	Color de la app
-Eigen foto	Your own photo	Votre photo	Tu propia foto
 Maanlicht	Moonlight	Clair de lune	Luz de luna
 Avondbergen	Evening mountains	Montagnes du soir	Montañas al anochecer
 Duinen	Dunes	Dunes	Dunas
@@ -56,55 +50,24 @@ Zoals op een Nintendo-controller, ook X en Y	Like a Nintendo controller, X and Y
 X pauzeert, Y dempt, LB en RB wisselen van nummer	X pauses, Y mutes, LB and RB change track	X met en pause, Y coupe le son, LB et RB changent de titre	X pausa, Y silencia, LB y RB cambian de pista
 LB opent, LT gaat terug, View toont de instellingen	LB opens, LT goes back, View shows the settings	LB ouvre, LT revient en arrière, View affiche les paramètres	LB abre, LT vuelve atrás, View muestra los ajustes
 Kies zelf wat elke knop doet	Choose what each button does	Choisissez ce que fait chaque bouton	Elige qué hace cada botón
-Opgeladen	Charged	Chargée	Cargada
 Volledig opgeladen	Fully charged	Entièrement chargée	Carga completa
 Opladen	Charging	En charge	Cargando
- = alles gesloten	 = everything closed	 = tout est fermé	 = todo cerrado
- = onbekend welke app	 = unknown which app	 = appli inconnue	 = app desconocida
  gesloten	 closed	 fermée	 cerrada
- sluit?	 closing?	 se ferme ?	 ¿se cierra?
-(tekst weggelaten)	(text left out)	(texte omis)	(texto omitido)
- gesloten, nu vooraan: 	 closed, now in front: 	 fermée, maintenant au premier plan : 	 cerrada, ahora en primer plano: 
 Joystick is nu de muis in deze app	The joystick is now the mouse in this app	Le joystick est maintenant la souris dans cette appli	El joystick es ahora el ratón en esta app
 Joystick werkt weer gewoon in deze app	The joystick works normally again in this app	Le joystick fonctionne à nouveau normalement dans cette appli	El joystick vuelve a funcionar con normalidad en esta app
 De afstandsbediening kon niet starten. Zet ze uit en weer aan.	The remote could not start. Turn it off and on again.	La télécommande n'a pas pu démarrer. Désactivez-la puis réactivez-la.	El mando a distancia no pudo iniciarse. Desactívalo y vuelve a activarlo.
-Je tablet wordt uitgeschakeld…	Your tablet is shutting down…	Votre tablette s'éteint…	Tu tableta se está apagando…
-Het aan/uit-menu opent niet. Hou de aan/uit-knop van je tablet ingedrukt.	The power menu won't open. Hold the power button on your tablet.	Le menu marche/arrêt ne s'ouvre pas. Maintenez le bouton marche/arrêt de votre tablette.	El menú de apagado no se abre. Mantén pulsado el botón de encendido de la tableta.
-Kies Power off in het aan/uit-menu op je tablet.	Choose Power off in the power menu on your tablet.	Choisissez Éteindre (Power off) dans le menu marche/arrêt de votre tablette.	Elige Apagar (Power off) en el menú de apagado de tu tableta.
+Het aan/uit-menu opent niet. Hou de aan/uit-knop van je toestel ingedrukt.	The power menu won't open. Hold the power button on your device.	Le menu marche/arrêt ne s'ouvre pas. Maintenez le bouton marche/arrêt de votre appareil.	El menú de apagado no se abre. Mantén pulsado el botón de encendido del dispositivo.
+Kies Power off in het aan/uit-menu op je toestel.	Choose Power off in the power menu on your device.	Choisissez Éteindre (Power off) dans le menu marche/arrêt de votre appareil.	Elige Apagar (Power off) en el menú de apagado de tu dispositivo.
  is verbonden als afstandsbediening	 is connected as a remote	 est connecté comme télécommande	 está conectado como mando a distancia
  wil verbinden	 wants to connect	 veut se connecter	 quiere conectarse
 Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets.	Enter this PIN on your phone. Don't recognise this device? Then do nothing.	Saisissez ce code PIN sur votre téléphone. Vous ne reconnaissez pas cet appareil ? Ne faites rien.	Introduce este PIN en tu móvil. ¿No reconoces este dispositivo? No hagas nada.
-Werk eerst de app op je gsm bij	Update the app on your phone first	Mettez d'abord à jour l'appli sur votre téléphone	Actualiza primero la app en tu móvil
-Je gsm heeft een oude versie van DeX TV Remote, en die kan niet veilig koppelen.	Your phone has an old version of DeX TV Remote, which can't pair safely.	Votre téléphone a une ancienne version de DeX TV Remote, qui ne peut pas s'associer en toute sécurité.	Tu móvil tiene una versión antigua de DeX TV Remote que no puede vincularse de forma segura.
-Installeer op je gsm versie 	On your phone, install version 	Installez sur votre téléphone la version 	Instala en tu móvil la versión 
-1.4 of nieuwer	1.4 or newer	1.4 ou plus récente	1.4 o posterior
-, en koppel dan opnieuw.	, then pair again.	, puis recommencez l'association.	, y vuelve a vincularlo.
-Ik vind het venster met de code niet. Laat het open staan op je tablet, en kijk of die op wifi zit.	I can't find the window with the code. Leave it open on your tablet and check that the tablet is on Wi-Fi.	Je ne trouve pas la fenêtre avec le code. Laissez-la ouverte sur votre tablette et vérifiez que celle-ci est connectée au Wi-Fi.	No encuentro la ventana con el código. Déjala abierta en la tableta y comprueba que esté conectada al wifi.
-Die code klopt niet. Open een nieuwe code op je tablet en probeer het opnieuw.	That code isn't right. Open a new code on your tablet and try again.	Ce code est incorrect. Ouvrez un nouveau code sur votre tablette et réessayez.	Ese código no es correcto. Abre un código nuevo en la tableta e inténtalo de nuevo.
-Koppelen lukte niet. Open een nieuwe code op je tablet en probeer het opnieuw.	Pairing failed. Open a new code on your tablet and try again.	L'association a échoué. Ouvrez un nouveau code sur votre tablette et réessayez.	No se pudo vincular. Abre un código nuevo en la tableta e inténtalo de nuevo.
-Koppelen werkt niet op deze tablet.	Pairing doesn't work on this tablet.	L'association ne fonctionne pas sur cette tablette.	La vinculación no funciona en esta tableta.
-Android kent DeX TV niet meer.	Android no longer recognises DeX TV.	Android ne reconnaît plus DeX TV.	Android ya no reconoce DeX TV.
-De koppeling werkt nu niet.	The pairing isn't working right now.	L'association ne fonctionne pas pour le moment.	La vinculación no funciona en este momento.
-Het beeld viel weg.	The picture was lost.	L'image a été perdue.	Se perdió la imagen.
-Android kent DeX TV niet meer. Koppel opnieuw.	Android no longer recognises DeX TV. Pair again.	Android ne reconnaît plus DeX TV. Recommencez l'association.	Android ya no reconoce DeX TV. Vuelve a vincularlo.
-scrcpy kon niet starten.	scrcpy could not start.	scrcpy n'a pas pu démarrer.	scrcpy no pudo iniciarse.
-Dit werkt niet op deze tablet.	This doesn't work on this tablet.	Cela ne fonctionne pas sur cette tablette.	Esto no funciona en esta tableta.
-scrcpy kan het DeX-scherm niet opnemen.	scrcpy can't capture the DeX screen.	scrcpy ne peut pas capturer l'écran DeX.	scrcpy no puede capturar la pantalla de DeX.
-scrcpy kon niet op de tablet gezet worden.	scrcpy could not be placed on the tablet.	scrcpy n'a pas pu être copié sur la tablette.	No se pudo copiar scrcpy en la tableta.
-Zet draadloze foutopsporing aan op je tablet.	Turn on wireless debugging on your tablet.	Activez le débogage sans fil sur votre tablette.	Activa la depuración inalámbrica en tu tableta.
-DeX TV stopt.	DeX TV is stopping.	DeX TV s'arrête.	DeX TV se está cerrando.
-Android hield draadloze foutopsporing tegen. Zet ze aan op je tablet en vink Always allow on this network aan.	Android blocked wireless debugging. Turn it on on your tablet and tick Always allow on this network.	Android a bloqué le débogage sans fil. Activez-le sur votre tablette et cochez Toujours autoriser sur ce réseau (Always allow on this network).	Android bloqueó la depuración inalámbrica. Actívala en la tableta y marca Permitir siempre en esta red (Always allow on this network).
-Ik vind draadloze foutopsporing niet. Zit de tablet op wifi?	I can't find wireless debugging. Is the tablet on Wi-Fi?	Je ne trouve pas le débogage sans fil. La tablette est-elle connectée au Wi-Fi ?	No encuentro la depuración inalámbrica. ¿Está la tableta conectada al wifi?
 Klaar	Done	Terminé	Listo
 Horizon	Horizon	Horizon	Horizonte
-Echo	Echo	Écho	Eco
-Stand-by	Standby	Veille	En espera
-Origineel	Original	Original	Original
 Altijd openen bij Samsung DeX	Always open with Samsung DeX	Toujours ouvrir avec Samsung DeX	Abrir siempre con Samsung DeX
 Open zelf, of druk op de Xbox-knop	Open it yourself, or press the Xbox button	Ouvrez-la vous-même ou appuyez sur le bouton Xbox	Ábrela tú o pulsa el botón Xbox
 DeX TV start vanzelf met DeX	DeX TV starts together with DeX	DeX TV démarre avec DeX	DeX TV se inicia con DeX
 Werkt pas als de dienst van DeX TV aanstaat	Only works once the DeX TV service is on	Fonctionne seulement si le service DeX TV est activé	Solo funciona con el servicio de DeX TV activado
-Ook op het tabletscherm	On the tablet screen too	Aussi sur l'écran de la tablette	También en la pantalla de la tableta
+Ook op het scherm van je toestel	On your device's own screen too	Aussi sur l'écran de l'appareil	También en la pantalla del dispositivo
 Ook als DeX zonder tv draait	Also when DeX runs without a TV	Aussi quand DeX fonctionne sans téléviseur	También cuando DeX funciona sin televisor
 Enkel als DeX op de tv staat	Only when DeX is on the TV	Seulement quand DeX est sur le téléviseur	Solo cuando DeX está en el televisor
 Dienst van DeX TV	DeX TV service	Service DeX TV	Servicio de DeX TV
@@ -119,7 +82,7 @@ Dat gebeurt na elke update. Zonder de dienst opent DeX TV niet vanzelf en werkt 
 Later	Later	Plus tard	Más tarde
 Samsung laat andere apps de taakbalk niet zelf aan- of uitzetten. Je regelt het één keer bij Samsung, en dan geldt het voor alle apps.	Samsung doesn't let other apps turn the taskbar on or off. You set it once with Samsung, and it then applies to all apps.	Samsung ne permet pas aux autres applis d'activer ou de désactiver la barre des tâches. Vous la réglez une fois chez Samsung, et cela vaut pour toutes les applis.	Samsung no permite que otras apps activen o desactiven la barra de tareas. Se configura una vez en Samsung y vale para todas las apps.
 Kies links bovenaan Samsung DeX, dan Taskbar, en zet Auto hide taskbar (Taakbalk automatisch verbergen) aan of uit.	Choose Samsung DeX at the top left, then Taskbar, and turn Auto hide taskbar on or off.	Choisissez Samsung DeX en haut à gauche, puis Barre des tâches (Taskbar), et activez ou désactivez Auto hide taskbar (masquage automatique).	Elige Samsung DeX arriba a la izquierda, luego Barra de tareas (Taskbar), y activa o desactiva Auto hide taskbar (ocultar automáticamente).
-Die keuze staat er alleen terwijl DeX draait, dus open ze hier en niet op de gewone tablet. Er bestaat ook een Taskbar bij Display, maar die is van de tablet zelf.	That option is only there while DeX is running, so open the settings here and not on the tablet itself. There is also a Taskbar under Display, but that one belongs to the tablet.	Cette option n'apparaît que lorsque DeX est actif : ouvrez donc les paramètres ici, et non sur la tablette. Il existe aussi une barre des tâches (Taskbar) dans Affichage, mais c'est celle de la tablette.	Esa opción solo aparece mientras DeX está activo, así que abre los ajustes aquí y no en la tableta. También hay una barra de tareas (Taskbar) en Pantalla, pero es la de la propia tableta.
+Die keuze staat er alleen terwijl DeX draait, dus open ze hier en niet op je toestel zelf. Er bestaat ook een Taskbar bij Display, maar die is van het toestel zelf.	That option is only there while DeX is running, so open the settings here and not on the device itself. There is also a Taskbar under Display, but that one belongs to the device.	Cette option n'apparaît que lorsque DeX est actif : ouvrez donc les paramètres ici, et non sur l'appareil. Il existe aussi une barre des tâches (Taskbar) dans Affichage, mais c'est celle de la tablette.	Esa opción solo aparece mientras DeX está activo, así que abre los ajustes aquí y no en el dispositivo. También hay una barra de tareas (Taskbar) en Pantalla, pero es la de la propia tableta.
 Instellingen openen	Open settings	Ouvrir les paramètres	Abrir ajustes
 Samsung DeX > Taskbar > Auto hide taskbar	Samsung DeX > Taskbar > Auto hide taskbar	Samsung DeX > Taskbar > Auto hide taskbar	Samsung DeX > Taskbar > Auto hide taskbar
 De titelbalk bovenaan is van DeX. Die verdwijnt alleen als een app zelf volledig scherm vraagt, zoals bij het afspelen van een video.	The title bar at the top belongs to DeX. It only disappears when an app itself asks for full screen, such as when playing a video.	La barre de titre en haut est celle de DeX. Elle ne disparaît que si l'appli demande elle-même le plein écran, par exemple pour lire une vidéo.	La barra de título de arriba es de DeX. Solo desaparece si la propia app pide pantalla completa, por ejemplo al reproducir un vídeo.
@@ -188,7 +151,7 @@ Linkerstick	Left stick	Stick gauche	Stick izquierdo
 Uitwijking nu: links 	Deflection now: left 	Déviation actuelle : gauche 	Desviación actual: izquierda 
 %\nLaat de joysticks los om te zien hoeveel ze uit zichzelf afwijken.	%\nLet go of the joysticks to see how far they drift by themselves.	%\nLâchez les joysticks pour voir de combien ils dévient tout seuls.	%\nSuelta los joysticks para ver cuánto se desvían solos.
 Sterkte	Strength	Intensité	Intensidad
-Enkel de controller trilt, niet de tablet	Only the controller vibrates, not the tablet	Seule la manette vibre, pas la tablette	Solo vibra el mando, no la tableta
+Enkel de controller trilt, niet je toestel	Only the controller vibrates, not your device	Seule la manette vibre, pas l'appareil	Solo vibra el mando, no el dispositivo
 Bij klikken	When clicking	En cliquant	Al hacer clic
 Bij typen	When typing	En tapant	Al escribir
 Bij de opstartanimatie	During the startup animation	Pendant l'animation de démarrage	Durante la animación de inicio
@@ -202,36 +165,13 @@ Trillen staat uit. Zet eerst de sterkte hoger.	Vibration is off. Raise the stren
 Android ziet geen controller die kan trillen. Probeer hem eens met een USB-kabel.	Android doesn't see a controller that can vibrate. Try connecting it with a USB cable.	Android ne voit aucune manette pouvant vibrer. Essayez avec un câble USB.	Android no detecta ningún mando que pueda vibrar. Prueba con un cable USB.
 Gsm als afstandsbediening	Phone as remote	Téléphone comme télécommande	Móvil como mando a distancia
 Met de app DeX TV Remote, op dezelfde wifi	With the DeX TV Remote app, on the same Wi-Fi	Avec l'appli DeX TV Remote, sur le même Wi-Fi	Con la app DeX TV Remote, en la misma wifi
-Schermbeeld op je gsm	Screen on your phone	Écran sur votre téléphone	Pantalla en tu móvil
-Kijk en tik op je gsm	Watch and tap on your phone	Regardez et touchez sur votre téléphone	Mira y toca en tu móvil
-Toont het DeX-scherm op je gsm en laat je erop tikken	Shows the DeX screen on your phone and lets you tap on it	Affiche l'écran DeX sur votre téléphone et vous permet de le toucher	Muestra la pantalla de DeX en tu móvil y te deja tocarla
-Soort beeld	Picture type	Type d'image	Tipo de imagen
-Gewoon, ongeveer 3 beelden per seconde	Normal, about 3 pictures per second	Normale, environ 3 images par seconde	Normal, unas 3 imágenes por segundo
-Vlot, experimenteel met scrcpy	Smooth, experimental with scrcpy	Fluide, expérimentale avec scrcpy	Fluida, experimental con scrcpy
- · nog te koppelen	 · still to be paired	 · à associer	 · falta vincular
 De afstandsbediening werkt zodra DeX actief is.	The remote works as soon as DeX is active.	La télécommande fonctionne dès que DeX est actif.	El mando a distancia funciona en cuanto DeX está activo.
-De tablet zit niet op wifi. Verbind hem met hetzelfde netwerk als je gsm.	The tablet isn't on Wi-Fi. Connect it to the same network as your phone.	La tablette n'est pas connectée au Wi-Fi. Connectez-la au même réseau que votre téléphone.	La tableta no está conectada al wifi. Conéctala a la misma red que tu móvil.
+Je toestel met DeX zit niet op wifi. Verbind het met hetzelfde netwerk als je gsm.	Your DeX device isn't on Wi-Fi. Connect it to the same network as your phone.	L'appareil avec DeX n'est pas connecté au Wi-Fi. Connectez-le au même réseau que votre téléphone.	El dispositivo con DeX no está conectado al wifi. Conéctalo a la misma red que tu móvil.
 Open de app DeX TV Remote op je gsm en kies "	Open the DeX TV Remote app on your phone and choose "	Ouvrez l'appli DeX TV Remote sur votre téléphone et choisissez "	Abre la app DeX TV Remote en tu móvil y elige "
-". De eerste keer verschijnt hier een pincode.\n\nVindt je gsm de tablet niet? Geef daar dan zelf dit adres in: 	". The first time, a PIN appears here.\n\nYour phone can't find the tablet? Enter this address there yourself: 	". La première fois, un code PIN apparaît ici.\n\nVotre téléphone ne trouve pas la tablette ? Saisissez-y cette adresse : 	". La primera vez aparecerá aquí un PIN.\n\n¿Tu móvil no encuentra la tableta? Introduce allí esta dirección: 
+". De eerste keer verschijnt hier een pincode.\n\nVindt je gsm dit toestel niet? Geef daar dan zelf dit adres in: 	". The first time, a PIN appears here.\n\nYour phone can't find this device? Enter this address there yourself: 	". La première fois, un code PIN apparaît ici.\n\nVotre téléphone ne trouve pas cet appareil ? Saisissez-y cette adresse : 	". La primera vez aparecerá aquí un PIN.\n\n¿Tu móvil no encuentra este dispositivo? Introduce allí esta dirección: 
 Verbonden, kies om te vergeten	Connected, select to forget	Connecté, sélectionnez pour oublier	Conectado, selecciona para olvidar
 Gekoppeld, kies om te vergeten	Paired, select to forget	Associé, sélectionnez pour oublier	Vinculado, selecciona para olvidar
 Gewoon	Normal	Normale	Normal
-Ongeveer 3 beelden per seconde, werkt meteen	About 3 pictures per second, works right away	Environ 3 images par seconde, fonctionne tout de suite	Unas 3 imágenes por segundo, funciona al instante
-Vlot met scrcpy	Smooth with scrcpy	Fluide avec scrcpy	Fluida con scrcpy
-Experimentele functie, tot 60 beelden per seconde	Experimental feature, up to 60 pictures per second	Fonction expérimentale, jusqu'à 60 images par seconde	Función experimental, hasta 60 imágenes por segundo
-Gekoppeld. Draadloze foutopsporing staat enkel aan terwijl je op je gsm naar het scherm kijkt; DeX TV zet ze zelf aan en een minuut later weer uit. Rechtstreeks uitschakelen, bij Systeem, gebruikt deze koppeling ook even.	Paired. Wireless debugging is only on while you watch the screen on your phone; DeX TV turns it on by itself and off again a minute later. Direct power-off, under System, also uses this pairing briefly.	Associé. Le débogage sans fil n'est actif que pendant que vous regardez l'écran sur votre téléphone ; DeX TV l'active lui-même et le désactive une minute plus tard. L'extinction directe, dans Système, utilise aussi brièvement cette association.	Vinculado. La depuración inalámbrica solo está activa mientras miras la pantalla en tu móvil; DeX TV la activa y la desactiva un minuto después. El apagado directo, en Sistema, también usa esta vinculación un momento.
-Koppeling wissen	Remove pairing	Supprimer l'association	Eliminar la vinculación
-Wis DeX TV ook bij Wireless debugging > Paired devices	Also remove DeX TV under Wireless debugging > Paired devices	Supprimez aussi DeX TV dans Wireless debugging > Paired devices	Elimina también DeX TV en Wireless debugging > Paired devices
-Eén keer koppelen, op deze tablet en je gsm:	Pair once, on this tablet and your phone:	À associer une seule fois, sur cette tablette et votre téléphone :	Vincula una sola vez, en esta tableta y en tu móvil:
-1. Staan de ontwikkelaarsopties nog uit? Ga naar About tablet > Software information en tik 7 keer op Build number.	1. Are the developer options still off? Go to About tablet > Software information and tap Build number 7 times.	1. Les options de développement sont encore désactivées ? Allez dans À propos de la tablette (About tablet) > Informations sur le logiciel (Software information) et touchez 7 fois Numéro de version (Build number).	1. ¿Las opciones de desarrollador siguen desactivadas? Ve a Acerca de la tableta (About tablet) > Información de software (Software information) y toca 7 veces Número de compilación (Build number).
-Over de tablet openen	Open About tablet	Ouvrir À propos de la tablette	Abrir Acerca de la tableta
-About tablet > Software information	About tablet > Software information	About tablet > Software information	About tablet > Software information
-2. Zet in Developer options Wireless debugging aan, en vink Always allow on this network aan. Doe dit enkel op je eigen wifi.	2. In Developer options, turn on Wireless debugging and tick Always allow on this network. Only do this on your own Wi-Fi.	2. Dans Developer options, activez Wireless debugging et cochez Always allow on this network. Faites-le uniquement sur votre propre Wi-Fi.	2. En Developer options, activa Wireless debugging y marca Always allow on this network. Hazlo solo en tu propia wifi.
-Ontwikkelaarsopties openen	Open developer options	Ouvrir les options développeur	Abrir opciones de desarrollador
-Developer options > Wireless debugging	Developer options > Wireless debugging	Developer options > Wireless debugging	Developer options > Wireless debugging
-3. Open Wireless debugging en kies Pair device with pairing code. Laat dat venster open.	3. Open Wireless debugging and choose Pair device with pairing code. Leave that window open.	3. Ouvrez Wireless debugging et choisissez Pair device with pairing code. Laissez cette fenêtre ouverte.	3. Abre Wireless debugging y elige Pair device with pairing code. Deja esa ventana abierta.
-4. Kies in DeX TV Remote op je gsm Scherm, dan Vlot beeld koppelen, en geef de code in.	4. In DeX TV Remote on your phone, choose Screen, then Pair smooth picture, and enter the code.	4. Dans DeX TV Remote sur votre téléphone, choisissez Écran, puis Associer l'image fluide, et saisissez le code.	4. En DeX TV Remote en tu móvil, elige Pantalla, luego Vincular imagen fluida, e introduce el código.
-Deel die code met niemand: wie ze heeft, kan je tablet overnemen.	Don't share that code with anyone: whoever has it can take over your tablet.	Ne partagez ce code avec personne : celui qui l'a peut prendre le contrôle de votre tablette.	No compartas ese código con nadie: quien lo tenga puede tomar el control de tu tableta.
 {0} vergeten?	Forget {0}?	Oublier {0} ?	¿Olvidar {0}?
 Deze gsm kan DeX TV dan pas weer bedienen na een nieuwe pincode.	This phone will need a new PIN before it can control DeX TV again.	Ce téléphone ne pourra à nouveau commander DeX TV qu'avec un nouveau code PIN.	Este móvil necesitará un PIN nuevo para volver a controlar DeX TV.
 Vergeten	Forget	Oublier	Olvidar
@@ -239,7 +179,6 @@ Annuleren	Cancel	Annuler	Cancelar
 Regel het volume met de afstandsbediening van je tv.	Adjust the volume with your TV's remote.	Réglez le volume avec la télécommande de votre téléviseur.	Ajusta el volumen con el mando de tu televisor.
 Volume  ◀ 	Volume  ◀ 	Volume  ◀ 	Volumen  ◀ 
 Links en rechts om aan te passen	Left and right to adjust	Gauche et droite pour régler	Izquierda y derecha para ajustar
-Volumeanimatie	Volume animation	Animation du volume	Animación del volumen
 Opstartanimatie	Startup animation	Animation de démarrage	Animación de inicio
 Met geluid	With sound	Avec le son	Con sonido
 Zonder geluid	Without sound	Sans le son	Sin sonido
@@ -248,8 +187,6 @@ Achtergrondgeluid	Background sound	Son d'ambiance	Sonido de fondo
 Geluidseffecten	Sound effects	Effets sonores	Efectos de sonido
 Meer geluidsinstellingen	More sound settings	Plus de paramètres sonores	Más ajustes de sonido
 Opent Android	Opens Android	Ouvre Android	Abre Android
-Verschijnt kort als je het volume aanpast, ook boven andere apps.	Appears briefly when you change the volume, also on top of other apps.	Apparaît brièvement quand vous réglez le volume, aussi au-dessus des autres applis.	Aparece un momento al cambiar el volumen, también sobre otras apps.
-De animatie werkt pas als de dienst van DeX TV aanstaat.	The animation only works once the DeX TV service is on.	L'animation ne fonctionne que si le service DeX TV est activé.	La animación solo funciona con el servicio de DeX TV activado.
 Speelt zolang DeX TV vooraan staat. Open je een app of speelt er al muziek, dan stopt het vanzelf.	Plays while DeX TV is in front. If you open an app or music is already playing, it stops by itself.	Joue tant que DeX TV est au premier plan. Si vous ouvrez une appli ou si de la musique joue déjà, il s'arrête tout seul.	Suena mientras DeX TV está en primer plano. Si abres una app o ya suena música, se detiene solo.
 Naast het gewone volume	On top of the normal volume	En plus du volume normal	Además del volumen normal
 Klinken in DeX TV als je bladert, iets opent of teruggaat, ook met je gsm. Kies een stijl om ze te testen.	Heard in DeX TV when you browse, open something or go back, also with your phone. Choose a style to test the sounds.	S'entendent dans DeX TV quand vous naviguez, ouvrez ou revenez en arrière, aussi avec votre téléphone. Choisissez un style pour les tester.	Suenan en DeX TV cuando navegas, abres algo o vuelves atrás, también con el móvil. Elige un estilo para probarlos.
@@ -269,7 +206,6 @@ Wisselen om de	Change every	Changer toutes les	Cambiar cada
  minuten	 minutes	 minutes	 minutos
 Rustscherm	Rest screen	Écran de repos	Pantalla de reposo
 Na 1 minuut enkel de achtergrond en de tijd	Only the background and the time after 1 minute	Seulement l'arrière-plan et l'heure après 1 minute	Solo el fondo y la hora tras 1 minuto
-Oplaadanimatie	Charging animation	Animation de charge	Animación de carga
 Tegels van je apps	App tiles	Tuiles des applis	Mosaicos de tus apps
 Logo	Logo	Logo	Logo
 Beeldrand	Screen edge	Bord de l'image	Borde de la imagen
@@ -278,13 +214,8 @@ Geen	None	Aucun	Ninguno
 Beeldscherm van Android	Android's display	Affichage d'Android	Pantalla de Android
 Resolutie, lettergrootte en meer	Resolution, font size and more	Résolution, taille du texte et plus	Resolución, tamaño de letra y más
 De voorbeelden tonen je eigen apps. A en B maakt DeX TV zelf uit het icoon van elke app. Past een icoon niet bij A, dan krijgt die app een tegel zoals in B. Je gsm toont dezelfde tegels.	The examples show your own apps. DeX TV makes A and B itself from each app's icon. If an icon doesn't suit A, that app gets a tile as in B. Your phone shows the same tiles.	Les exemples montrent vos propres applis. DeX TV crée A et B à partir de l'icône de chaque appli. Si une icône ne convient pas à A, l'appli reçoit une tuile comme dans B. Votre téléphone affiche les mêmes tuiles.	Los ejemplos muestran tus propias apps. DeX TV crea A y B a partir del icono de cada app. Si un icono no encaja en A, esa app recibe un mosaico como en B. Tu móvil muestra los mismos mosaicos.
-Verschijnt kort als je de lader insteekt en als de tablet vol is. Boven andere apps zie je altijd Capsule, zodat ze niet in het beeld zit.	Appears briefly when you plug in the charger and when the tablet is full. On top of other apps you always see Capsule, so it doesn't get in the way.	Apparaît brièvement quand vous branchez le chargeur et quand la tablette est pleine. Au-dessus des autres applis, vous voyez toujours Capsule, pour ne pas gêner l'image.	Aparece un momento al conectar el cargador y cuando la tableta está llena. Sobre otras apps siempre ves Cápsula, para que no estorbe.
 Kies je achtergrond	Choose your background	Choisissez votre arrière-plan	Elige tu fondo
  · beweegt	 · moves	 · animé	 · se mueve
-Andere foto kiezen	Choose another photo	Choisir une autre photo	Elegir otra foto
-Eigen foto kiezen	Choose your own photo	Choisir votre photo	Elegir tu propia foto
-Van je tablet	From your tablet	Depuis votre tablette	De tu tableta
-Kies je logo	Choose your logo	Choisissez votre logo	Elige tu logo
  vrij	 free	 libres	 libres
 Apps tonen of verbergen	Show or hide apps	Afficher ou masquer des applis	Mostrar u ocultar apps
 Alles is zichtbaar	Everything is visible	Tout est visible	Todo está visible
@@ -293,11 +224,6 @@ Alles is zichtbaar	Everything is visible	Tout est visible	Todo está visible
 Streaming en muziek	Streaming and music	Streaming et musique	Streaming y música
 1 app	1 app	1 appli	1 app
  apps	 apps	 applis	 apps
-Rij Onlangs geopend	Recently opened row	Rangée Récemment ouvertes	Fila Abiertas recientemente
-Op het startscherm	On the home screen	Sur l'écran d'accueil	En la pantalla de inicio
-Onlangs geopend wissen	Clear Recently opened	Effacer Récemment ouvertes	Borrar Abiertas recientemente
-Maakt die rij leeg	Empties that row	Vide cette rangée	Vacía esa fila
-De rij Onlangs geopend is leeg	The Recently opened row is empty	La rangée Récemment ouvertes est vide	La fila Abiertas recientemente está vacía
 Alle apps beheren	Manage all apps	Gérer toutes les applis	Gestionar todas las apps
 Opslag	Storage	Stockage	Almacenamiento
 Met een vinkje staat de app op het startscherm. Een verborgen app vind je nog altijd met zoeken.	Ticked apps are on the home screen. You can still find a hidden app by searching.	Les applis cochées sont sur l'écran d'accueil. Une appli masquée reste trouvable avec la recherche.	Las apps marcadas están en la pantalla de inicio. Una app oculta se puede encontrar buscándola.
@@ -306,31 +232,18 @@ Alles tonen	Show all	Tout afficher	Mostrar todo
 Met een vinkje hoort de app bij de rij Streaming en muziek. Apps die al bij Jouw apps staan, zie je alleen daar.	Ticked apps belong to the Streaming and music row. Apps that are already in Your apps are only shown there.	Les applis cochées font partie de la rangée Streaming et musique. Celles qui sont déjà dans Vos applis n'apparaissent que là.	Las apps marcadas están en la fila Streaming y música. Las que ya están en Tus apps solo aparecen allí.
 Automatisch kiezen	Choose automatically	Choisir automatiquement	Elegir automáticamente
 Vergeet je eigen keuzes	Forgets your own choices	Oublie vos propres choix	Olvida tus propias elecciones
-Sluiten herkennen	Detect closing	Détecter la fermeture	Detectar el cierre
-Testpagina: wat DeX TV ziet als je een app sluit	Test page: what DeX TV sees when you close an app	Page de test : ce que DeX TV voit quand vous fermez une appli	Página de prueba: lo que ve DeX TV cuando cierras una app
-Updatelog	Update log	Journal des mises à jour	Registro de actualizaciones
-Wat er per versie nieuw en veranderd is	What is new and changed in each version	Ce qui est nouveau et modifié dans chaque version	Lo nuevo y lo que cambió en cada versión
 DeX TV 	DeX TV 	DeX TV 	DeX TV 
-  ·  deze versie	  ·  this version	  ·  cette version	  ·  esta versión
-Verdwijnt een app niet uit Nog open nadat je ze sloot? Sluit ze nog eens en maak een schermafbeelding van deze pagina. Je ziet hier enkel klikken op de knoppen van DeX, en ze worden niet bewaard.	Does an app stay in Still open after you closed it? Close it again and take a screenshot of this page. You only see clicks on the buttons of DeX here, and they are not saved.	Une appli reste dans Encore ouvertes alors que vous l'avez fermée ? Fermez-la encore une fois et faites une capture de cette page. Vous ne voyez ici que les clics sur les boutons de DeX, et ils ne sont pas conservés.	¿Una app sigue en Aún abiertas después de cerrarla? Ciérrala otra vez y haz una captura de esta página. Aquí solo ves clics en los botones de DeX, y no se guardan.
-De dienst van DeX TV staat uit, dus er wordt nu niets herkend.	The DeX TV service is off, so nothing is detected right now.	Le service DeX TV est désactivé, rien n'est donc détecté pour le moment.	El servicio de DeX TV está desactivado, así que ahora no se detecta nada.
 Wissen	Clear	Effacer	Borrar
-Nog niets gezien.	Nothing seen yet.	Rien vu pour l'instant.	Aún no se ha visto nada.
 Taal van de app	App language	Langue de l'appli	Idioma de la app
-Geldt voor DeX TV en voor DeX TV Remote op je gsm. De taal van je tablet en je gsm zelf verandert niet.	Applies to DeX TV and to DeX TV Remote on your phone. The language of your tablet and phone themselves does not change.	Vaut pour DeX TV et pour DeX TV Remote sur votre téléphone. La langue de la tablette et du téléphone ne change pas.	Se aplica a DeX TV y a DeX TV Remote en tu móvil. El idioma de la tableta y del móvil no cambia.
+Geldt voor DeX TV en voor DeX TV Remote op je gsm. De taal van je toestellen zelf verandert niet.	Applies to DeX TV and to DeX TV Remote on your phone. The language of the devices themselves does not change.	Vaut pour DeX TV et pour DeX TV Remote sur votre téléphone. La langue des appareils ne change pas.	Se aplica a DeX TV y a DeX TV Remote en tu móvil. El idioma de los dispositivos no cambia.
 Fysiek toetsenbord	Physical keyboard	Clavier physique	Teclado físico
 Kies hier Belgisch voor AZERTY	Choose Belgian here for AZERTY	Choisissez ici Belge pour AZERTY	Elige aquí Belga para AZERTY
-Taal van de tablet	Tablet language	Langue de la tablette	Idioma de la tableta
+Taal van je toestel	Device language	Langue de l'appareil	Idioma del dispositivo
 Datum en tijd	Date and time	Date et heure	Fecha y hora
 Toegankelijkheid	Accessibility	Accessibilité	Accesibilidad
 Software-update en info	Software update and info	Mise à jour et infos	Actualización de software e información
 Android 	Android 	Android 	Android 
-Rechtstreeks uitschakelen	Direct power-off	Extinction directe	Apagado directo
-Eerst één keer koppelen, kies om te zien hoe	Pair once first, select to see how	Associez d'abord une fois, sélectionnez pour voir comment	Primero vincula una vez, selecciona para ver cómo
-Tablet uitschakelen werkt volledig op de tv	Turning off the tablet works entirely on the TV	L'extinction de la tablette se fait entièrement sur le téléviseur	La tableta se apaga por completo desde el televisor
-Tablet uitschakelen opent het menu van Android	Turning off the tablet opens Android's menu	L'extinction de la tablette ouvre le menu d'Android	Al apagar la tableta se abre el menú de Android
 Alle instellingen van Android	All Android settings	Tous les paramètres d'Android	Todos los ajustes de Android
- · Achtergronden: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Pictogrammen: Material Icons van Google (Apache 2.0) · Geluidseffecten Android TV: The Android Open Source Project (Apache 2.0), aangepast · Vlot beeld: scrcpy van Genymobile en Romain Vimont, Conscrypt van Google (Apache 2.0) · Instrumenten: VSCO 2 Community Edition (CC0)	 · Backgrounds: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Icons: Material Icons by Google (Apache 2.0) · Android TV sound effects: The Android Open Source Project (Apache 2.0), modified · Smooth picture: scrcpy by Genymobile and Romain Vimont, Conscrypt by Google (Apache 2.0) · Instruments: VSCO 2 Community Edition (CC0)	 · Arrière-plans : NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Icônes : Material Icons de Google (Apache 2.0) · Effets sonores Android TV : The Android Open Source Project (Apache 2.0), modifiés · Image fluide : scrcpy de Genymobile et Romain Vimont, Conscrypt de Google (Apache 2.0) · Instruments : VSCO 2 Community Edition (CC0)	 · Fondos: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Iconos: Material Icons de Google (Apache 2.0) · Efectos de sonido de Android TV: The Android Open Source Project (Apache 2.0), modificados · Imagen fluida: scrcpy de Genymobile y Romain Vimont, Conscrypt de Google (Apache 2.0) · Instrumentos: VSCO 2 Community Edition (CC0)
 Netwerk	Network	Réseau	Red
 Bluetooth	Bluetooth	Bluetooth	Bluetooth
 Controller	Controller	Manette	Mando
@@ -340,7 +253,6 @@ Uiterlijk	Appearance	Apparence	Apariencia
 Apps	Apps	Applis	Apps
 Samsung DeX	Samsung DeX	Samsung DeX	Samsung DeX
 Systeem	System	Système	Sistema
-Ontwikkelaarsopties	Developer options	Développeur	Desarrollador
 Gelijkmatig	Even	Constante	Uniforme
 Normaal	Normal	Normale	Normal
 Precies	Precise	Précise	Precisa
@@ -348,29 +260,17 @@ Zacht	Soft	Douce	Suave
 Sterk	Strong	Forte	Fuerte
 Donker	Dark	Sombre	Oscuro
 Licht	Light	Clair	Claro
-Zoals de tablet	Same as the tablet	Comme la tablette	Como la tableta
-Capsule	Capsule	Capsule	Cápsula
-Balkje	Bar	Barre	Barra
-Linksboven, zoals de oplaadanimatie	Top left, like the charging animation	En haut à gauche, comme l'animation de charge	Arriba a la izquierda, como la animación de carga
-Een dun balkje onderaan in het midden	A thin bar at the bottom centre	Une fine barre en bas au centre	Una barra fina abajo en el centro
+Zoals je toestel	Same as your device	Comme l'appareil	Como el dispositivo
 Ander blok	Another tile	Autre bloc	Otro bloque
 Openen of kiezen	Open or select	Ouvrir ou choisir	Abrir o elegir
 Naar het startscherm	To the home screen	Vers l'écran d'accueil	A la pantalla de inicio
 Einde van de rij	End of the row	Fin de la rangée	Final de la fila
 Letter typen	Type a letter	Taper une lettre	Escribir una letra
-Huidige	Current	Actuelles	Actuales
 A: Doorlopend	A: Seamless	A : Continu	A: Continuo
 B: Icoon op kleur	B: Icon on colour	B : Icône sur couleur	B: Icono sobre color
-Ring	Ring	Anneau	Anillo
-Een balk die zich vult, linksboven	A bar that fills up, top left	Une barre qui se remplit, en haut à gauche	Una barra que se llena, arriba a la izquierda
-Het scherm uit je logo loopt vol, in het midden	The screen from your logo fills up, in the centre	L'écran de votre logo se remplit, au centre	La pantalla de tu logo se llena, en el centro
-Een ring loopt rond tot je percentage, in het midden	A ring runs round to your percentage, in the centre	Un anneau tourne jusqu'à votre pourcentage, au centre	Un anillo gira hasta tu porcentaje, en el centro
 DeX TV instellen	Set up DeX TV	Configurer DeX TV	Configurar DeX TV
-Het tv-scherm verschijnt enkel in Samsung DeX. Je gewone startscherm op de tablet verandert niet.	The TV screen only appears in Samsung DeX. Your tablet's normal home screen does not change.	L'écran TV n'apparaît que dans Samsung DeX. L'écran d'accueil habituel de la tablette ne change pas.	La pantalla de TV solo aparece en Samsung DeX. La pantalla de inicio normal de la tableta no cambia.
+Het tv-scherm verschijnt enkel in Samsung DeX. Het gewone startscherm van je toestel verandert niet.	The TV screen only appears in Samsung DeX. Your device's normal home screen does not change.	L'écran TV n'apparaît que dans Samsung DeX. L'écran d'accueil habituel de l'appareil ne change pas.	La pantalla de TV solo aparece en Samsung DeX. La pantalla de inicio normal del dispositivo no cambia.
 Dit is de variant zonder dienst. Open DeX TV in DeX met het app-icoon. Vanzelf openen, de Xbox-knop, de joystick-muis in andere apps en het schermtoetsenbord daar werken in deze variant niet.	This is the version without the service. Open DeX TV in DeX with the app icon. Opening by itself, the Xbox button, the joystick mouse in other apps and the on-screen keyboard there do not work in this version.	Ceci est la variante sans service. Ouvrez DeX TV dans DeX avec l'icône de l'appli. L'ouverture automatique, le bouton Xbox, la souris au joystick dans les autres applis et le clavier à l'écran n'y fonctionnent pas.	Esta es la variante sin servicio. Abre DeX TV en DeX con el icono de la app. La apertura automática, el botón Xbox, el ratón con joystick en otras apps y el teclado en pantalla no funcionan en esta variante.
-Logo en opstartanimatie	Logo and startup animation	Logo et animation de démarrage	Logo y animación de inicio
-Gekozen: 	Chosen: 	Choisi : 	Elegido: 
-. Je app-icoon verandert mee. Of de animatie speelt en geluid maakt, kies je in het tv-scherm bij het tandwiel.	. Your app icon changes too. Whether the animation plays and makes sound is set on the TV screen, under the gear.	. L'icône de l'appli change aussi. Vous choisissez dans l'écran TV, via la roue dentée, si l'animation est jouée et avec du son.	. El icono de la app también cambia. En la pantalla de TV, en el engranaje, eliges si la animación se reproduce y con sonido.
 Zonder toegankelijkheidsdienst	Without the accessibility service	Sans service d'accessibilité	Sin servicio de accesibilidad
 Maak in Instellingen > Modi en routines een routine: als Samsung DeX aan staat, open de app DeX TV. De Xbox-knop, de joystick-muis in andere apps en het schermtoetsenbord werken dan niet.	In Settings > Modes and Routines, create a routine: when Samsung DeX is on, open the DeX TV app. The Xbox button, the joystick mouse in other apps and the on-screen keyboard won't work then.	Dans Paramètres > Modes et routines, créez une routine : quand Samsung DeX est activé, ouvrir l'appli DeX TV. Le bouton Xbox, la souris au joystick dans les autres applis et le clavier à l'écran ne fonctionnent alors pas.	En Ajustes > Modos y rutinas, crea una rutina: cuando Samsung DeX esté activado, abrir la app DeX TV. En ese caso, el botón Xbox, el ratón con joystick en otras apps y el teclado en pantalla no funcionan.
 Bediening	Controls	Commandes	Controles
@@ -378,25 +278,25 @@ Xbox (standaard, aan te passen bij Instellingen > Controller): A openen, B terug
 Voorbeeld bekijken	See an example	Voir un exemple	Ver un ejemplo
 Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Android vraagt dit na elke update opnieuw als je die uit een bestand installeert.	Without the service, DeX TV doesn't open by itself and the Xbox button doesn't work in other apps. Android asks this again after every update that you install from a file.	Sans le service, DeX TV ne s'ouvre pas automatiquement et le bouton Xbox ne fonctionne pas dans les autres applis. Android le redemande après chaque mise à jour installée depuis un fichier.	Sin el servicio, DeX TV no se abre solo y el botón Xbox no funciona en otras apps. Android lo vuelve a pedir tras cada actualización que instales desde un archivo.
 Probeer de dienst aan te zetten	Try to turn on the service	Essayez d'activer le service	Intenta activar el servicio
-Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "DeX TV Test: openen en controller". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2.	Choose Installed apps and tap the grey "DeX TV Test: openen en controller". Close the message. Only then does the option for step 2 appear.	Choisissez Applications installées (Installed apps) et touchez l'élément grisé « DeX TV Test: openen en controller ». Fermez le message. L'option de l'étape 2 n'apparaît qu'ensuite.	Elige Aplicaciones instaladas (Installed apps) y toca el elemento gris «DeX TV Test: openen en controller». Cierra el mensaje. Solo entonces aparece la opción del paso 2.
+Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "{0}". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2.	Choose Installed apps and tap the grey "{0}". Close the message. Only then does the option for step 2 appear.	Choisissez Applications installées (Installed apps) et touchez l'élément grisé « {0} ». Fermez le message. L'option de l'étape 2 n'apparaît qu'ensuite.	Elige Aplicaciones instaladas (Installed apps) y toca el elemento gris «{0}». Cierra el mensaje. Solo entonces aparece la opción del paso 2.
 1. Toegankelijkheid (Accessibility)	1. Accessibility	1. Accessibilité (Accessibility)	1. Accesibilidad (Accessibility)
 Geef toestemming	Give permission	Donnez l'autorisation	Da permiso
-Kies DeX TV Test in de lijst, tik rechtsboven op ⋮ en kies "Beperkte instellingen toestaan" (Allow restricted settings). Zie je geen ⋮? Open dan zelf Instellingen > Apps > DeX TV Test.	Choose DeX TV in the list, tap ⋮ at the top right and choose "Allow restricted settings". Don't see ⋮? Then open Settings > Apps > DeX TV yourself.	Choisissez DeX TV dans la liste, touchez ⋮ en haut à droite et choisissez « Autoriser les paramètres restreints » (Allow restricted settings). Pas de ⋮ ? Ouvrez vous-même Paramètres > Applications > DeX TV.	Elige DeX TV en la lista, toca ⋮ arriba a la derecha y elige «Permitir ajustes restringidos» (Allow restricted settings). ¿No ves ⋮? Abre tú Ajustes > Aplicaciones > DeX TV.
+Kies DeX TV Test in de lijst, tik rechtsboven op ⋮ en kies "Beperkte instellingen toestaan" (Allow restricted settings). Zie je geen ⋮? Open dan zelf Instellingen > Apps > DeX TV Test.	Choose DeX TV Test in the list, tap ⋮ at the top right and choose "Allow restricted settings". Don't see ⋮? Then open Settings > Apps > DeX TV Test yourself.	Choisissez DeX TV Test dans la liste, touchez ⋮ en haut à droite et choisissez « Autoriser les paramètres restreints » (Allow restricted settings). Pas de ⋮ ? Ouvrez vous-même Paramètres > Applications > DeX TV Test.	Elige DeX TV Test en la lista, toca ⋮ arriba a la derecha y elige «Permitir ajustes restringidos» (Allow restricted settings). ¿No ves ⋮? Abre tú Ajustes > Aplicaciones > DeX TV Test.
 2. Apps	2. Apps	2. Applis	2. Apps
 Zet de dienst aan	Turn on the service	Activez le service	Activa el servicio
-Ga terug naar Geïnstalleerde apps > "DeX TV Test: openen en controller" en zet de schakelaar aan.	Go back to Installed apps > "DeX TV Test: openen en controller" and turn on the switch.	Retournez dans Applications installées > « DeX TV Test: openen en controller » et activez l'interrupteur.	Vuelve a Aplicaciones instaladas > «DeX TV Test: openen en controller» y activa el interruptor.
+Ga terug naar Geïnstalleerde apps > "{0}" en zet de schakelaar aan.	Go back to Installed apps > "{0}" and turn on the switch.	Retournez dans Applications installées > « {0} » et activez l'interrupteur.	Vuelve a Aplicaciones instaladas > «{0}» y activa el interruptor.
 3. Toegankelijkheid (Accessibility)	3. Accessibility	3. Accessibilité (Accessibility)	3. Accesibilidad (Accessibility)
 ✓  De dienst van DeX TV staat aan	✓  The DeX TV service is on	✓  Le service DeX TV est activé	✓  El servicio de DeX TV está activado
 Toegankelijkheid openen	Open accessibility	Ouvrir l'accessibilité	Abrir accesibilidad
-Ook als DeX op het tabletscherm zelf draait	Also when DeX runs on the tablet screen itself	Aussi quand DeX fonctionne sur l'écran de la tablette	También cuando DeX funciona en la propia tableta
+Ook als DeX op het scherm van je toestel zelf draait	Also when DeX runs on your device's own screen	Aussi quand DeX fonctionne sur l'écran de l'appareil	También cuando DeX funciona en el propio dispositivo
 Joystick werkt als muis (uit = pijltjes)	Joystick works as a mouse (off = arrows)	Le joystick fonctionne comme souris (désactivé = flèches)	El joystick funciona como ratón (desactivado = flechas)
 Schermtoetsenbord als ik met de controller een tekstveld kies	On-screen keyboard when I select a text field with the controller	Clavier à l'écran quand je choisis un champ de texte avec la manette	Teclado en pantalla cuando elijo un campo de texto con el mando
 Muis en toetsenbord worden vanzelf herkend. In games werkt de joystick standaard gewoon. Hou de Xbox-knop ingedrukt om dat per app om te wisselen.	Mouse and keyboard are detected automatically. In games the joystick works normally by default. Hold the Xbox button to switch that per app.	La souris et le clavier sont détectés automatiquement. Dans les jeux, le joystick fonctionne normalement par défaut. Maintenez le bouton Xbox pour changer cela par appli.	El ratón y el teclado se detectan solos. En los juegos, el joystick funciona con normalidad por defecto. Mantén pulsado el botón Xbox para cambiarlo en cada app.
 1. Accessibility	1. Accessibility	1. Accessibilité (Accessibility)	1. Accesibilidad (Accessibility)
-Installed apps > tik op het grijze DeX TV > OK	Installed apps > tap the grey DeX TV > OK	Installed apps > touchez DeX TV grisé > OK	Installed apps > toca DeX TV en gris > OK
-DeX TV > ⋮ rechtsboven > Allow restricted settings	DeX TV > ⋮ top right > Allow restricted settings	DeX TV > ⋮ en haut à droite > Allow restricted settings	DeX TV > ⋮ arriba a la derecha > Allow restricted settings
+Installed apps > tik op het grijze DeX TV Test > OK	Installed apps > tap the grey DeX TV Test > OK	Installed apps > touchez DeX TV Test grisé > OK	Installed apps > toca DeX TV Test en gris > OK
+DeX TV Test > ⋮ rechtsboven > Allow restricted settings	DeX TV Test > ⋮ top right > Allow restricted settings	DeX TV Test > ⋮ en haut à droite > Allow restricted settings	DeX TV Test > ⋮ arriba a la derecha > Allow restricted settings
 3. Accessibility	3. Accessibility	3. Accessibilité (Accessibility)	3. Accesibilidad (Accessibility)
-Installed apps > DeX TV > aanzetten	Installed apps > DeX TV > turn on	Installed apps > DeX TV > activer	Installed apps > DeX TV > activar
+Installed apps > DeX TV Test > aanzetten	Installed apps > DeX TV Test > turn on	Installed apps > DeX TV Test > activer	Installed apps > DeX TV Test > activar
 Voorbeeld sluiten	Close example	Fermer l'exemple	Cerrar ejemplo
 DeX TV afsluiten	Close DeX TV	Fermer DeX TV	Cerrar DeX TV
 : openen	: open	: ouvrir	: abrir
@@ -437,25 +337,18 @@ muis	mouse	souris	ratón
 gewoon	normal	normal	normal
 Verbergen	Hide	Masquer	Ocultar
 App-info	App info	Infos sur l'appli	Información de la app
-App van tablet verwijderen…	Uninstall app from tablet…	Désinstaller l'appli de la tablette…	Desinstalar la app de la tableta…
+App van je toestel verwijderen…	Uninstall app from device…	Désinstaller l'appli de l'appareil…	Desinstalar la app del dispositivo…
 DeX TV afsluiten?	Close DeX TV?	Fermer DeX TV ?	¿Cerrar DeX TV?
 Na Afsluiten zie je het gewone DeX-bureaublad.	After closing you see the normal DeX desktop.	Après la fermeture, vous voyez le bureau DeX habituel.	Al cerrar verás el escritorio normal de DeX.
 Afsluiten	Close	Fermer	Cerrar
-Tablet uitschakelen	Turn off tablet	Éteindre la tablette	Apagar la tableta
-Je tablet gaat helemaal uit, we vragen het eerst nog eens	Your tablet turns off completely, we ask you once more first	Votre tablette s'éteint complètement, nous vous le redemandons d'abord	La tableta se apaga por completo; antes te lo preguntamos otra vez
+Toestel uitschakelen	Turn off device	Éteindre l'appareil	Apagar el dispositivo
 Opent het aan/uit-menu van Android	Opens Android's power menu	Ouvre le menu marche/arrêt d'Android	Abre el menú de apagado de Android
-Tablet uitschakelen?	Turn off tablet?	Éteindre la tablette ?	¿Apagar la tableta?
-Alle apps sluiten en je tablet gaat helemaal uit. Aanzetten doe je met de knop op de tablet.	All apps close and your tablet turns off completely. Turn it on again with the button on the tablet.	Toutes les applis se ferment et votre tablette s'éteint complètement. Rallumez-la avec le bouton de la tablette.	Se cierran todas las apps y la tableta se apaga por completo. Para encenderla, usa el botón de la tableta.
-Uitschakelen	Turn off	Éteindre	Apagar
-Kijk op je tablet	Look at your tablet	Regardez votre tablette	Mira tu tableta
-Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je tablet. Kies daar Power off.	Don't see the power menu on the TV? Then it is on your tablet's screen. Choose Power off there.	Vous ne voyez pas le menu marche/arrêt sur le téléviseur ? Il est alors sur l'écran de votre tablette. Choisissez-y Éteindre (Power off).	¿No ves el menú de apagado en el televisor? Entonces está en la pantalla de la tableta. Elige allí Apagar (Power off).
-Liever alles op de tv? Zet dan Rechtstreeks uitschakelen aan bij Instellingen > Systeem.	Prefer everything on the TV? Then turn on Direct power-off in Settings > System.	Vous préférez tout sur le téléviseur ? Activez alors Extinction directe dans Paramètres > Système.	¿Prefieres todo en el televisor? Activa Apagado directo en Ajustes > Sistema.
+Kijk op je toestel	Look at your device	Regardez votre appareil	Mira tu dispositivo
+Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je toestel. Kies daar Power off.	Don't see the power menu on the TV? Then it is on your device's screen. Choose Power off there.	Vous ne voyez pas le menu marche/arrêt sur le téléviseur ? Il est alors sur l'écran de votre appareil. Choisissez-y Éteindre (Power off).	¿No ves el menú de apagado en el televisor? Entonces está en la pantalla del dispositivo. Elige allí Apagar (Power off).
 Oké	OK	OK	Aceptar
 Zet eerst de dienst van DeX TV aan bij Instellingen > Samsung DeX.	First turn on the DeX TV service in Settings > Samsung DeX.	Activez d'abord le service DeX TV dans Paramètres > Samsung DeX.	Activa primero el servicio de DeX TV en Ajustes > Samsung DeX.
 DeX TV is afgesloten. Open het weer met de Xbox-knop of het app-icoon.	DeX TV is closed. Open it again with the Xbox button or the app icon.	DeX TV est fermé. Rouvrez-le avec le bouton Xbox ou l'icône de l'appli.	DeX TV está cerrado. Ábrelo de nuevo con el botón Xbox o el icono de la app.
 DeX TV is afgesloten. Open het weer met het app-icoon.	DeX TV is closed. Open it again with the app icon.	DeX TV est fermé. Rouvrez-le avec l'icône de l'appli.	DeX TV está cerrado. Ábrelo de nuevo con el icono de la app.
-Geen app gevonden om foto's te kiezen.	No app found to choose photos.	Aucune appli trouvée pour choisir des photos.	No se ha encontrado ninguna app para elegir fotos.
-Deze foto kon niet geopend worden.	This photo could not be opened.	Impossible d'ouvrir cette photo.	No se pudo abrir esta foto.
 : aan	: on	: activé	: activado
 : uit	: off	: désactivé	: desactivado
 De joystick is nu de muis	The joystick is now the mouse	Le joystick est maintenant la souris	El joystick es ahora el ratón
@@ -468,96 +361,12 @@ Meer apps	More apps	Plus d'applis	Más apps
 , wordt bijgewerkt, 	, updating, 	, mise à jour en cours, 	, actualizando, 
 Volume	Volume	Volume	Volumen
 Stil	Muted	Muet	Silencio
-Taal van de app: Nederlands, Engels, Frans of Spaans, bij Instellingen > Systeem. De taal van je tablet zelf verandert niet	App language: Dutch, English, French or Spanish, in Settings > System. The language of your tablet itself does not change	Langue de l'appli : néerlandais, anglais, français ou espagnol, dans Paramètres > Système. La langue de la tablette ne change pas	Idioma de la app: neerlandés, inglés, francés o español, en Ajustes > Sistema. El idioma de la tableta no cambia
-Wissel je van taal op je tv of op je gsm, dan volgt de andere vanzelf	If you change the language on your TV or on your phone, the other follows by itself	Si vous changez de langue sur le téléviseur ou le téléphone, l'autre suit automatiquement	Si cambias el idioma en el televisor o en el móvil, el otro lo sigue solo
-Brengt DeX TV Remote 1.8 mee voor je gsm	Includes DeX TV Remote 1.8 for your phone	Apporte DeX TV Remote 1.8 pour votre téléphone	Incluye DeX TV Remote 1.8 para tu móvil
-Kies hoe de tegels van je apps eruitzien bij Instellingen > Uiterlijk: je huidige tegels, A (Doorlopend) of B (Icoon op kleur), met voorbeelden van je eigen apps	Choose how your app tiles look in Settings > Appearance: your current tiles, A (Seamless) or B (Icon on colour), with examples of your own apps	Choisissez l'aspect des tuiles dans Paramètres > Apparence : vos tuiles actuelles, A (Continu) ou B (Icône sur couleur), avec des exemples de vos propres applis	Elige el aspecto de los mosaicos en Ajustes > Apariencia: los actuales, A (Continuo) o B (Icono sobre color), con ejemplos de tus propias apps
-Tegels A en B maakt DeX TV zelf uit het icoon van elke app, ook voor apps die je later installeert	DeX TV makes tiles A and B itself from each app's icon, also for apps you install later	DeX TV crée les tuiles A et B à partir de l'icône de chaque appli, aussi pour les applis installées plus tard	DeX TV crea los mosaicos A y B a partir del icono de cada app, también para las que instales después
-Brengt DeX TV Remote 1.7 mee voor je gsm	Includes DeX TV Remote 1.7 for your phone	Apporte DeX TV Remote 1.7 pour votre téléphone	Incluye DeX TV Remote 1.7 para tu móvil
-De melding dat de app op je gsm te oud is, verschijnt hoogstens drie keer per uur. Zo kan niemand op je wifi je tv ermee blijven storen	The message that the app on your phone is too old appears at most three times an hour, so nobody on your Wi-Fi can keep disturbing your TV with it	Le message indiquant que l'appli du téléphone est trop ancienne apparaît au maximum trois fois par heure. Ainsi, personne sur votre Wi-Fi ne peut s'en servir pour vous déranger	El aviso de que la app del móvil es demasiado antigua aparece como máximo tres veces por hora, para que nadie en tu wifi pueda molestarte con él
-De muis van je gsm licht de app of knop uit waar je over beweegt, net als de pijltjes	Your phone's mouse highlights the app or button you move over, just like the arrows	La souris du téléphone met en évidence l'appli ou le bouton survolé, comme les flèches	El ratón del móvil resalta la app o el botón por el que pasas, igual que las flechas
-Geluidseffecten bij het bedienen: vijf stijlen om te testen en te kiezen bij Instellingen > Geluid, standaard uit	Control sounds: five styles to test and choose in Settings > Sound, off by default	Sons de navigation : cinq styles à tester et à choisir dans Paramètres > Son, désactivés par défaut	Sonidos al navegar: cinco estilos para probar y elegir en Ajustes > Sonido, desactivados por defecto
-Blauwe planeet: de wolken en het water bewegen nu ook	Blue planet: the clouds and the water now move too	Planète bleue : les nuages et l'eau bougent maintenant aussi	Planeta azul: ahora también se mueven las nubes y el agua
-Brengt DeX TV Remote 1.6 mee voor je gsm	Includes DeX TV Remote 1.6 for your phone	Apporte DeX TV Remote 1.6 pour votre téléphone	Incluye DeX TV Remote 1.6 para tu móvil
-Koppelt een gsm met een te oude app, dan staat op de tv duidelijk wat je moet doen	If a phone with an outdated app tries to pair, the TV clearly tells you what to do	Si un téléphone avec une appli trop ancienne veut s'associer, le téléviseur indique clairement quoi faire	Si intenta vincularse un móvil con una app demasiado antigua, el televisor explica claramente qué hacer
-Op je gsm kies je zelf welke apps in het tabblad Apps staan, los van de rij Jouw apps	On your phone you choose which apps are in the Apps tab, separately from the Your apps row	Sur votre téléphone, vous choisissez les applis de l'onglet Applis, indépendamment de la rangée Vos applis	En el móvil eliges qué apps hay en la pestaña Apps, aparte de la fila Tus apps
-Brengt DeX TV Remote 1.5 mee voor je gsm	Includes DeX TV Remote 1.5 for your phone	Apporte DeX TV Remote 1.5 pour votre téléphone	Incluye DeX TV Remote 1.5 para tu móvil
-Opent YouTube-links die je op je gsm deelt	Opens YouTube links that you share on your phone	Ouvre les liens YouTube partagés depuis votre téléphone	Abre los enlaces de YouTube que compartes en el móvil
-Brengt DeX TV Remote 1.4 mee voor je gsm	Includes DeX TV Remote 1.4 for your phone	Apporte DeX TV Remote 1.4 pour votre téléphone	Incluye DeX TV Remote 1.4 para tu móvil
-Koppelen met de pincode is veiliger: een nagemaakt toestel op je wifi kan er niet meer tussen komen. Een nieuwe gsm koppelen vraagt DeX TV Remote 1.4	Pairing with the PIN is safer: a fake device on your Wi-Fi can no longer get in between. Pairing a new phone needs DeX TV Remote 1.4	L'association par code PIN est plus sûre : un faux appareil sur votre Wi-Fi ne peut plus s'interposer. Associer un nouveau téléphone nécessite DeX TV Remote 1.4	Vincular con el PIN es más seguro: un dispositivo falso en tu wifi ya no puede interponerse. Para vincular un móvil nuevo hace falta DeX TV Remote 1.4
-De pauze na foute pincodes is niet meer te omzeilen	The pause after wrong PINs can no longer be bypassed	La pause après des codes PIN erronés ne peut plus être contournée	La pausa tras varios PIN incorrectos ya no se puede saltar
-Je gekoppelde gsm's gaan niet meer mee in de back-up van Android	Your paired phones are no longer included in Android's backup	Vos téléphones associés ne font plus partie de la sauvegarde d'Android	Tus móviles vinculados ya no se incluyen en la copia de seguridad de Android
-Opgelost: een leeg bericht van een gekoppelde gsm kon DeX TV laten stoppen	Fixed: an empty message from a paired phone could make DeX TV stop	Corrigé : un message vide d'un téléphone associé pouvait arrêter DeX TV	Corregido: un mensaje vacío de un móvil vinculado podía cerrar DeX TV
-Schermbeeld en soort beeld zijn ook op je gsm te kiezen; gsm en tablet tonen altijd dezelfde instelling	Screen and picture type can also be chosen on your phone; phone and tablet always show the same setting	L'écran et le type d'image se choisissent aussi sur le téléphone ; téléphone et tablette affichent toujours le même réglage	La pantalla y el tipo de imagen también se eligen en el móvil; móvil y tableta muestran siempre el mismo ajuste
-Brengt DeX TV Remote 1.3 mee voor je gsm	Includes DeX TV Remote 1.3 for your phone	Apporte DeX TV Remote 1.3 pour votre téléphone	Incluye DeX TV Remote 1.3 para tu móvil
-Tablet uitschakelen, bij het afsluiticoon naast het tandwiel, altijd met een bevestiging	Turn off tablet, at the close icon next to the gear, always with a confirmation	Éteindre la tablette, via l'icône de fermeture à côté de la roue dentée, toujours avec confirmation	Apagar la tableta, en el icono de cierre junto al engranaje, siempre con confirmación
-Rechtstreeks uitschakelen zonder het menu van Android, aan te zetten bij Instellingen > Systeem	Turn off directly without Android's menu, to be enabled in Settings > System	Éteindre directement sans le menu d'Android, à activer dans Paramètres > Système	Apagado directo sin el menú de Android, se activa en Ajustes > Sistema
-Brengt DeX TV Remote 1.2 mee voor je gsm	Includes DeX TV Remote 1.2 for your phone	Apporte DeX TV Remote 1.2 pour votre téléphone	Incluye DeX TV Remote 1.2 para tu móvil
-Vlot schermbeeld op je gsm, experimenteel met scrcpy: tot 60 beelden per seconde	Smooth screen picture on your phone, experimental with scrcpy: up to 60 pictures per second	Image fluide de l'écran sur votre téléphone, expérimentale avec scrcpy : jusqu'à 60 images par seconde	Imagen fluida de la pantalla en el móvil, experimental con scrcpy: hasta 60 imágenes por segundo
-Updatelog bij Ontwikkelaarsopties	Update log in Developer options	Journal des mises à jour sous Développeur	Registro de actualizaciones en Desarrollador
-Bij Instellingen > Gsm kies je tussen gewoon en vlot beeld	In Settings > Phone you choose between normal and smooth picture	Dans Paramètres > Téléphone, vous choisissez entre image normale et fluide	En Ajustes > Móvil eliges entre imagen normal y fluida
-Volume in beeld als je het harder of zachter zet: Capsule of Balkje	Volume on screen when you turn it up or down: Capsule or Bar	Volume à l'écran quand vous le montez ou le baissez : Capsule ou Barre	Volumen en pantalla al subirlo o bajarlo: Cápsula o Barra
-Je gsm als afstandsbediening, met de app DeX TV Remote	Your phone as a remote, with the DeX TV Remote app	Votre téléphone comme télécommande, avec l'appli DeX TV Remote	Tu móvil como mando a distancia, con la app DeX TV Remote
-Het DeX-scherm bekijken en bedienen op je gsm	View and control the DeX screen on your phone	Voir et commander l'écran DeX sur votre téléphone	Ver y controlar la pantalla de DeX en el móvil
-Batterij met percentage naast de klok	Battery with percentage next to the clock	Batterie avec pourcentage à côté de l'horloge	Batería con porcentaje junto al reloj
-Oplaadanimatie: Capsule, Origineel of Ring	Charging animation: Capsule, Original or Ring	Animation de charge : Capsule, Original ou Anneau	Animación de carga: Cápsula, Original o Anillo
-DeX TV kan de app op je gsm bijwerken	DeX TV can update the app on your phone	DeX TV peut mettre à jour l'appli de votre téléphone	DeX TV puede actualizar la app del móvil
-Opgelost: de startpagina scrolde mee als je in de instellingen scrolde	Fixed: the home page scrolled along when you scrolled in the settings	Corrigé : la page d'accueil défilait en même temps que les paramètres	Corregido: la página de inicio se desplazaba al desplazarte por los ajustes
-Schakelaar voor de rij Onlangs geopend	Switch for the Recently opened row	Interrupteur pour la rangée Récemment ouvertes	Interruptor para la fila Abiertas recientemente
-Ontwikkelaarsopties, met de testpagina Sluiten herkennen	Developer options, with the test page Detect closing	Développeur, avec la page de test Détecter la fermeture	Desarrollador, con la página de prueba Detectar el cierre
-Apps verplaatsen in Streaming en muziek, Games en Meer apps	Move apps in Streaming and music, Games and More apps	Déplacer des applis dans Streaming et musique, Jeux et Plus d'applis	Mover apps en Streaming y música, Juegos y Más apps
-DeX TV merkt het als je een app sluit met de knoppen van DeX	DeX TV notices when you close an app with the buttons of DeX	DeX TV remarque quand vous fermez une appli avec les boutons de DeX	DeX TV detecta cuando cierras una app con los botones de DeX
-Apps sluiten vanuit DeX TV zelf is weggehaald	Closing apps from DeX TV itself has been removed	La fermeture d'applis depuis DeX TV a été retirée	Se ha quitado la opción de cerrar apps desde DeX TV
-Rij Nog open en een groene stip bij apps die nog openstaan	Still open row and a green dot on apps that are still open	Rangée Encore ouvertes et un point vert sur les applis encore ouvertes	Fila Aún abiertas y un punto verde en las apps que siguen abiertas
-Zelf kiezen welke apps in Streaming en muziek staan	Choose yourself which apps are in Streaming and music	Choisir soi-même les applis de Streaming et musique	Elegir qué apps están en Streaming y música
-De knop voor de taakbalk opent nu het begin van de instellingen	The taskbar button now opens the start of the settings	Le bouton de la barre des tâches ouvre maintenant le début des paramètres	El botón de la barra de tareas abre ahora el inicio de los ajustes
-Stap 2 om de dienst toe te laten opent nu de lijst met apps	Step 2 for allowing the service now opens the list of apps	L'étape 2 pour autoriser le service ouvre maintenant la liste des applis	El paso 2 para permitir el servicio abre ahora la lista de apps
-Rustscherm na 1 minuut: enkel de achtergrond en de klok	Rest screen after 1 minute: only the background and the clock	Écran de repos après 1 minute : seulement l'arrière-plan et l'horloge	Pantalla de reposo tras 1 minuto: solo el fondo y el reloj
-Rustgevend achtergrondgeluid: Zachte strijkers en Rustige piano	Calming background sound: Soft strings and Quiet piano	Son d'ambiance apaisant : Cordes douces et Piano calme	Sonido de fondo relajante: Cuerdas suaves y Piano tranquilo
-Achtergronden die vanzelf wisselen, elke 1 tot 60 minuten	Backgrounds that change by themselves, every 1 to 60 minutes	Arrière-plans qui changent tout seuls, toutes les 1 à 60 minutes	Fondos que cambian solos, cada 1 a 60 minutos
-Instellingen als venster met categorieën	Settings as a window with categories	Paramètres dans une fenêtre avec des catégories	Ajustes en una ventana con categorías
-Lijst met alle apps om te tonen of te verbergen	List of all apps to show or hide	Liste de toutes les applis à afficher ou masquer	Lista de todas las apps para mostrar u ocultar
-Tegels voor Twitch, Discord, SoundCloud en Clash of Clans	Tiles for Twitch, Discord, SoundCloud and Clash of Clans	Tuiles pour Twitch, Discord, SoundCloud et Clash of Clans	Mosaicos para Twitch, Discord, SoundCloud y Clash of Clans
-Voortgang op de tegel van een app die wordt bijgewerkt	Progress on the tile of an app that is being updated	Progression sur la tuile d'une appli en cours de mise à jour	Progreso en el mosaico de una app que se está actualizando
-DeX TV afsluiten staat nu als icoon naast het tandwiel	Close DeX TV is now an icon next to the gear	Fermer DeX TV est maintenant une icône à côté de la roue dentée	Cerrar DeX TV es ahora un icono junto al engranaje
-Vlotter op je tablet	Smoother on your tablet	Plus fluide sur votre tablette	Más fluido en tu tableta
-De dienst aanzetten in drie stappen, met een vinkje bij wat klaar is	Turn on the service in three steps, with a tick for what is done	Activer le service en trois étapes, avec une coche pour ce qui est fait	Activar el servicio en tres pasos, con una marca en lo que ya está hecho
-De knop voor de taakbalk zoekt nu de pagina van Samsung DeX	The taskbar button now looks for the Samsung DeX page	Le bouton de la barre des tâches cherche maintenant la page de Samsung DeX	El botón de la barra de tareas busca ahora la página de Samsung DeX
-Opgelost: DeX TV sprong voor de instellingen van Samsung DeX	Fixed: DeX TV jumped in front of the Samsung DeX settings	Corrigé : DeX TV passait devant les paramètres de Samsung DeX	Corregido: DeX TV se ponía delante de los ajustes de Samsung DeX
-De uitleg over de dienst toont enkel nog de stap die nodig is	The explanation about the service only shows the step that is still needed	L'explication sur le service ne montre plus que l'étape nécessaire	La explicación del servicio solo muestra el paso que falta
-De opstartanimatie speelt bij elke start van DeX	The startup animation plays every time DeX starts	L'animation de démarrage est jouée à chaque démarrage de DeX	La animación de inicio se reproduce cada vez que se inicia DeX
-Uitleg over de taakbalk van DeX	Explanation about the DeX taskbar	Explication sur la barre des tâches de DeX	Explicación sobre la barra de tareas de DeX
-Vanzelf openen staat ook aan als DeX op de tablet zelf draait	Opening by itself is also on when DeX runs on the tablet itself	L'ouverture automatique est aussi active quand DeX fonctionne sur la tablette	La apertura automática también está activa cuando DeX funciona en la propia tableta
-Nieuwe ondertekening, tijdens het zoeken naar het probleem bij het installeren	New signature, while looking for the installation problem	Nouvelle signature, pendant la recherche du problème d'installation	Nueva firma, mientras se buscaba el problema de instalación
-Testversie voor het probleem bij het installeren	Test version for the installation problem	Version de test pour le problème d'installation	Versión de prueba para el problema de instalación
-Voettekst onder de instellingen	Footer under the settings	Pied de page sous les paramètres	Pie de página bajo los ajustes
-Eigen onderdeel voor de controller: knoppen, trillen, gevoeligheid en dode zone	Separate section for the controller: buttons, vibration, sensitivity and dead zone	Section dédiée à la manette : boutons, vibration, sensibilité et zone morte	Sección propia para el mando: botones, vibración, sensibilidad y zona muerta
-Eigen tegels voor 16 apps	Special tiles for 16 apps	Tuiles spéciales pour 16 applis	Mosaicos propios para 16 apps
-Apps openen op volledig scherm, met een vloeiende overgang	Open apps in full screen, with a smooth transition	Ouverture des applis en plein écran, avec une transition fluide	Abrir apps a pantalla completa, con una transición fluida
-Instellingen per categorie, met lichte of donkere menu's	Settings by category, with light or dark menus	Paramètres par catégorie, avec des menus clairs ou sombres	Ajustes por categoría, con menús claros u oscuros
-Tien achtergronden, of je eigen foto	Ten backgrounds, or your own photo	Dix arrière-plans, ou votre propre photo	Diez fondos, o tu propia foto
-Bluetooth-apparaten koppelen	Pair Bluetooth devices	Associer des appareils Bluetooth	Vincular dispositivos Bluetooth
-Keuze om altijd te openen bij Samsung DeX	Option to always open with Samsung DeX	Option pour toujours ouvrir avec Samsung DeX	Opción de abrir siempre con Samsung DeX
-Nieuwe opstartgeluiden, en logo 6 is weggehaald	New startup sounds, and logo 6 has been removed	Nouveaux sons de démarrage, et le logo 6 a été retiré	Nuevos sonidos de inicio, y se ha quitado el logo 6
-Keuze uit logo's, elk met een eigen opstartanimatie, geluid en icoon	Choice of logos, each with its own startup animation, sound and icon	Choix de logos, chacun avec son animation de démarrage, son et icône	Varios logos, cada uno con su animación de inicio, sonido e icono
-Joystick als pijltjes of als muis	Joystick as arrows or as a mouse	Joystick comme flèches ou comme souris	Joystick como flechas o como ratón
 Muis en toetsenbord worden vanzelf herkend	Mouse and keyboard are detected automatically	La souris et le clavier sont détectés automatiquement	El ratón y el teclado se detectan solos
-Schermtoetsenbord als je met de controller typt	On-screen keyboard when you type with the controller	Clavier à l'écran quand vous tapez avec la manette	Teclado en pantalla cuando escribes con el mando
-Eerste versie: een startscherm voor Samsung DeX in de stijl van Google TV	First version: a home screen for Samsung DeX in the style of Google TV	Première version : un écran d'accueil pour Samsung DeX dans le style de Google TV	Primera versión: una pantalla de inicio para Samsung DeX al estilo de Google TV
 Zachte strijkers	Soft strings	Cordes douces	Cuerdas suaves
 Cello en viool, trage warme akkoorden	Cello and violin, slow warm chords	Violoncelle et violon, accords lents et chaleureux	Violonchelo y violín, acordes lentos y cálidos
 Rustige piano	Quiet piano	Piano calme	Piano tranquilo
 Losse pianonoten boven zachte strijkers	Single piano notes above soft strings	Notes de piano isolées sur des cordes douces	Notas sueltas de piano sobre cuerdas suaves
-Google TV, zacht	Google TV, soft	Google TV, doux	Google TV, suave
 Korte ronde tokjes, met een zachte toon bij openen	Short round taps, with a soft tone when opening	Petits sons ronds, avec une note douce à l'ouverture	Toques cortos y redondos, con un tono suave al abrir
-Google TV, droog	Google TV, dry	Google TV, sec	Google TV, seco
-Kleine droge klikjes	Small dry clicks	Petits clics secs	Pequeños clics secos
-Steam, diep	Steam, deep	Steam, grave	Steam, grave
-Doffe lage plopjes, met een zucht lucht bij openen	Dull low pops, with a puff of air when opening	Petits sons graves et sourds, avec un souffle d'air à l'ouverture	Golpecitos graves y apagados, con un soplo de aire al abrir
-Steam, helder	Steam, bright	Steam, clair	Steam, claro
-Hoger en glazig	Higher and glassy	Plus aigu et cristallin	Más agudo y cristalino
-Android TV, origineel	Android TV, original	Android TV, original	Android TV, original
-De echte klik van Android TV	The real Android TV click	Le vrai clic d'Android TV	El clic auténtico de Android TV
 Open dit terwijl DeX op je tv of monitor draait. Er wordt niets vanzelf verstuurd: lees het na en deel het zelf.	Open this while DeX is running on your TV or monitor. Nothing is sent automatically: read it through and share it yourself.	Ouvrez ceci pendant que DeX tourne sur votre télé ou écran. Rien n'est envoyé automatiquement : relisez-le et partagez-le vous-même.	Abre esto mientras DeX funciona en tu tele o monitor. No se envía nada automáticamente: léelo y compártelo tú.
 Gekopieerd	Copied	Copié	Copiado
 Werkt DeX TV niet goed op dit toestel?	Is DeX TV not working well on this device?	DeX TV ne fonctionne pas bien sur cet appareil ?	¿DeX TV no funciona bien en este dispositivo?
@@ -565,6 +374,28 @@ Het rapport toont wat je toestel over DeX vertelt. Daarmee kan DeX TV erop aange
 Rapport bekijken	View report	Voir le rapport	Ver el informe
 Kopiëren	Copy	Copier	Copiar
 Delen	Share	Partager	Compartir
-Werkt als aparte app naast je gewone DeX TV	Works as a separate app next to your normal DeX TV	Fonctionne comme une app séparée à côté de votre DeX TV habituel	Funciona como una app aparte junto a tu DeX TV normal
-Herkent DeX ook op toestellen met One UI 8 of nieuwer (nog uit te proberen)	Also recognises DeX on devices with One UI 8 or newer (still to be tried out)	Reconnaît aussi DeX sur les appareils avec One UI 8 ou plus récent (encore à essayer)	También reconoce DeX en dispositivos con One UI 8 o posterior (aún por probar)
-Rapport over DeX op jouw toestel, onderaan bij het instellen	Report about DeX on your device, at the bottom of the setup page	Rapport sur DeX de votre appareil, en bas de la page de configuration	Informe sobre DeX en tu dispositivo, al final de la página de configuración
+DeX TV voor Samsung DeX, gemaakt door DiMattie123	DeX TV for Samsung DeX, made by DiMattie123	DeX TV pour Samsung DeX, créé par DiMattie123	DeX TV para Samsung DeX, creado por DiMattie123
+Testversie 	Test version 	Version de test 	Versión de prueba 
+ DiMattie123 · Geen product van Samsung	 DiMattie123 · Not a Samsung product	 DiMattie123 · N'est pas un produit Samsung	 DiMattie123 · No es un producto de Samsung
+Dit is een testversie, gemaakt door DiMattie123. Er kunnen fouten in zitten en je gebruikt ze op eigen risico. Verwijderen kan altijd, zoals elke app.	This is a test version, made by DiMattie123. It may contain bugs and you use it at your own risk. You can uninstall it at any time, like any other app.	Ceci est une version de test, créée par DiMattie123. Elle peut contenir des erreurs et vous l'utilisez à vos propres risques. Vous pouvez la désinstaller à tout moment, comme n'importe quelle appli.	Esta es una versión de prueba, creada por DiMattie123. Puede contener errores y la usas bajo tu propia responsabilidad. Puedes desinstalarla cuando quieras, como cualquier otra app.
+DeX TV is een onafhankelijk project en is niet gemaakt, goedgekeurd of gesponsord door Samsung. Samsung en Samsung DeX zijn merken van Samsung Electronics.	DeX TV is an independent project and is not made, approved or sponsored by Samsung. Samsung and Samsung DeX are trademarks of Samsung Electronics.	DeX TV est un projet indépendant, qui n'est ni créé, ni approuvé, ni sponsorisé par Samsung. Samsung et Samsung DeX sont des marques de Samsung Electronics.	DeX TV es un proyecto independiente que no ha sido creado, aprobado ni patrocinado por Samsung. Samsung y Samsung DeX son marcas de Samsung Electronics.
+Toegankelijkheidsdienst: opent DeX TV zodra DeX start, laat je controller als muis werken en typt voor je in andere apps. De dienst ziet daarvoor welke app vooraan staat, welke knoppen je indrukt en waarop je klikt. Je zet hem zelf aan. Zonder de dienst werkt het startscherm ook, maar opent het niet vanzelf.	Accessibility service: opens DeX TV as soon as DeX starts, lets your controller work as a mouse and types for you in other apps. For this the service sees which app is in front, which buttons you press and what you click. You turn it on yourself. The home screen also works without the service, but then it doesn't open by itself.	Service d'accessibilité : ouvre DeX TV dès que DeX démarre, permet d'utiliser votre manette comme souris et écrit pour vous dans d'autres applis. Pour cela, le service voit quelle appli est au premier plan, quels boutons vous pressez et sur quoi vous cliquez. C'est vous qui l'activez. L'écran d'accueil fonctionne aussi sans le service, mais il ne s'ouvre alors pas tout seul.	Servicio de accesibilidad: abre DeX TV en cuanto se inicia DeX, permite usar el mando como ratón y escribe por ti en otras apps. Para ello, el servicio ve qué app está delante, qué botones pulsas y en qué haces clic. Lo activas tú. La pantalla de inicio también funciona sin el servicio, pero entonces no se abre sola.
+Internet en netwerk: enkel om DeX TV Remote op je eigen wifi te laten verbinden, als je dat aanzet. DeX TV stuurt niets naar het internet.	Internet and network: only to let DeX TV Remote connect on your own Wi-Fi, if you turn that on. DeX TV sends nothing to the internet.	Internet et réseau : uniquement pour que DeX TV Remote puisse se connecter sur votre propre Wi-Fi, si vous l'activez. DeX TV n'envoie rien sur Internet.	Internet y red: solo para que DeX TV Remote se conecte en tu propia red wifi, si lo activas. DeX TV no envía nada a Internet.
+Bluetooth: om een controller, muis of toetsenbord te zoeken en te koppelen.	Bluetooth: to find and pair a controller, mouse or keyboard.	Bluetooth : pour rechercher et associer une manette, une souris ou un clavier.	Bluetooth: para buscar y vincular un mando, un ratón o un teclado.
+Apps verwijderen: enkel als jij dat kiest, en Android vraagt het je nog eens.	Uninstalling apps: only when you choose to, and Android asks you again.	Désinstaller des applis : uniquement si vous le choisissez, et Android vous le redemande.	Desinstalar apps: solo cuando tú lo eliges, y Android te lo vuelve a preguntar.
+Trillen: voor je controller.	Vibration: for your controller.	Vibration : pour votre manette.	Vibración: para tu mando.
+Wat je instelt, blijft op je toestel. Android kan je instellingen meenemen in je eigen back-up.	Your settings stay on your device. Android can include them in your own backup.	Vos réglages restent sur votre appareil. Android peut les inclure dans votre propre sauvegarde.	Tus ajustes se quedan en tu dispositivo. Android puede incluirlos en tu propia copia de seguridad.
+Achtergronden: 	Backgrounds: 	Arrière-plans : 	Fondos: 
+Instrumenten in de achtergrondgeluiden: 	Instruments in the background sounds: 	Instruments des sons d'ambiance : 	Instrumentos de los sonidos de fondo: 
+Pictogrammen: 	Icons: 	Icônes : 	Iconos: 
+Over DeX TV	About DeX TV	À propos de DeX TV	Acerca de DeX TV
+Rechten, licenties en rapport	Permissions, licences and report	Autorisations, licences et rapport	Permisos, licencias e informe
+Wat DeX TV mag, en waarom	What DeX TV can do, and why	Ce que DeX TV peut faire, et pourquoi	Qué puede hacer DeX TV y por qué
+Licenties	Licences	Licences	Licencias
+Wat van anderen is	What was made by others	Ce qui vient d'autres auteurs	Lo que es obra de otros
+Rapport over dit toestel	Report about this device	Rapport sur cet appareil	Informe sobre este dispositivo
+Werkt er iets niet? Stuur dit dan mee	Something not working? Send this along	Un problème ? Joignez ce rapport	¿Algo no funciona? Envíalo también
+Let op: je gewone DeX TV staat ook aan bij Toegankelijkheid. Zet een van de twee diensten uit, anders openen ze allebei en reageren ze allebei op je controller.	Note: your regular DeX TV is also turned on under Accessibility. Turn off one of the two services, otherwise both will open and both will respond to your controller.	Attention : votre DeX TV habituel est aussi activé dans Accessibilité. Désactivez l'un des deux services, sinon les deux s'ouvriront et réagiront à votre manette.	Atención: tu DeX TV habitual también está activado en Accesibilidad. Desactiva uno de los dos servicios; si no, ambos se abrirán y responderán a tu mando.
+Welkom bij de testversie van DeX TV	Welcome to the DeX TV test version	Bienvenue dans la version de test de DeX TV	Bienvenido a la versión de prueba de DeX TV
+Verder, en de dienst aanzetten	Continue, and turn on the service	Continuer et activer le service	Continuar y activar el servicio
+Verder	Continue	Continuer	Continuar

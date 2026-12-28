@@ -1,4 +1,4 @@
-# Gemaakt door DiMattie123 · © 2026 · Licentie: zie LICENSE
+# Gemaakt door DiMattie123 · © 2026
 # minimal resolver: pull poms+jars from Google's Maven Central mirror
 import urllib.request,re,sys,os,xml.etree.ElementTree as E
 from concurrent.futures import ThreadPoolExecutor
