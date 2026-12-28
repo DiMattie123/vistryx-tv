@@ -4,7 +4,7 @@ package dimattie123.tvlauncher.launcher;
 /** Het logo Rij (blauw), met zijn opstartanimatie. */
 final class Logo {
     /** Per taal, in de volgorde van Taal.CODES: onder de naam staat "voor Samsung DeX". Het geluid is overal hetzelfde. */
-    private static final int[] VIDEOS = {R.raw.start_nl, R.raw.start_en, R.raw.start_fr, R.raw.start_es};
+    private static final int[] VIDEOS = {R.raw.start_nl, R.raw.start_en, R.raw.start_fr, R.raw.start_es, R.raw.start_de};
 
     static int video() { return VIDEOS[dimattie123.tvlauncher.link.Taal.index()]; }
 

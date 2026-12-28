@@ -29,7 +29,7 @@ for target, (files, extra) in SETS.items():
         for n, l in enumerate(open(target, encoding='utf-8'), 1):
             if l.startswith('#') or l == '\n': continue
             p = l.rstrip('\n').split('\t')
-            if len(p) != 4: print(f'{target}:{n}: geen vier talen'); bad += 1; continue
+            if len(p) != 5: print(f'{target}:{n}: geen vijf talen'); bad += 1; continue
             have[p[0]] = p
             for x in p[1:]:
                 if not x.strip() or re.findall(r'\{\d\}', p[0]) != re.findall(r'\{\d\}', x) and sorted(re.findall(r'\{\d\}', p[0])) != sorted(re.findall(r'\{\d\}', x)) or (p[0][:1] == ' ') != (x[:1] == ' ') and x[:1] not in ':,.' or (p[0][-1:] == ' ') != (x[-1:] == ' '):

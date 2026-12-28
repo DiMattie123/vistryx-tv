@@ -228,6 +228,7 @@ public class TvActivity extends Activity {
     /** De allereerste keer: kies een taal, voor de opstartanimatie en het startscherm. */
     private void askLanguage() {
         Panel p = panel(t("Kies je taal"), null);
+        p.small = true;
         p.note(t("Je kan dit later veranderen bij Instellingen > Systeem."));
         for (int i : dimattie123.tvlauncher.link.Taal.ORDER) {
             final String code = dimattie123.tvlauncher.link.Taal.CODES[i];

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_name">TV Launcher Test: Öffnen und Controller</string>
+    <string name="service_desc">Funktioniert nur in Samsung DeX. Öffnet TV Launcher, sobald DeX startet, lässt den Joystick deines Controllers als Maus arbeiten und zeigt eine Bildschirmtastatur, wenn du mit dem Controller ein Textfeld auswählst.\n\nDafür sieht der Dienst, welche App im Vordergrund ist, welche Tasten du drückst und worauf du klickst, und er kann klicken und tippen. Er speichert nichts davon und sendet nichts ins Internet.\n\nSchaltest du in TV Launcher die Fernbedienung auf dem Handy ein, wartet der Dienst in deinem eigenen WLAN auf dein Handy.</string>
+    <string name="service_desc_old">Funktioniert nur in Samsung DeX. Öffnet TV Launcher, sobald DeX startet, und zeigt eine Bildschirmtastatur, wenn du mit dem Controller ein Textfeld auswählst.\n\nDafür sieht der Dienst, welche App im Vordergrund ist, welche Tasten du drückst und worauf du klickst, und er kann klicken und tippen. Auf dieser Android-Version geht das nur, wenn er auch die Tasten und Felder der App im Vordergrund liest. Er speichert nichts davon und sendet nichts ins Internet.\n\nSchaltest du in TV Launcher die Fernbedienung auf dem Handy ein, wartet der Dienst in deinem eigenen WLAN auf dein Handy.</string>
+</resources>

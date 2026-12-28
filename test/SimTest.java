@@ -71,6 +71,12 @@ public class SimTest {
         tap(r, "Terug"); for (String x : new String[] {"Muis", "Apps", "Knoppen"}) tap(r, x);
     }
 
+    @Test public void firstLanguage() throws Exception {
+        android.content.Context c = RuntimeEnvironment.getApplication(); TvTest.fresh(c); SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); assertNotNull(find(a.getWindow().getDecorView(), "TV Launcher Simulation"));
+        AlertDialog q = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); android.widget.ListView l = q.getListView(); assertEquals(5, l.getAdapter().getCount()); l.performItemClick(l.getAdapter().getView(4, null, l), 4, 4); q.getButton(-1).performClick(); idle();
+        assertEquals("de", dimattie123.tvlauncher.link.Taal.code()); assertTrue(all(a), all(a).contains("Gerät mit DeX")); shot(a, "duits");
+    }
+
     @Test public void everyDevice() throws Exception {
         assertTrue(RuntimeEnvironment.getApplication() instanceof SimApp); dimattie123.tvlauncher.link.Taal.set(RuntimeEnvironment.getApplication(), "nl");
         SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); shot(a, "keuze");
@@ -104,4 +110,25 @@ public class SimTest {
             t.menu().main(8); idle(); shot(t.a, "tv-" + SimApp.DEX[n].sdk); t.ac.pause().stop().destroy();
         }
     }
+
+    /** Elk toestel in elke taal: de schermen openen, er staat geen Nederlands meer in, en op de tv past alles in zijn vak. */
+    void all(int from, int to) throws Exception {
+        android.content.Context c = RuntimeEnvironment.getApplication(); new Store(c).intro(0); new Store(c).noticeSeen(true); int done = 0;
+        for (int n = from; n < to; n++) for (String code : dimattie123.tvlauncher.link.Taal.CODES) {
+            SimApp.prefs(c).edit().putInt("dex", n).putInt("gsm", n % 4).commit(); SimApp.apply(c); dimattie123.tvlauncher.link.Taal.set(c, code); String who = SimApp.DEX[n] + " " + code;
+            ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " instellen", code, "TV Launcher instellen", sc.get()); sc.pause().stop().destroy();
+            ActivityController<dimattie123.tvlauncher.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.tvlauncher.remote.RemoteActivity.class).setup(); idle(); check(who + " remote", code, null, rc.get()); rc.pause().stop().destroy();
+            TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start(); Set<String> cut = new TreeSet<String>(); View root = t.a.getWindow().getDecorView();
+            check(who + " tv", code, "Voor jou", t.a); TvTest.cut(root, cut); for (int s = 0; s < SettingsMenu.SECTIONS.length; s++) { t.menu().main(s); idle(); TvTest.cut(root, cut); check(who + " rubriek " + s, code, SettingsMenu.SECTIONS[s], t.a); }
+            assertTrue(who + " afgekapt: " + cut, cut.isEmpty()); t.ac.pause().stop().destroy(); done++;
+        }
+        assertEquals((to - from) * 5, done);
+    }
+    static void check(String who, String code, String nl, Activity a) {
+        String s = all(a); assertTrue(who, s.length() > 20); if (nl != null) assertTrue(who + ": " + s, s.contains(dimattie123.tvlauncher.link.Taal.t(nl)));
+        if (!code.equals("nl")) for (String w : new String[] {" het ", " een ", " niet ", " wordt ", " jouw ", " toestel "}) assertFalse(who + ": " + s, s.contains(w));
+    }
+    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesOldest() throws Exception { all(0, 3); }
+    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesMiddle() throws Exception { all(3, 6); }
+    @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesNewest() throws Exception { all(6, 10); }
 }

@@ -1,167 +1,167 @@
-# Nederlands, Engels, Frans, Spaans, gescheiden door tabs. test/taal.py controleert of er niets ontbreekt.
-Nieuw	New	Nouveau	Nuevo
-Je toestel met DeX brak het koppelen af. Probeer het opnieuw.	Your DeX device stopped the pairing. Try again.	L'appareil avec DeX a interrompu l'association. Réessayez.	El dispositivo con DeX interrumpió la vinculación. Inténtalo de nuevo.
-Geen antwoord van 	No answer from 	Pas de réponse de 	Sin respuesta de 
-. Staat DeX aan, en zit je gsm op dezelfde wifi?	. Is DeX on, and is your phone on the same Wi-Fi?	. DeX est-il activé, et votre téléphone est-il sur le même Wi-Fi ?	. ¿Está DeX activado y el móvil en la misma wifi?
-Er is al een andere gsm aan het koppelen. Probeer het zo meteen opnieuw.	Another phone is already pairing. Try again in a moment.	Un autre téléphone est déjà en cours d'association. Réessayez dans un instant.	Ya hay otro móvil vinculándose. Inténtalo de nuevo en un momento.
-Open eerst op je tv Instellingen > Gsm, en probeer het dan opnieuw.	First open Settings > Phone on your TV, then try again.	Ouvrez d'abord Paramètres > Téléphone sur votre téléviseur, puis réessayez.	Abre primero Ajustes > Móvil en el televisor y vuelve a intentarlo.
-De pincode is verlopen. Probeer het opnieuw.	The PIN has expired. Try again.	Le code PIN a expiré. Réessayez.	El PIN ha caducado. Inténtalo de nuevo.
-Te veel foute pincodes. Wacht enkele minuten en probeer het opnieuw.	Too many wrong PINs. Wait a few minutes and try again.	Trop de codes PIN erronés. Attendez quelques minutes et réessayez.	Demasiados PIN incorrectos. Espera unos minutos e inténtalo de nuevo.
-{0} openen	Open {0}	Ouvrir {0}	Abrir {0}
-Typen	Type	Écrire	Escribir
-Enter	Enter	Entrée	Intro
-Wissen	Clear	Effacer	Borrar
-Muis bewegen	Move mouse	Déplacer la souris	Mover el ratón
-Klikken	Click	Cliquer	Clic
-Tikken	Tap	Toucher	Tocar
-Scrollen	Scroll	Défiler	Desplazar
-Lang drukken	Long press	Appui long	Pulsación larga
-Slepen	Drag	Faire glisser	Arrastrar
-Volume 	Volume 	Volume 	Volumen 
-Geluid uit	Sound off	Son coupé	Sonido desactivado
-Geluid aan	Sound on	Son activé	Sonido activado
-Pauzeren	Pause	Pause	Pausar
-Afspelen	Play	Lecture	Reproducir
-Vorige	Previous	Précédent	Anterior
-Volgende	Next	Suivant	Siguiente
-Lang op OK	Long press on OK	Appui long sur OK	Pulsación larga en OK
-Terug	Back	Retour	Atrás
-Startscherm	Home screen	Écran d'accueil	Pantalla de inicio
-Links	Left	Gauche	Izquierda
-Rechts	Right	Droite	Derecha
-Omhoog	Up	Haut	Arriba
-Omlaag	Down	Bas	Abajo
-Zoeken	Search	Rechercher	Buscar
-Jouw apps	Your apps	Vos applis	Tus apps
-Pijltjes en OK	Arrows and OK	Flèches et OK	Flechas y OK
-Je kan enkel een YouTube-link naar je tv sturen.	You can only send a YouTube link to your TV.	Vous ne pouvez envoyer qu'un lien YouTube à votre téléviseur.	Solo puedes enviar un enlace de YouTube al televisor.
-Koppel eerst je toestel met DeX, en deel de video dan opnieuw.	Pair your DeX device first, then share the video again.	Associez d'abord votre appareil avec DeX, puis partagez à nouveau la vidéo.	Vincula primero tu dispositivo con DeX y vuelve a compartir el vídeo.
-Veeg je snelle instellingen open, kies bewerken en sleep TV Launcher Remote erbij.	Swipe open your quick settings, choose edit and drag TV Launcher Remote into them.	Ouvrez les réglages rapides, choisissez modifier et faites-y glisser TV Launcher Remote.	Abre los ajustes rápidos, elige editar y arrastra TV Launcher Remote.
-De tegel staat al in je snelle instellingen.	The tile is already in your quick settings.	Le bouton est déjà dans vos réglages rapides.	El botón ya está en tus ajustes rápidos.
-De tegel staat nu in je snelle instellingen.	The tile is now in your quick settings.	Le bouton est maintenant dans vos réglages rapides.	El botón ya aparece en tus ajustes rápidos.
-Dat lukte niet. Voeg de tegel zelf toe via bewerken in je snelle instellingen.	That didn't work. Add the tile yourself by editing your quick settings.	Échec. Ajoutez vous-même le bouton en modifiant vos réglages rapides.	No ha funcionado. Añade el botón tú mismo editando los ajustes rápidos.
-Verbinden met 	Connecting to 	Connexion à 	Conectando con 
- antwoordt niet. Staat DeX aan, de afstandsbediening aan, en zit je gsm op dezelfde wifi? Ik blijf proberen.	 isn't answering. Is DeX on, is the remote on, and is your phone on the same Wi-Fi? I'll keep trying.	 ne répond pas. DeX est-il activé, la télécommande aussi, et votre téléphone est-il sur le même Wi-Fi ? Je continue d'essayer.	 no responde. ¿Está DeX activado, el mando a distancia activado y el móvil en la misma wifi? Sigo intentándolo.
-De video opent op je tv.	The video is opening on your TV.	La vidéo s'ouvre sur votre téléviseur.	El vídeo se está abriendo en el televisor.
-Die app kon niet openen op de tv.	That app could not open on the TV.	Cette appli n'a pas pu s'ouvrir sur le téléviseur.	Esa app no pudo abrirse en el televisor.
-Voorbeeld-tv	Example TV	Téléviseur d'exemple	Televisor de ejemplo
-Simulatie: 	Simulation: 	Simulation : 	Simulación: 
-Instellingen	Settings	Paramètres	Ajustes
-TV Launcher Remote	TV Launcher Remote	TV Launcher Remote	TV Launcher Remote
-Simulatiemodus	Simulation mode	Mode simulation	Modo simulación
-Bekijk de app met een nagebootste tv, zonder verbinding	See the app with an imitation TV, without a connection	Découvrez l'appli avec un téléviseur simulé, sans connexion	Prueba la app con un televisor simulado, sin conexión
-Volumeknoppen	Volume keys	Touches de volume	Botones de volumen
-Aan, de knoppen van je gsm regelen je tv terwijl de afstandsbediening open is	On, your phone's keys control the TV while the remote is open	Activé, les touches du téléphone règlent le téléviseur quand la télécommande est ouverte	Activado, los botones del móvil controlan el televisor mientras el mando está abierto
-Uit, ze regelen je gsm zelf	Off, they control the phone itself	Désactivé, elles règlent le téléphone	Desactivado, controlan el propio móvil
-Tegel in snelle instellingen	Quick settings tile	Bouton des réglages rapides	Botón en ajustes rápidos
-Opent de afstandsbediening vanuit elke app	Opens the remote from any app	Ouvre la télécommande depuis n'importe quelle appli	Abre el mando a distancia desde cualquier app
-Trillen bij aanraken	Vibrate on touch	Vibrer au toucher	Vibrar al tocar
-Aan, licht zoals bij typen	On, light as when typing	Activé, léger comme en tapant	Activado, suave como al escribir
-Uit	Off	Désactivé	Desactivado
-Taal van de app	App language	Langue de l'appli	Idioma de la app
-\nGaat ook in TV Launcher in zodra je verbindt	\nAlso applies to TV Launcher once you connect	\nS'applique aussi à TV Launcher dès que vous vous connectez	\nTambién se aplica en TV Launcher cuando te conectes
-Thema	Theme	Thème	Tema
-Annuleren	Cancel	Annuler	Cancelar
-Sluiten	Close	Fermer	Cerrar
-Opnieuw	Try again	Réessayer	Reintentar
-6 cijfers	6 digits	6 chiffres	6 cifras
-Koppelen	Pair	Associer	Vincular
-Apps laden…	Loading apps…	Chargement des applis…	Cargando apps…
-Hier komen de apps die je kiest. Er staan er nu nog geen in.	The apps you choose appear here. There are none yet.	Les applis que vous choisissez apparaissent ici. Il n'y en a pas encore.	Aquí aparecen las apps que elijas. Todavía no hay ninguna.
-{0} openen op tv	Open {0} on TV	Ouvrir {0} sur le téléviseur	Abrir {0} en el televisor
-Apps kiezen	Choose apps	Choisir des applis	Elegir apps
-Er is nu even geen verbinding met TV Launcher.	There is no connection to TV Launcher right now.	Il n'y a pas de connexion à TV Launcher pour le moment.	Ahora mismo no hay conexión con TV Launcher.
-Wat je aanvinkt, komt in het tabblad Apps op je gsm. De rijen op je tv blijven zoals ze zijn.	What you tick appears in the Apps tab on your phone. The rows on your TV stay as they are.	Ce que vous cochez apparaît dans l'onglet Applis de votre téléphone. Les rangées du téléviseur ne changent pas.	Lo que marques aparece en la pestaña Apps del móvil. Las filas del televisor no cambian.
-Zelfde apps als de rij Jouw apps op je tv	Same apps as the Your apps row on your TV	Mêmes applis que la rangée Vos applis du téléviseur	Las mismas apps que la fila Tus apps del televisor
-Klaar	Done	Terminé	Listo
-, gekozen	, selected	, sélectionnée	, elegida
-, niet gekozen	, not selected	, non sélectionnée	, no elegida
-Toestellen met TV Launcher op je wifi	Devices with TV Launcher on your Wi-Fi	Appareils avec TV Launcher sur votre Wi-Fi	Dispositivos con TV Launcher en tu wifi
-Zelf een adres ingeven	Enter an address yourself	Saisir une adresse	Introducir una dirección
-Gekoppeld, nu niet gevonden	Paired, not found right now	Associée, introuvable pour le moment	Vinculada, ahora no se encuentra
-Gekoppeld, klaar om te verbinden	Paired, ready to connect	Associée, prête à se connecter	Vinculada, lista para conectar
-Nieuw, koppelen met een pincode	New, pair with a PIN	Nouvelle, associer avec un code PIN	Nueva, vincular con un PIN
-Zoeken…\n\n	Searching…\n\n	Recherche…\n\n	Buscando…\n\n
-Staat je toestel er niet bij? Start DeX en zet op de tv bij Instellingen > Gsm de afstandsbediening aan. Je gsm en dat toestel moeten op dezelfde wifi zitten.	Don't see your device? Start DeX and turn on the remote on the TV in Settings > Phone. Your phone and that device must be on the same Wi-Fi.	Votre appareil n'apparaît pas ? Démarrez DeX et activez la télécommande sur le téléviseur dans Paramètres > Téléphone. Le téléphone et l'appareil doivent être sur le même Wi-Fi.	¿No aparece tu dispositivo? Inicia DeX y activa el mando a distancia en el televisor, en Ajustes > Móvil. El móvil y el dispositivo deben estar en la misma wifi.
- herkent deze gsm niet	 doesn't recognise this phone	 ne reconnaît pas ce téléphone	 no reconoce este móvil
-Vergat je deze gsm op de tv, bij Instellingen > Gsm? Koppel dan opnieuw. Deed je dat niet, koppel dan enkel als de pincode echt op je tv verschijnt.	Did you forget this phone on the TV, in Settings > Phone? Then pair again. If you didn't, only pair if the PIN really appears on your TV.	Avez-vous oublié ce téléphone sur le téléviseur, dans Paramètres > Téléphone ? Associez-le alors à nouveau. Sinon, ne l'associez que si le code PIN apparaît vraiment sur votre téléviseur.	¿Olvidaste este móvil en el televisor, en Ajustes > Móvil? Entonces vuelve a vincularlo. Si no, vincúlalo solo si el PIN aparece de verdad en tu televisor.
-Opnieuw koppelen	Pair again	Associer à nouveau	Vincular de nuevo
-{0} vergeten?	Forget {0}?	Oublier {0} ?	¿Olvidar {0}?
-Om opnieuw te verbinden heb je dan een nieuwe pincode nodig.	You will need a new PIN to connect again.	Il vous faudra un nouveau code PIN pour vous reconnecter.	Necesitarás un PIN nuevo para volver a conectarte.
-Vergeten	Forget	Oublier	Olvidar
-Adres van je toestel met DeX	Address of your DeX device	Adresse de l'appareil avec DeX	Dirección del dispositivo con DeX
-Het staat op de tv bij Instellingen > Gsm.	You find it on the TV in Settings > Phone.	Elle est affichée sur le téléviseur dans Paramètres > Téléphone.	Está en el televisor, en Ajustes > Móvil.
-Verbinden	Connect	Connecter	Conectar
-Dat is geen adres zoals 192.168.0.25	That isn't an address like 192.168.0.25	Ce n'est pas une adresse comme 192.168.0.25	Eso no es una dirección como 192.168.0.25
-Koppelen met	Pair with	Associer avec	Vincular con
-Verbinden…	Connecting…	Connexion…	Conectando…
-Pincode	PIN	Code PIN	PIN
-Op je tv staat nu een pincode van 6 cijfers. Geef ze hier in.	Your TV now shows a 6-digit PIN. Enter it here.	Votre téléviseur affiche maintenant un code PIN à 6 chiffres. Saisissez-le ici.	El televisor muestra ahora un PIN de 6 cifras. Introdúcelo aquí.
-Die pincode klopt niet. Nog 	That PIN isn't right. Left: 	Ce code PIN est incorrect. Il reste 	Ese PIN no es correcto. Te quedan: 
-1 poging.	1 attempt.	1 essai.	1 intento.
- pogingen.	 attempts.	 essais.	 intentos.
-Stoppen	Stop	Arrêter	Parar
-Toestellen	Devices	Appareils	Dispositivos
-Knoppen	Buttons	Boutons	Botones
-Muis	Mouse	Souris	Ratón
-Apps	Apps	Applis	Apps
-Simulatie, niet verbonden met TV Launcher	Simulation, not connected to TV Launcher	Simulation, non connecté à TV Launcher	Simulación, sin conexión con TV Launcher
-Verbonden	Connected	Connecté	Conectado
-Startscherm van TV Launcher	TV Launcher home screen	Écran d'accueil de TV Launcher	Pantalla de inicio de TV Launcher
-Afspelen of pauzeren	Play or pause	Lecture ou pause	Reproducir o pausar
-Zachter	Quieter	Moins fort	Más bajo
-Dempen	Mute	Couper le son	Silenciar
-Luider	Louder	Plus fort	Más alto
-Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken	Move with one finger, tap to click\nScroll with two fingers\nHold for a long press	Déplacez avec un doigt, touchez pour cliquer\nDéfilez avec deux doigts\nMaintenez pour un appui long	Mueve con un dedo, toca para hacer clic\nDesplázate con dos dedos\nMantén pulsado para una pulsación larga
-Typ hier	Type here	Écrivez ici	Escribe aquí
-Wissen op de tv	Erase on the TV	Effacer sur le téléviseur	Borrar en el televisor
-Kies eerst een tekstveld op de tv	First select a text field on the TV	Choisissez d'abord un champ de texte sur le téléviseur	Elige primero un campo de texto en el televisor
-Zoeken in TV Launcher	Search in TV Launcher	Rechercher dans TV Launcher	Buscar en TV Launcher
-Wachtwoord op de tv	Password on the TV	Mot de passe sur le téléviseur	Contraseña en el televisor
-Typen op de tv	Type on the TV	Écrire sur le téléviseur	Escribir en el televisor
-Donker	Dark	Sombre	Oscuro
-Licht	Light	Clair	Claro
-Zoals mijn gsm	Same as my phone	Comme mon téléphone	Como mi móvil
-Muismat	Touchpad	Pavé tactile	Panel táctil
-TV Launcher en TV Launcher Remote passen niet bij elkaar. Installeer van allebei de nieuwste testversie.	TV Launcher and TV Launcher Remote don't match. Install the latest test version of both.	TV Launcher et TV Launcher Remote ne sont pas compatibles. Installez la dernière version de test des deux.	TV Launcher y TV Launcher Remote no son compatibles. Instala la última versión de prueba de ambas.
-Films	Films	Films	Películas
-Series	Series	Séries	Series
-Muziek	Music	Musique	Música
-Foto's	Photos	Photos	Fotos
-Games	Games	Jeux	Juegos
-Nieuws	News	Actualités	Noticias
-Je tv kon deze video niet openen. Installeer van TV Launcher en TV Launcher Remote de nieuwste testversie.	Your TV couldn't open this video. Install the latest test version of TV Launcher and TV Launcher Remote.	Votre téléviseur n'a pas pu ouvrir cette vidéo. Installez la dernière version de test de TV Launcher et de TV Launcher Remote.	Tu televisor no pudo abrir este vídeo. Instala la última versión de prueba de TV Launcher y TV Launcher Remote.
-Licenties	Licences	Licences	Licencias
-Wat van anderen is	What was made by others	Ce qui vient d'autres auteurs	Lo que es obra de otros
-TV Launcher Remote, gemaakt door DiMattie123	TV Launcher Remote, made by DiMattie123	TV Launcher Remote, créé par DiMattie123	TV Launcher Remote, creado por DiMattie123
-Testversie 	Test version 	Version de test 	Versión de prueba 
- DiMattie123 · Op eigen risico	 DiMattie123 · At your own risk	 DiMattie123 · À vos propres risques	 DiMattie123 · Bajo tu propia responsabilidad
-Werkt enkel met de testversie van TV Launcher. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.	Only works with the test version of TV Launcher. Not a Samsung product. Samsung, Samsung DeX and DeX are trademarks of Samsung Electronics.	Fonctionne uniquement avec la version de test de TV Launcher. N'est pas un produit Samsung. Samsung, Samsung DeX et DeX sont des marques de Samsung Electronics.	Solo funciona con la versión de prueba de TV Launcher. No es un producto de Samsung. Samsung, Samsung DeX y DeX son marcas de Samsung Electronics.
-Pictogrammen: 	Icons: 	Icônes : 	Iconos: 
- · werkt enkel met de testversie van TV Launcher	 · only works with the TV Launcher test version	 · fonctionne uniquement avec la version de test de TV Launcher	 · solo funciona con la versión de prueba de TV Launcher
-Verbind eerst met je toestel met DeX. Dan zegt het zelf wat het kan.	Connect to your device with DeX first. It will then say what it can do.	Connectez-vous d'abord à votre appareil avec DeX. Il indiquera alors ce qu'il peut faire.	Conéctate primero a tu dispositivo con DeX. Entonces dirá qué puede hacer.
-Op {0} met Android {1}:	On {0} with Android {1}:	Sur {0} avec Android {1} :	En {0} con Android {1}:
-Alles in TV Launcher zelf, apps openen, volume, afspelen, terug en startscherm	Everything in TV Launcher itself, opening apps, volume, playback, back and home	Tout dans TV Launcher, ouvrir des apps, volume, lecture, retour et accueil	Todo en TV Launcher, abrir apps, volumen, reproducción, atrás e inicio
-Pijltjes en OK in andere apps	Arrows and OK in other apps	Flèches et OK dans les autres apps	Flechas y OK en otras apps
-Pijltjes en OK in andere apps: ze springen van knop naar knop. Lukt dat niet in een app, gebruik dan de muis.	Arrows and OK in other apps: they jump from button to button. If that fails in an app, use the mouse.	Flèches et OK dans les autres apps : elles passent de bouton en bouton. Si cela échoue dans une app, utilisez la souris.	Flechas y OK en otras apps: saltan de botón en botón. Si no funciona en una app, usa el ratón.
-Muis: klikken, lang drukken, scrollen en slepen	Mouse: click, long press, scroll and drag	Souris : cliquer, appuyer longuement, faire défiler et glisser	Ratón: hacer clic, mantener pulsado, desplazar y arrastrar
-Muis: klikken, lang drukken en scrollen gaan. Slepen kan daar niet.	Mouse: clicking, long pressing and scrolling work. Dragging is not possible there.	Souris : cliquer, appuyer longuement et faire défiler marchent. Glisser n'y est pas possible.	Ratón: hacer clic, mantener pulsado y desplazar funciona. Arrastrar no es posible ahí.
-Muispijl op de tv	Pointer on the TV	Pointeur sur la télé	Puntero en la tele
-Muispijl: enkel te zien in TV Launcher zelf. Sta op dat toestel Weergeven over andere apps toe om hem overal te zien.	Pointer: only visible in TV Launcher itself. Allow Appear on top on that device to see it everywhere.	Pointeur : visible seulement dans TV Launcher. Autorisez Superposition aux autres apps sur cet appareil pour le voir partout.	Puntero: solo visible en TV Launcher. Permite Mostrar sobre otras apps en ese dispositivo para verlo en todas partes.
-Typen in andere apps	Typing in other apps	Saisie dans les autres apps	Escribir en otras apps
-Typen in andere apps gaat in de meeste apps, niet in alle.	Typing in other apps works in most apps, not in all.	La saisie marche dans la plupart des apps, pas dans toutes.	Escribir funciona en la mayoría de las apps, no en todas.
-Typen in andere apps gaat in de meeste apps. Enter bestaat daar niet, kies de zoekknop op de tv.	Typing in other apps works in most apps. Enter does not exist there, choose the search button on the TV.	La saisie marche dans la plupart des apps. Entrée n'y existe pas, choisissez le bouton de recherche sur la télé.	Escribir funciona en la mayoría de las apps. Allí no existe Intro, elige el botón de búsqueda en la tele.
-Op deze gsm:	On this phone:	Sur ce téléphone :	En este móvil:
-Alles, ook de tegel met één tik toevoegen	Everything, including adding the tile with one tap	Tout, y compris ajouter la tuile d'un geste	Todo, también añadir el mosaico con un toque
-Alles. Enkel de tegel moet je zelf bij je snelle instellingen slepen.	Everything. You only have to drag the tile into your quick settings yourself.	Tout. Vous devez seulement glisser vous-même la tuile dans vos réglages rapides.	Todo. Solo tienes que arrastrar tú el mosaico a los ajustes rápidos.
-Slepen kan niet op dit toestel met DeX	Dragging is not possible on this DeX device	Glisser n'est pas possible sur cet appareil DeX	Arrastrar no es posible en este dispositivo DeX
-Wat werkt er	What works	Ce qui marche	Qué funciona
-Hangt af van je toestel met DeX	Depends on your device with DeX	Dépend de votre appareil avec DeX	Depende de tu dispositivo con DeX
-Aangepast aan {0} met Android {1}	Adapted to {0} with Android {1}	Adapté à {0} avec Android {1}	Adaptado a {0} con Android {1}
-In andere apps springen de pijltjes van knop naar knop. Lukt dat niet, gebruik dan de muis.	In other apps the arrows jump from button to button. If that fails, use the mouse.	Dans les autres apps, les flèches passent de bouton en bouton. Si cela échoue, utilisez la souris.	En otras apps las flechas saltan de botón en botón. Si no funciona, usa el ratón.
-In andere apps zie je de muispijl niet. Sta op je toestel met DeX Weergeven over andere apps toe.	In other apps you cannot see the pointer. Allow Appear on top on your device with DeX.	Dans les autres apps, le pointeur est invisible. Autorisez Superposition aux autres apps sur votre appareil avec DeX.	En otras apps no ves el puntero. Permite Mostrar sobre otras apps en tu dispositivo con DeX.
-Enter kan niet op dit toestel met DeX. Kies de zoekknop op de tv.	Enter is not possible on this DeX device. Choose the search button on the TV.	Entrée n'est pas possible sur cet appareil DeX. Choisissez le bouton de recherche sur la télé.	Intro no es posible en este dispositivo DeX. Elige el botón de búsqueda en la tele.
-Typen op de tv. Kies daarna daar de zoekknop, want Enter kan niet.	Typing on the TV. Then choose the search button there, because Enter is not possible.	Saisie sur la télé. Choisissez-y ensuite le bouton de recherche, car Entrée n'est pas possible.	Escribir en la tele. Después elige allí el botón de búsqueda, porque Intro no es posible.
-De volledige tekst van de Apache-licentie:	The full text of the Apache licence:	Le texte complet de la licence Apache :	El texto completo de la licencia Apache:
-Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan.	The play and pause icon is composed of shapes from it.	L'icône lecture et pause est composée de formes de cette série.	El icono de reproducir y pausar está compuesto con formas de esa serie.
-Kies je taal	Choose your language	Choisissez votre langue	Elige tu idioma
+# Nederlands, Engels, Frans, Spaans, Duits, gescheiden door tabs. test/taal.py controleert of er niets ontbreekt.
+Nieuw	New	Nouveau	Nuevo	Neu
+Je toestel met DeX brak het koppelen af. Probeer het opnieuw.	Your DeX device stopped the pairing. Try again.	L'appareil avec DeX a interrompu l'association. Réessayez.	El dispositivo con DeX interrumpió la vinculación. Inténtalo de nuevo.	Dein Gerät mit DeX hat das Koppeln abgebrochen. Versuche es erneut.
+Geen antwoord van 	No answer from 	Pas de réponse de 	Sin respuesta de 	Keine Antwort von 
+. Staat DeX aan, en zit je gsm op dezelfde wifi?	. Is DeX on, and is your phone on the same Wi-Fi?	. DeX est-il activé, et votre téléphone est-il sur le même Wi-Fi ?	. ¿Está DeX activado y el móvil en la misma wifi?	. Ist DeX eingeschaltet und dein Handy im selben WLAN?
+Er is al een andere gsm aan het koppelen. Probeer het zo meteen opnieuw.	Another phone is already pairing. Try again in a moment.	Un autre téléphone est déjà en cours d'association. Réessayez dans un instant.	Ya hay otro móvil vinculándose. Inténtalo de nuevo en un momento.	Es wird schon ein anderes Handy gekoppelt. Versuche es gleich noch einmal.
+Open eerst op je tv Instellingen > Gsm, en probeer het dan opnieuw.	First open Settings > Phone on your TV, then try again.	Ouvrez d'abord Paramètres > Téléphone sur votre téléviseur, puis réessayez.	Abre primero Ajustes > Móvil en el televisor y vuelve a intentarlo.	Öffne zuerst auf deinem Fernseher Einstellungen > Handy und versuche es dann erneut.
+De pincode is verlopen. Probeer het opnieuw.	The PIN has expired. Try again.	Le code PIN a expiré. Réessayez.	El PIN ha caducado. Inténtalo de nuevo.	Die PIN ist abgelaufen. Versuche es erneut.
+Te veel foute pincodes. Wacht enkele minuten en probeer het opnieuw.	Too many wrong PINs. Wait a few minutes and try again.	Trop de codes PIN erronés. Attendez quelques minutes et réessayez.	Demasiados PIN incorrectos. Espera unos minutos e inténtalo de nuevo.	Zu viele falsche PINs. Warte einige Minuten und versuche es erneut.
+{0} openen	Open {0}	Ouvrir {0}	Abrir {0}	{0} öffnen
+Typen	Type	Écrire	Escribir	Tippen
+Enter	Enter	Entrée	Intro	Enter
+Wissen	Clear	Effacer	Borrar	Löschen
+Muis bewegen	Move mouse	Déplacer la souris	Mover el ratón	Maus bewegen
+Klikken	Click	Cliquer	Clic	Klicken
+Tikken	Tap	Toucher	Tocar	Antippen
+Scrollen	Scroll	Défiler	Desplazar	Scrollen
+Lang drukken	Long press	Appui long	Pulsación larga	Lang drücken
+Slepen	Drag	Faire glisser	Arrastrar	Ziehen
+Volume 	Volume 	Volume 	Volumen 	Lautstärke 
+Geluid uit	Sound off	Son coupé	Sonido desactivado	Ton aus
+Geluid aan	Sound on	Son activé	Sonido activado	Ton ein
+Pauzeren	Pause	Pause	Pausar	Pause
+Afspelen	Play	Lecture	Reproducir	Wiedergabe
+Vorige	Previous	Précédent	Anterior	Zurück
+Volgende	Next	Suivant	Siguiente	Weiter
+Lang op OK	Long press on OK	Appui long sur OK	Pulsación larga en OK	Lang auf OK
+Terug	Back	Retour	Atrás	Zurück
+Startscherm	Home screen	Écran d'accueil	Pantalla de inicio	Startbildschirm
+Links	Left	Gauche	Izquierda	Links
+Rechts	Right	Droite	Derecha	Rechts
+Omhoog	Up	Haut	Arriba	Nach oben
+Omlaag	Down	Bas	Abajo	Nach unten
+Zoeken	Search	Rechercher	Buscar	Suchen
+Jouw apps	Your apps	Vos applis	Tus apps	Deine Apps
+Pijltjes en OK	Arrows and OK	Flèches et OK	Flechas y OK	Pfeiltasten und OK
+Je kan enkel een YouTube-link naar je tv sturen.	You can only send a YouTube link to your TV.	Vous ne pouvez envoyer qu'un lien YouTube à votre téléviseur.	Solo puedes enviar un enlace de YouTube al televisor.	Du kannst nur einen YouTube-Link an deinen Fernseher senden.
+Koppel eerst je toestel met DeX, en deel de video dan opnieuw.	Pair your DeX device first, then share the video again.	Associez d'abord votre appareil avec DeX, puis partagez à nouveau la vidéo.	Vincula primero tu dispositivo con DeX y vuelve a compartir el vídeo.	Kopple zuerst dein Gerät mit DeX und teile das Video dann erneut.
+Veeg je snelle instellingen open, kies bewerken en sleep TV Launcher Remote erbij.	Swipe open your quick settings, choose edit and drag TV Launcher Remote into them.	Ouvrez les réglages rapides, choisissez modifier et faites-y glisser TV Launcher Remote.	Abre los ajustes rápidos, elige editar y arrastra TV Launcher Remote.	Öffne deine Schnelleinstellungen, wähle Bearbeiten und ziehe TV Launcher Remote hinein.
+De tegel staat al in je snelle instellingen.	The tile is already in your quick settings.	Le bouton est déjà dans vos réglages rapides.	El botón ya está en tus ajustes rápidos.	Die Kachel ist schon in deinen Schnelleinstellungen.
+De tegel staat nu in je snelle instellingen.	The tile is now in your quick settings.	Le bouton est maintenant dans vos réglages rapides.	El botón ya aparece en tus ajustes rápidos.	Die Kachel ist jetzt in deinen Schnelleinstellungen.
+Dat lukte niet. Voeg de tegel zelf toe via bewerken in je snelle instellingen.	That didn't work. Add the tile yourself by editing your quick settings.	Échec. Ajoutez vous-même le bouton en modifiant vos réglages rapides.	No ha funcionado. Añade el botón tú mismo editando los ajustes rápidos.	Das hat nicht geklappt. Füge die Kachel selbst über Bearbeiten in deinen Schnelleinstellungen hinzu.
+Verbinden met 	Connecting to 	Connexion à 	Conectando con 	Verbinden mit 
+ antwoordt niet. Staat DeX aan, de afstandsbediening aan, en zit je gsm op dezelfde wifi? Ik blijf proberen.	 isn't answering. Is DeX on, is the remote on, and is your phone on the same Wi-Fi? I'll keep trying.	 ne répond pas. DeX est-il activé, la télécommande aussi, et votre téléphone est-il sur le même Wi-Fi ? Je continue d'essayer.	 no responde. ¿Está DeX activado, el mando a distancia activado y el móvil en la misma wifi? Sigo intentándolo.	 antwortet nicht. Ist DeX eingeschaltet, die Fernbedienung eingeschaltet und dein Handy im selben WLAN? Ich versuche es weiter.
+De video opent op je tv.	The video is opening on your TV.	La vidéo s'ouvre sur votre téléviseur.	El vídeo se está abriendo en el televisor.	Das Video öffnet sich auf deinem Fernseher.
+Die app kon niet openen op de tv.	That app could not open on the TV.	Cette appli n'a pas pu s'ouvrir sur le téléviseur.	Esa app no pudo abrirse en el televisor.	Diese App konnte auf dem Fernseher nicht geöffnet werden.
+Voorbeeld-tv	Example TV	Téléviseur d'exemple	Televisor de ejemplo	Beispiel-TV
+Simulatie: 	Simulation: 	Simulation : 	Simulación: 	Simulation: 
+Instellingen	Settings	Paramètres	Ajustes	Einstellungen
+TV Launcher Remote	TV Launcher Remote	TV Launcher Remote	TV Launcher Remote	TV Launcher Remote
+Simulatiemodus	Simulation mode	Mode simulation	Modo simulación	Simulationsmodus
+Bekijk de app met een nagebootste tv, zonder verbinding	See the app with an imitation TV, without a connection	Découvrez l'appli avec un téléviseur simulé, sans connexion	Prueba la app con un televisor simulado, sin conexión	Sieh dir die App mit einem simulierten Fernseher an, ohne Verbindung
+Volumeknoppen	Volume keys	Touches de volume	Botones de volumen	Lautstärketasten
+Aan, de knoppen van je gsm regelen je tv terwijl de afstandsbediening open is	On, your phone's keys control the TV while the remote is open	Activé, les touches du téléphone règlent le téléviseur quand la télécommande est ouverte	Activado, los botones del móvil controlan el televisor mientras el mando está abierto	Ein, die Tasten deines Handys regeln deinen Fernseher, solange die Fernbedienung offen ist
+Uit, ze regelen je gsm zelf	Off, they control the phone itself	Désactivé, elles règlent le téléphone	Desactivado, controlan el propio móvil	Aus, sie regeln dein Handy selbst
+Tegel in snelle instellingen	Quick settings tile	Bouton des réglages rapides	Botón en ajustes rápidos	Kachel in den Schnelleinstellungen
+Opent de afstandsbediening vanuit elke app	Opens the remote from any app	Ouvre la télécommande depuis n'importe quelle appli	Abre el mando a distancia desde cualquier app	Öffnet die Fernbedienung aus jeder App
+Trillen bij aanraken	Vibrate on touch	Vibrer au toucher	Vibrar al tocar	Vibrieren beim Berühren
+Aan, licht zoals bij typen	On, light as when typing	Activé, léger comme en tapant	Activado, suave como al escribir	Ein, leicht wie beim Tippen
+Uit	Off	Désactivé	Desactivado	Aus
+Taal van de app	App language	Langue de l'appli	Idioma de la app	Sprache der App
+\nGaat ook in TV Launcher in zodra je verbindt	\nAlso applies to TV Launcher once you connect	\nS'applique aussi à TV Launcher dès que vous vous connectez	\nTambién se aplica en TV Launcher cuando te conectes	\nGilt auch in TV Launcher, sobald du verbunden bist
+Thema	Theme	Thème	Tema	Design
+Annuleren	Cancel	Annuler	Cancelar	Abbrechen
+Sluiten	Close	Fermer	Cerrar	Schließen
+Opnieuw	Try again	Réessayer	Reintentar	Erneut
+6 cijfers	6 digits	6 chiffres	6 cifras	6 Ziffern
+Koppelen	Pair	Associer	Vincular	Koppeln
+Apps laden…	Loading apps…	Chargement des applis…	Cargando apps…	Apps werden geladen…
+Hier komen de apps die je kiest. Er staan er nu nog geen in.	The apps you choose appear here. There are none yet.	Les applis que vous choisissez apparaissent ici. Il n'y en a pas encore.	Aquí aparecen las apps que elijas. Todavía no hay ninguna.	Hier erscheinen die Apps, die du auswählst. Es sind noch keine da.
+{0} openen op tv	Open {0} on TV	Ouvrir {0} sur le téléviseur	Abrir {0} en el televisor	{0} auf dem Fernseher öffnen
+Apps kiezen	Choose apps	Choisir des applis	Elegir apps	Apps auswählen
+Er is nu even geen verbinding met TV Launcher.	There is no connection to TV Launcher right now.	Il n'y a pas de connexion à TV Launcher pour le moment.	Ahora mismo no hay conexión con TV Launcher.	Im Moment gibt es keine Verbindung zu TV Launcher.
+Wat je aanvinkt, komt in het tabblad Apps op je gsm. De rijen op je tv blijven zoals ze zijn.	What you tick appears in the Apps tab on your phone. The rows on your TV stay as they are.	Ce que vous cochez apparaît dans l'onglet Applis de votre téléphone. Les rangées du téléviseur ne changent pas.	Lo que marques aparece en la pestaña Apps del móvil. Las filas del televisor no cambian.	Was du ankreuzt, erscheint im Tab Apps auf deinem Handy. Die Reihen auf deinem Fernseher bleiben, wie sie sind.
+Zelfde apps als de rij Jouw apps op je tv	Same apps as the Your apps row on your TV	Mêmes applis que la rangée Vos applis du téléviseur	Las mismas apps que la fila Tus apps del televisor	Dieselben Apps wie in der Reihe Deine Apps auf deinem Fernseher
+Klaar	Done	Terminé	Listo	Fertig
+, gekozen	, selected	, sélectionnée	, elegida	, ausgewählt
+, niet gekozen	, not selected	, non sélectionnée	, no elegida	, nicht ausgewählt
+Toestellen met TV Launcher op je wifi	Devices with TV Launcher on your Wi-Fi	Appareils avec TV Launcher sur votre Wi-Fi	Dispositivos con TV Launcher en tu wifi	Geräte mit TV Launcher in deinem WLAN
+Zelf een adres ingeven	Enter an address yourself	Saisir une adresse	Introducir una dirección	Adresse selbst eingeben
+Gekoppeld, nu niet gevonden	Paired, not found right now	Associée, introuvable pour le moment	Vinculada, ahora no se encuentra	Gekoppelt, gerade nicht gefunden
+Gekoppeld, klaar om te verbinden	Paired, ready to connect	Associée, prête à se connecter	Vinculada, lista para conectar	Gekoppelt, bereit zum Verbinden
+Nieuw, koppelen met een pincode	New, pair with a PIN	Nouvelle, associer avec un code PIN	Nueva, vincular con un PIN	Neu, mit einer PIN koppeln
+Zoeken…\n\n	Searching…\n\n	Recherche…\n\n	Buscando…\n\n	Suche…\n\n
+Staat je toestel er niet bij? Start DeX en zet op de tv bij Instellingen > Gsm de afstandsbediening aan. Je gsm en dat toestel moeten op dezelfde wifi zitten.	Don't see your device? Start DeX and turn on the remote on the TV in Settings > Phone. Your phone and that device must be on the same Wi-Fi.	Votre appareil n'apparaît pas ? Démarrez DeX et activez la télécommande sur le téléviseur dans Paramètres > Téléphone. Le téléphone et l'appareil doivent être sur le même Wi-Fi.	¿No aparece tu dispositivo? Inicia DeX y activa el mando a distancia en el televisor, en Ajustes > Móvil. El móvil y el dispositivo deben estar en la misma wifi.	Dein Gerät ist nicht dabei? Starte DeX und schalte am Fernseher unter Einstellungen > Handy die Fernbedienung ein. Dein Handy und das Gerät müssen im selben WLAN sein.
+ herkent deze gsm niet	 doesn't recognise this phone	 ne reconnaît pas ce téléphone	 no reconoce este móvil	 erkennt dieses Handy nicht
+Vergat je deze gsm op de tv, bij Instellingen > Gsm? Koppel dan opnieuw. Deed je dat niet, koppel dan enkel als de pincode echt op je tv verschijnt.	Did you forget this phone on the TV, in Settings > Phone? Then pair again. If you didn't, only pair if the PIN really appears on your TV.	Avez-vous oublié ce téléphone sur le téléviseur, dans Paramètres > Téléphone ? Associez-le alors à nouveau. Sinon, ne l'associez que si le code PIN apparaît vraiment sur votre téléviseur.	¿Olvidaste este móvil en el televisor, en Ajustes > Móvil? Entonces vuelve a vincularlo. Si no, vincúlalo solo si el PIN aparece de verdad en tu televisor.	Hast du dieses Handy am Fernseher unter Einstellungen > Handy entfernt? Dann kopple es erneut. Wenn nicht, kopple nur, wenn die PIN wirklich auf deinem Fernseher erscheint.
+Opnieuw koppelen	Pair again	Associer à nouveau	Vincular de nuevo	Erneut koppeln
+{0} vergeten?	Forget {0}?	Oublier {0} ?	¿Olvidar {0}?	{0} vergessen?
+Om opnieuw te verbinden heb je dan een nieuwe pincode nodig.	You will need a new PIN to connect again.	Il vous faudra un nouveau code PIN pour vous reconnecter.	Necesitarás un PIN nuevo para volver a conectarte.	Um dich wieder zu verbinden, brauchst du dann eine neue PIN.
+Vergeten	Forget	Oublier	Olvidar	Vergessen
+Adres van je toestel met DeX	Address of your DeX device	Adresse de l'appareil avec DeX	Dirección del dispositivo con DeX	Adresse deines Geräts mit DeX
+Het staat op de tv bij Instellingen > Gsm.	You find it on the TV in Settings > Phone.	Elle est affichée sur le téléviseur dans Paramètres > Téléphone.	Está en el televisor, en Ajustes > Móvil.	Sie steht am Fernseher unter Einstellungen > Handy.
+Verbinden	Connect	Connecter	Conectar	Verbinden
+Dat is geen adres zoals 192.168.0.25	That isn't an address like 192.168.0.25	Ce n'est pas une adresse comme 192.168.0.25	Eso no es una dirección como 192.168.0.25	Das ist keine Adresse wie 192.168.0.25
+Koppelen met	Pair with	Associer avec	Vincular con	Koppeln mit
+Verbinden…	Connecting…	Connexion…	Conectando…	Verbinden…
+Pincode	PIN	Code PIN	PIN	PIN
+Op je tv staat nu een pincode van 6 cijfers. Geef ze hier in.	Your TV now shows a 6-digit PIN. Enter it here.	Votre téléviseur affiche maintenant un code PIN à 6 chiffres. Saisissez-le ici.	El televisor muestra ahora un PIN de 6 cifras. Introdúcelo aquí.	Auf deinem Fernseher steht jetzt eine PIN mit 6 Ziffern. Gib sie hier ein.
+Die pincode klopt niet. Nog 	That PIN isn't right. Left: 	Ce code PIN est incorrect. Il reste 	Ese PIN no es correcto. Te quedan: 	Diese PIN stimmt nicht. Noch 
+1 poging.	1 attempt.	1 essai.	1 intento.	1 Versuch.
+ pogingen.	 attempts.	 essais.	 intentos.	 Versuche.
+Stoppen	Stop	Arrêter	Parar	Stoppen
+Toestellen	Devices	Appareils	Dispositivos	Geräte
+Knoppen	Buttons	Boutons	Botones	Tasten
+Muis	Mouse	Souris	Ratón	Maus
+Apps	Apps	Applis	Apps	Apps
+Simulatie, niet verbonden met TV Launcher	Simulation, not connected to TV Launcher	Simulation, non connecté à TV Launcher	Simulación, sin conexión con TV Launcher	Simulation, nicht mit TV Launcher verbunden
+Verbonden	Connected	Connecté	Conectado	Verbunden
+Startscherm van TV Launcher	TV Launcher home screen	Écran d'accueil de TV Launcher	Pantalla de inicio de TV Launcher	Startbildschirm von TV Launcher
+Afspelen of pauzeren	Play or pause	Lecture ou pause	Reproducir o pausar	Wiedergabe oder Pause
+Zachter	Quieter	Moins fort	Más bajo	Leiser
+Dempen	Mute	Couper le son	Silenciar	Stumm
+Luider	Louder	Plus fort	Más alto	Lauter
+Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken	Move with one finger, tap to click\nScroll with two fingers\nHold for a long press	Déplacez avec un doigt, touchez pour cliquer\nDéfilez avec deux doigts\nMaintenez pour un appui long	Mueve con un dedo, toca para hacer clic\nDesplázate con dos dedos\nMantén pulsado para una pulsación larga	Mit einem Finger bewegen, zum Klicken tippen\nMit zwei Fingern scrollen\nHalten für langes Drücken
+Typ hier	Type here	Écrivez ici	Escribe aquí	Hier tippen
+Wissen op de tv	Erase on the TV	Effacer sur le téléviseur	Borrar en el televisor	Am Fernseher löschen
+Kies eerst een tekstveld op de tv	First select a text field on the TV	Choisissez d'abord un champ de texte sur le téléviseur	Elige primero un campo de texto en el televisor	Wähle zuerst ein Textfeld am Fernseher
+Zoeken in TV Launcher	Search in TV Launcher	Rechercher dans TV Launcher	Buscar en TV Launcher	In TV Launcher suchen
+Wachtwoord op de tv	Password on the TV	Mot de passe sur le téléviseur	Contraseña en el televisor	Passwort am Fernseher
+Typen op de tv	Type on the TV	Écrire sur le téléviseur	Escribir en el televisor	Am Fernseher tippen
+Donker	Dark	Sombre	Oscuro	Dunkel
+Licht	Light	Clair	Claro	Hell
+Zoals mijn gsm	Same as my phone	Comme mon téléphone	Como mi móvil	Wie mein Handy
+Muismat	Touchpad	Pavé tactile	Panel táctil	Touchpad
+TV Launcher en TV Launcher Remote passen niet bij elkaar. Installeer van allebei de nieuwste testversie.	TV Launcher and TV Launcher Remote don't match. Install the latest test version of both.	TV Launcher et TV Launcher Remote ne sont pas compatibles. Installez la dernière version de test des deux.	TV Launcher y TV Launcher Remote no son compatibles. Instala la última versión de prueba de ambas.	TV Launcher und TV Launcher Remote passen nicht zusammen. Installiere von beiden die neueste Testversion.
+Films	Films	Films	Películas	Filme
+Series	Series	Séries	Series	Serien
+Muziek	Music	Musique	Música	Musik
+Foto's	Photos	Photos	Fotos	Fotos
+Games	Games	Jeux	Juegos	Spiele
+Nieuws	News	Actualités	Noticias	Nachrichten
+Je tv kon deze video niet openen. Installeer van TV Launcher en TV Launcher Remote de nieuwste testversie.	Your TV couldn't open this video. Install the latest test version of TV Launcher and TV Launcher Remote.	Votre téléviseur n'a pas pu ouvrir cette vidéo. Installez la dernière version de test de TV Launcher et de TV Launcher Remote.	Tu televisor no pudo abrir este vídeo. Instala la última versión de prueba de TV Launcher y TV Launcher Remote.	Dein Fernseher konnte dieses Video nicht öffnen. Installiere die neueste Testversion von TV Launcher und TV Launcher Remote.
+Licenties	Licences	Licences	Licencias	Lizenzen
+Wat van anderen is	What was made by others	Ce qui vient d'autres auteurs	Lo que es obra de otros	Was von anderen stammt
+TV Launcher Remote, gemaakt door DiMattie123	TV Launcher Remote, made by DiMattie123	TV Launcher Remote, créé par DiMattie123	TV Launcher Remote, creado por DiMattie123	TV Launcher Remote, gemacht von DiMattie123
+Testversie 	Test version 	Version de test 	Versión de prueba 	Testversion 
+ DiMattie123 · Op eigen risico	 DiMattie123 · At your own risk	 DiMattie123 · À vos propres risques	 DiMattie123 · Bajo tu propia responsabilidad	 DiMattie123 · Auf eigene Gefahr
+Werkt enkel met de testversie van TV Launcher. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.	Only works with the test version of TV Launcher. Not a Samsung product. Samsung, Samsung DeX and DeX are trademarks of Samsung Electronics.	Fonctionne uniquement avec la version de test de TV Launcher. N'est pas un produit Samsung. Samsung, Samsung DeX et DeX sont des marques de Samsung Electronics.	Solo funciona con la versión de prueba de TV Launcher. No es un producto de Samsung. Samsung, Samsung DeX y DeX son marcas de Samsung Electronics.	Funktioniert nur mit der Testversion von TV Launcher. Kein Produkt von Samsung. Samsung, Samsung DeX und DeX sind Marken von Samsung Electronics.
+Pictogrammen: 	Icons: 	Icônes : 	Iconos: 	Symbole: 
+ · werkt enkel met de testversie van TV Launcher	 · only works with the TV Launcher test version	 · fonctionne uniquement avec la version de test de TV Launcher	 · solo funciona con la versión de prueba de TV Launcher	 · funktioniert nur mit der Testversion von TV Launcher
+Verbind eerst met je toestel met DeX. Dan zegt het zelf wat het kan.	Connect to your device with DeX first. It will then say what it can do.	Connectez-vous d'abord à votre appareil avec DeX. Il indiquera alors ce qu'il peut faire.	Conéctate primero a tu dispositivo con DeX. Entonces dirá qué puede hacer.	Verbinde dich zuerst mit deinem Gerät mit DeX. Dann sagt es selbst, was es kann.
+Op {0} met Android {1}:	On {0} with Android {1}:	Sur {0} avec Android {1} :	En {0} con Android {1}:	Auf {0} mit Android {1}:
+Alles in TV Launcher zelf, apps openen, volume, afspelen, terug en startscherm	Everything in TV Launcher itself, opening apps, volume, playback, back and home	Tout dans TV Launcher, ouvrir des apps, volume, lecture, retour et accueil	Todo en TV Launcher, abrir apps, volumen, reproducción, atrás e inicio	Alles in TV Launcher selbst, Apps öffnen, Lautstärke, Wiedergabe, zurück und Startbildschirm
+Pijltjes en OK in andere apps	Arrows and OK in other apps	Flèches et OK dans les autres apps	Flechas y OK en otras apps	Pfeiltasten und OK in anderen Apps
+Pijltjes en OK in andere apps: ze springen van knop naar knop. Lukt dat niet in een app, gebruik dan de muis.	Arrows and OK in other apps: they jump from button to button. If that fails in an app, use the mouse.	Flèches et OK dans les autres apps : elles passent de bouton en bouton. Si cela échoue dans une app, utilisez la souris.	Flechas y OK en otras apps: saltan de botón en botón. Si no funciona en una app, usa el ratón.	Pfeiltasten und OK in anderen Apps: Sie springen von Taste zu Taste. Klappt das in einer App nicht, nimm die Maus.
+Muis: klikken, lang drukken, scrollen en slepen	Mouse: click, long press, scroll and drag	Souris : cliquer, appuyer longuement, faire défiler et glisser	Ratón: hacer clic, mantener pulsado, desplazar y arrastrar	Maus: klicken, lang drücken, scrollen und ziehen
+Muis: klikken, lang drukken en scrollen gaan. Slepen kan daar niet.	Mouse: clicking, long pressing and scrolling work. Dragging is not possible there.	Souris : cliquer, appuyer longuement et faire défiler marchent. Glisser n'y est pas possible.	Ratón: hacer clic, mantener pulsado y desplazar funciona. Arrastrar no es posible ahí.	Maus: Klicken, lang drücken und scrollen gehen. Ziehen geht dort nicht.
+Muispijl op de tv	Pointer on the TV	Pointeur sur la télé	Puntero en la tele	Mauszeiger auf dem Fernseher
+Muispijl: enkel te zien in TV Launcher zelf. Sta op dat toestel Weergeven over andere apps toe om hem overal te zien.	Pointer: only visible in TV Launcher itself. Allow Appear on top on that device to see it everywhere.	Pointeur : visible seulement dans TV Launcher. Autorisez Superposition aux autres apps sur cet appareil pour le voir partout.	Puntero: solo visible en TV Launcher. Permite Mostrar sobre otras apps en ese dispositivo para verlo en todas partes.	Mauszeiger: nur in TV Launcher selbst zu sehen. Erlaube auf dem Gerät Über anderen Apps einblenden, um ihn überall zu sehen.
+Typen in andere apps	Typing in other apps	Saisie dans les autres apps	Escribir en otras apps	Tippen in anderen Apps
+Typen in andere apps gaat in de meeste apps, niet in alle.	Typing in other apps works in most apps, not in all.	La saisie marche dans la plupart des apps, pas dans toutes.	Escribir funciona en la mayoría de las apps, no en todas.	Tippen in anderen Apps geht in den meisten Apps, nicht in allen.
+Typen in andere apps gaat in de meeste apps. Enter bestaat daar niet, kies de zoekknop op de tv.	Typing in other apps works in most apps. Enter does not exist there, choose the search button on the TV.	La saisie marche dans la plupart des apps. Entrée n'y existe pas, choisissez le bouton de recherche sur la télé.	Escribir funciona en la mayoría de las apps. Allí no existe Intro, elige el botón de búsqueda en la tele.	Tippen in anderen Apps geht in den meisten Apps. Enter gibt es dort nicht, wähle die Suchtaste am Fernseher.
+Op deze gsm:	On this phone:	Sur ce téléphone :	En este móvil:	Auf diesem Handy:
+Alles, ook de tegel met één tik toevoegen	Everything, including adding the tile with one tap	Tout, y compris ajouter la tuile d'un geste	Todo, también añadir el mosaico con un toque	Alles, auch die Kachel mit einem Tippen hinzufügen
+Alles. Enkel de tegel moet je zelf bij je snelle instellingen slepen.	Everything. You only have to drag the tile into your quick settings yourself.	Tout. Vous devez seulement glisser vous-même la tuile dans vos réglages rapides.	Todo. Solo tienes que arrastrar tú el mosaico a los ajustes rápidos.	Alles. Nur die Kachel musst du selbst in deine Schnelleinstellungen ziehen.
+Slepen kan niet op dit toestel met DeX	Dragging is not possible on this DeX device	Glisser n'est pas possible sur cet appareil DeX	Arrastrar no es posible en este dispositivo DeX	Ziehen geht auf diesem Gerät mit DeX nicht
+Wat werkt er	What works	Ce qui marche	Qué funciona	Was funktioniert
+Hangt af van je toestel met DeX	Depends on your device with DeX	Dépend de votre appareil avec DeX	Depende de tu dispositivo con DeX	Hängt von deinem Gerät mit DeX ab
+Aangepast aan {0} met Android {1}	Adapted to {0} with Android {1}	Adapté à {0} avec Android {1}	Adaptado a {0} con Android {1}	Angepasst an {0} mit Android {1}
+In andere apps springen de pijltjes van knop naar knop. Lukt dat niet, gebruik dan de muis.	In other apps the arrows jump from button to button. If that fails, use the mouse.	Dans les autres apps, les flèches passent de bouton en bouton. Si cela échoue, utilisez la souris.	En otras apps las flechas saltan de botón en botón. Si no funciona, usa el ratón.	In anderen Apps springen die Pfeiltasten von Taste zu Taste. Klappt das nicht, nimm die Maus.
+In andere apps zie je de muispijl niet. Sta op je toestel met DeX Weergeven over andere apps toe.	In other apps you cannot see the pointer. Allow Appear on top on your device with DeX.	Dans les autres apps, le pointeur est invisible. Autorisez Superposition aux autres apps sur votre appareil avec DeX.	En otras apps no ves el puntero. Permite Mostrar sobre otras apps en tu dispositivo con DeX.	In anderen Apps siehst du den Mauszeiger nicht. Erlaube auf deinem Gerät mit DeX Über anderen Apps einblenden.
+Enter kan niet op dit toestel met DeX. Kies de zoekknop op de tv.	Enter is not possible on this DeX device. Choose the search button on the TV.	Entrée n'est pas possible sur cet appareil DeX. Choisissez le bouton de recherche sur la télé.	Intro no es posible en este dispositivo DeX. Elige el botón de búsqueda en la tele.	Enter geht auf diesem Gerät mit DeX nicht. Wähle die Suchtaste am Fernseher.
+Typen op de tv. Kies daarna daar de zoekknop, want Enter kan niet.	Typing on the TV. Then choose the search button there, because Enter is not possible.	Saisie sur la télé. Choisissez-y ensuite le bouton de recherche, car Entrée n'est pas possible.	Escribir en la tele. Después elige allí el botón de búsqueda, porque Intro no es posible.	Tippen am Fernseher. Wähle danach dort die Suchtaste, denn Enter geht nicht.
+De volledige tekst van de Apache-licentie:	The full text of the Apache licence:	Le texte complet de la licence Apache :	El texto completo de la licencia Apache:	Der vollständige Text der Apache-Lizenz:
+Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan.	The play and pause icon is composed of shapes from it.	L'icône lecture et pause est composée de formes de cette série.	El icono de reproducir y pausar está compuesto con formas de esa serie.	Das Symbol für Wiedergabe und Pause ist aus Formen davon zusammengesetzt.
+Kies je taal	Choose your language	Choisissez votre langue	Elige tu idioma	Wähle deine Sprache

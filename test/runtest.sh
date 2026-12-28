@@ -1,9 +1,10 @@
 # Gemaakt door DiMattie123 · © 2026
 # test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
 # test/runtest.sh tv <argumenten>     draait met de resources van TV Launcher; gsm <argumenten> met die van de gsm-app
+# LIB=<map> kiest een andere Robolectric, zoals 4.16 voor Android 16 (S26Test, S26PhoneTest)
 set -e
 cd "$(dirname "$0")/.."; mkdir -p /tmp/shots /tmp/rl
-R=$PWD; L=$(ls /tmp/lib/*.jar | grep -v android-all | tr '\n' ':'); A=/tmp/lib/android-all-14-robolectric-10818077.jar
+R=$PWD; LIB=${LIB:-/tmp/lib}; L=$(ls $LIB/*.jar | grep -v android-all | tr '\n' ':'); A=/tmp/lib/android-all-14-robolectric-10818077.jar
 WHAT=$1; shift || true
 if [ "$WHAT" = compile ]; then
   TC=${TC:-/tmp/tc}; rm -rf "$TC"; mkdir -p "$TC"

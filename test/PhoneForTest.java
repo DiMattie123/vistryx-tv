@@ -16,6 +16,8 @@ public final class PhoneForTest {
     public void anew() { Tablets.Tablet t = store.all().get(0); go(t.with(null)); }
     public String saved() { StringBuilder b = new StringBuilder(); for (Tablets.Tablet t : store.all()) b.append(t.id).append(' ').append(dimattie123.tvlauncher.link.Link.hex(t.secret)).append(';'); return b.toString(); }
     public void at(String host, int port) { go(store.all().get(0).at(host, port)); }
+    public static int sdk() { return RemoteActivity.sdk; }
+    public static void sdk(int v) { RemoteActivity.sdk = v; }
     public static void local() { Finder.extra = "127.0.0.1"; }
     public static android.widget.EditText pin(RemoteActivity a) { return a.pinFieldForTest(); }
     public static android.widget.EditText input(RemoteActivity a) { return a.inputForTest(); }

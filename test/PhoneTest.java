@@ -101,6 +101,32 @@ public class PhoneTest {
     }
     @Test public void fitsAll() throws Exception { for (String c : dimattie123.tvlauncher.link.Taal.CODES) fits(c); }
 
+    /** De eerste keer: Engels, met de vraag welke taal je wil. */
+    @Test public void firstLanguage() throws Exception {
+        ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("taal", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.tvlauncher.link.Taal.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false);
+        ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); assertEquals("en", dimattie123.tvlauncher.link.Taal.code()); assertNotNull(find("Settings")); shot("p-taalvraag"); android.app.AlertDialog q = dialog(); assertNotNull(q);
+        android.widget.ListView l = q.getListView(); assertEquals(5, l.getAdapter().getCount()); l.performItemClick(l.getAdapter().getView(4, null, l), 4, 4); q.getButton(-1).performClick(); idle(); a = ac.get(); idle();
+        assertEquals("de", dimattie123.tvlauncher.link.Taal.code()); assertNotNull(find("Einstellungen")); assertFalse("de tv beslist bij het verbinden", ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false)); dimattie123.tvlauncher.link.Taal.set(ctx, "nl");
+    }
+
+    /** Elke gsm met elk toestel met DeX, oud en nieuw door elkaar: koppelen met pincode, wat het toestel kan, een opdracht en de taal. */
+    @Test public void oldAndNew() throws Exception {
+        ctx = RuntimeEnvironment.getApplication(); int was = Can.sdk, phone = dimattie123.tvlauncher.remote.PhoneForTest.sdk(); boolean second = Can.second; int done = 0;
+        try {
+            for (int dex : new int[] {26, 27, 28, 29, 30, 31, 33, 34, 35, 36}) for (int gsm : new int[] {26, 29, 31, 36}) {
+                String who = "gsm " + gsm + " met DeX op " + dex; Can.sdk = dex; Can.second = dex >= 27; dimattie123.tvlauncher.remote.PhoneForTest.sdk(gsm); pin = null; cmd.clear(); spoken.clear();
+                for (String n : new String[] {"remote", "tv", "geheim"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneForTest.local();
+                ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); wait(who + " gevonden", new Ok() { public boolean yes() { return find("Mijn tablet: ") != null; } }); if (find("Mijn tablet: Nieuw") != null) { tap("Mijn tablet: Nieuw");
+                    wait(who + " pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin); } else fail(who + " was al gekoppeld");
+                wait(who + " verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle();
+                final boolean jumps = !(" " + does + " ").contains(" arrows "); assertEquals(who, dex < 33, jumps); wait(who + " past zich aan", new Ok() { public boolean yes() { return (find("In andere apps springen") != null) == jumps; } });
+                View pad = find("Pijltjes en OK"); touch(pad, 0, .5f, .5f, 0); touch(pad, 1, .5f, .5f, 50); wait(who + " OK", new Ok() { public boolean yes() { return cmd.contains("b ok"); } }); tv.language("de"); wait(who + " Duits", new Ok() { public boolean yes() { return find("Verbunden") != null; } });
+                ac.pause().stop().destroy(); tv.stop(); idle(); done++;
+            }
+        } finally { Can.sdk = was; Can.second = second; dimattie123.tvlauncher.remote.PhoneForTest.sdk(phone); dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); }
+        assertEquals(40, done);
+    }
+
     /** De taal gaat naar beide kanten mee, ook als ze zonder tablet gekozen is; die van het toestel blijft. */
     @Test public void languages() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); dimattie123.tvlauncher.link.Taal.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();

@@ -465,6 +465,55 @@ public class TvTest {
     @Test public void fitsEnglish() throws Exception { fits("en"); }
     @Test public void fitsFrench() throws Exception { fits("fr"); }
     @Test public void fitsSpanish() throws Exception { fits("es"); }
+    @Test public void fitsGerman() throws Exception { fits("de"); }
+
+    /** Zoals na het installeren: nog geen taal gekozen. */
+    static void fresh(android.content.Context c) throws Exception {
+        c.getSharedPreferences("taal", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.tvlauncher.link.Taal.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false); dimattie123.tvlauncher.link.Taal.start(c);
+    }
+    private void firstStart() throws Exception {
+        fresh(ctx); assertEquals("en", dimattie123.tvlauncher.link.Taal.code()); assertFalse(dimattie123.tvlauncher.link.Taal.chosen(ctx));
+        ac = Robolectric.buildActivity(PreviewActivity.class).setup(); a = ac.get(); ac.windowFocusChanged(true); for (int i = 0; i < 60 && a.appsForTest() == null; i++) { run(20); Thread.sleep(40); } settle();
+        assertTrue(a.overlayForTest()); assertNull("eerst de taal, dan de animatie", a.splashForTest()); assertEquals("English", focus());
+    }
+
+    /** De allereerste keer: Engels als basis, eerst de taal kiezen, dan de animatie in die taal, dan pas het startscherm. */
+    @Test public void firstLanguage() throws Exception {
+        String[] codes = dimattie123.tvlauncher.link.Taal.CODES; int[] order = dimattie123.tvlauncher.link.Taal.ORDER; assertEquals(codes.length, order.length);
+        String[] videos = {"start_nl", "start_en", "start_fr", "start_es", "start_de"}, home = {"Voor jou", "For you", "Pour vous", "Para ti", "Für dich"};
+        for (int n = 0; n < order.length; n++) {
+            firstStart(); View d = a.getWindow().getDecorView(); assertNotNull(starts(a.getWindow().getDecorView(), "Choose your language")); if (n == 0) shot("taalvraag");
+            // niets anders dan een keuze helpt
+            for (int k : new int[] {KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_Q}) {
+                key(k); assertTrue(KeyEvent.keyCodeToString(k), a.overlayForTest() && !a.isFinishing()); assertEquals("English", focus()); assertEquals(TvActivity.HOME, a.tabForTest()); }
+            ac.newIntent(new Intent()); a.closeOverlay(); assertTrue(a.overlayForTest()); assertEquals("English", focus());
+            if (n == 1) { ac.windowFocusChanged(false); ac.pause().stop(); ac.restart().resume(); ac.windowFocusChanged(true); settle(); assertTrue(a.overlayForTest()); assertNull(a.splashForTest()); assertEquals("English", focus()); }
+            if (n == 2) { a.build(); settle(); assertTrue(a.overlayForTest()); assertEquals("English", focus()); }
+            for (int i = 0; i < n; i++) key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(dimattie123.tvlauncher.link.Taal.NAMES[order[n]], focus());
+            ev(0, KeyEvent.KEYCODE_BUTTON_A, 0); ev(1, KeyEvent.KEYCODE_BUTTON_A, 0); run(20);
+            assertEquals(codes[order[n]], dimattie123.tvlauncher.link.Taal.code()); assertTrue(dimattie123.tvlauncher.link.Taal.chosen(ctx)); assertFalse(a.overlayForTest()); assertNotNull("animatie na de keuze", a.splashForTest());
+            assertEquals(videos[order[n]], ctx.getResources().getResourceEntryName(Logo.video()));
+            ev(0, KeyEvent.KEYCODE_BUTTON_A, 0); ev(1, KeyEvent.KEYCODE_BUTTON_A, 0); assertNull(a.splashForTest()); settle(); assertNull(started()); assertNotNull(home[order[n]], starts(a.getWindow().getDecorView(), home[order[n]])); assertFalse(a.overlayForTest());
+            ac.pause().stop().destroy();
+        }
+        // de tweede keer geen vraag meer
+        ac = Robolectric.buildActivity(PreviewActivity.class).setup(); a = ac.get(); ac.windowFocusChanged(true); assertFalse(a.overlayForTest()); assertNotNull(a.splashForTest()); ac.pause().stop().destroy();
+        // zonder animatie meteen naar het startscherm, en daarna de gewone welkomstvraag
+        new Store(ctx).intro(0); new Store(ctx).noticeSeen(false); firstStart(); key(KeyEvent.KEYCODE_ENTER); run(1500); assertNull(a.splashForTest()); assertNotNull(starts(a.getWindow().getDecorView(), "Welcome to the TV Launcher test version")); ac.pause().stop().destroy();
+        // intussen op de gsm of in het instelscherm gekozen
+        new Store(ctx).noticeSeen(true); firstStart(); dimattie123.tvlauncher.link.Taal.set(ctx, "fr"); TvActivity.languageChanged(); if (a.overlayForTest()) { ac.pause(); ac.resume(); } settle(); assertFalse(a.overlayForTest()); assertNotNull(starts(a.getWindow().getDecorView(), "Pour vous"));
+    }
+
+    /** Het instelscherm op het toestel zelf vraagt het ook, als dat het eerste is wat je opent. */
+    @Test public void setupAsksLanguage() throws Exception {
+        fresh(ctx); SetupActivity s = Robolectric.buildActivity(SetupActivity.class).setup().get(); run(300);
+        android.app.AlertDialog q = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertTrue(q.isShowing()); assertFalse(shadowOf(q).isCancelable()); android.widget.ListView l = q.getListView();
+        assertEquals("[English, Nederlands, Français, Español, Deutsch]", Arrays.asList(l.getAdapter().getItem(0), l.getAdapter().getItem(1), l.getAdapter().getItem(2), l.getAdapter().getItem(3), l.getAdapter().getItem(4)).toString()); assertEquals(0, l.getCheckedItemPosition());
+        l.performItemClick(l.getAdapter().getView(4, null, l), 4, 4); run(100); assertFalse("pas na OK", dimattie123.tvlauncher.link.Taal.chosen(ctx)); q.getButton(-1).performClick(); run(300); assertEquals("de", dimattie123.tvlauncher.link.Taal.code());
+        assertNotNull(starts(s.getWindow().getDecorView(), "TV Launcher einrichten")); org.robolectric.shadows.ShadowDialog.reset(); Robolectric.buildActivity(SetupActivity.class).setup(); run(300); assertNull(org.robolectric.shadows.ShadowDialog.getLatestDialog());
+        // de andere keuze: gewoon OK is Engels
+        fresh(ctx); Robolectric.buildActivity(SetupActivity.class).setup(); run(300); ((android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).getButton(-1).performClick(); run(100); assertTrue(dimattie123.tvlauncher.link.Taal.chosen(ctx)); assertEquals("en", dimattie123.tvlauncher.link.Taal.code());
+    }
 
     @Test public void nothingForgottenInTranslation() throws Exception {
         fakeLanguage(); new Store(ctx).auto(true); start(); final Set<String> left = new TreeSet<String>(); final View root = a.getWindow().getDecorView();

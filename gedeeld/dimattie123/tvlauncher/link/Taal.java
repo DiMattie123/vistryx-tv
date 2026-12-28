@@ -14,13 +14,13 @@ import java.util.Map;
 
 /**
  * De taal van deze app, los van de taal van het toestel. De teksten staan in het Nederlands in de code;
- * assets/taal.txt heeft per regel het Nederlands, Engels, Frans en Spaans, gescheiden door tabs.
+ * assets/taal.txt heeft per regel het Nederlands, Engels, Frans, Spaans en Duits, gescheiden door tabs.
  */
 public final class Taal {
-    public static final String[] CODES = {"nl", "en", "fr", "es"};
+    public static final String[] CODES = {"nl", "en", "fr", "es", "de"};
     /** Elke taal in haar eigen naam: zo vind je ze altijd terug. */
-    public static final String[] NAMES = {"Nederlands", "English", "Français", "Español"};
-    private static final Locale[] LOCALES = {new Locale("nl", "BE"), Locale.UK, Locale.FRANCE, new Locale("es", "ES")};
+    public static final String[] NAMES = {"Nederlands", "English", "Français", "Español", "Deutsch"};
+    private static final Locale[] LOCALES = {new Locale("nl", "BE"), Locale.UK, Locale.FRANCE, new Locale("es", "ES"), Locale.GERMANY};
 
     private static volatile int now;
     private static volatile Map<String, String> words = new HashMap<String, String>();
@@ -29,7 +29,7 @@ public final class Taal {
     private Taal() {}
 
     /** De volgorde bij de vraag van de eerste keer: Engels eerst. */
-    public static final int[] ORDER = {1, 0, 2, 3};
+    public static final int[] ORDER = {1, 0, 2, 3, 4};
 
     /** Eén keer per start van de app; daarna geldt wat set koos. Tot je zelf kiest is het Engels, ook als je toestel in een andere taal staat. */
     public static synchronized void start(Context c) {
