@@ -80,6 +80,25 @@ final class App {
         return new ArrayList<App>(out);
     }
 
+    /** Enkel deze apps, in deze volgorde; wat niet meer geïnstalleerd is, valt weg. */
+    static List<App> some(Context c, List<String> ids, int w, int h) {
+        PackageManager pm = c.getPackageManager();
+        Map<String, String> tiles = Tiles.index(c);
+        Map<String, ResolveInfo> all = new HashMap<String, ResolveInfo>();
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            all.put(new ComponentName(r.activityInfo.packageName, r.activityInfo.name).flattenToShortString(), r);
+        }
+        List<App> out = new ArrayList<App>();
+        for (String id : ids) if (all.containsKey(id)) out.add(read(c, pm, all.get(id), w, h, tiles));
+        return out;
+    }
+
+    /** Opent de app. Stond ze niet meer open, dan begint ze bij haar eerste scherm. */
+    static Intent intent(ComponentName n, boolean running) {
+        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(n);
+        return running ? i : i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+    }
+
     private static App read(Context c, PackageManager pm, ResolveInfo r, int w, int h, Map<String, String> tiles) {
         App a = new App();
         a.component = new ComponentName(r.activityInfo.packageName, r.activityInfo.name);

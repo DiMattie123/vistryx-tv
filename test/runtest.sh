@@ -1,14 +1,21 @@
+# test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
+# test/runtest.sh tv <argumenten>     draait met de resources van DeX TV; gsm <argumenten> met die van de gsm-app
 set -e
-cd /tmp/dextv; rm -rf /tmp/tc; mkdir -p /tmp/tc /tmp/shots /tmp/rl
-L=$(ls /tmp/lib/*.jar | grep -v android-all | tr '\n' ':'); A=/tmp/lib/android-all-14-robolectric-10818077.jar
-cp /tmp/lib/android-all-instrumented-*.jar /tmp/rl/ 2>/dev/null -n || true
-mkdir -p /tmp/tc/com/android/tools
-cat > /tmp/tc/com/android/tools/test_config.properties <<P
-android_merged_manifest=/tmp/dextv/out/AndroidManifest.xml
-android_resource_apk=/tmp/dextv/out/base.apk
-android_custom_package=be.dextv.launcher
+cd "$(dirname "$0")/.."; mkdir -p /tmp/shots /tmp/rl
+R=$PWD; L=$(ls /tmp/lib/*.jar | grep -v android-all | tr '\n' ':'); A=/tmp/lib/android-all-14-robolectric-10818077.jar
+WHAT=$1; shift || true
+if [ "$WHAT" = compile ]; then
+  rm -rf /tmp/tc; mkdir -p /tmp/tc
+  cp -n /tmp/lib/android-all-instrumented-*.jar /tmp/rl/ 2>/dev/null || true
+  javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d /tmp/tc $(find src gedeeld gsm/src out/gen gsm/out/gen test -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
+  exit
+fi
+if [ "$WHAT" = gsm ]; then DIR=gsm PKG=be.dextv.remote MIN=26; else DIR=. PKG=be.dextv.launcher MIN=30; fi
+C=/tmp/tc-$WHAT/com/android/tools; mkdir -p $C
+cat > $C/test_config.properties <<P
+android_merged_manifest=$R/$DIR/out/AndroidManifest.xml
+android_resource_apk=$R/$DIR/out/base.apk
+android_custom_package=$PKG
 P
-sed 's/<uses-permission/<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="34"\/><uses-permission/' AndroidManifest.xml > out/AndroidManifest.xml
-sed -i 's/android:name="\./android:name="be.dextv.launcher./' out/AndroidManifest.xml
-javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d /tmp/tc $(find src out/gen test -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
-java --add-opens java.base/java.io=ALL-UNNAMED -Xmx5g -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "/tmp/tc:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"
+sed "0,/<uses-permission/s/<uses-permission/<uses-sdk android:minSdkVersion=\"$MIN\" android:targetSdkVersion=\"34\"\/><uses-permission/; s/android:name=\"\./android:name=\"$PKG./" $DIR/AndroidManifest.xml > $DIR/out/AndroidManifest.xml.$$ && mv $DIR/out/AndroidManifest.xml.$$ $DIR/out/AndroidManifest.xml
+java --add-opens java.base/java.io=ALL-UNNAMED -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "/tmp/tc-$WHAT:/tmp/tc:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"

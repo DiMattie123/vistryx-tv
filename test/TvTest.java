@@ -64,7 +64,11 @@ public class TvTest {
         pm.addDrawableResolution(pkg, ai.icon, d);
     }
 
-    @Before public void up() {
+    @Before public void up() throws Exception {
+        for (String n : new String[] {"firstSignal", "lastSignal"}) { // de klok begint per test opnieuw
+            java.lang.reflect.Field d = Dex.class.getDeclaredField(n); d.setAccessible(true); d.setLong(null, -12000);
+        }
+        TvActivity.lastResumed = TvActivity.lastLaunch = -100000; // de klok begint elke test opnieuw
         ShadowLog.stream = new java.io.PrintStream(System.out) {
             @Override public void println(String x) { if (x != null && x.contains("DexTV")) super.println(x); }
         };
@@ -909,6 +913,213 @@ public class TvTest {
         s.onDestroy();
     }
 
+    // ---- gsm als afstandsbediening
+    interface Ok { boolean yes(); }
+    static void wait(String what, Ok ok) throws Exception {
+        long end = System.nanoTime() + 12000000000L;
+        while (!ok.yes()) {
+            if (System.nanoTime() > end) fail("Kwam niet: " + what);
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(10)); Thread.sleep(10);
+        }
+    }
+    static class Phone implements be.dextv.remote.PhoneForTest.Events {
+        final List<String> got = Collections.synchronizedList(new ArrayList<String>()); Bitmap image;
+        public void on(String s) { got.add(s); }
+        public void image(Bitmap b) { image = b; got.add("beeld"); }
+        boolean has(String s) { return got.contains(s); }
+    }
+    public static class RemoteFake extends Fake {
+        int shots, color = 0xFF204080; int erased;
+        @Override void erase(int n) { erased += n; typed.setLength(Math.max(0, typed.length() - n)); }
+        @Override void capture(Remote to, int d, java.util.concurrent.Executor on) {
+            shots++; Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); b.eraseColor(color); shot(to, small(b), -1);
+        }
+    }
+
+    @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
+        android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Tab van Tester");
+        final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000);
+        assertNull(DexHomeService.remote());                                          // standaard uit
+        Store st = new Store(ctx); st.remote(true); DexHomeService.refresh(); assertNotNull(DexHomeService.remote());
+        final int port = DexHomeService.remote().port();
+        android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Gsm Tester");
+        final Phone p = new Phone(); be.dextv.remote.PhoneForTest ph = new be.dextv.remote.PhoneForTest(ctx, p);
+        ph.open("127.0.0.1", port);
+        wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
+        View pin = s.pinForTest(); assertNotNull(pin);
+        android.widget.LinearLayout l = (android.widget.LinearLayout) pin;
+        assertEquals("Gsm Tester wil verbinden", ((android.widget.TextView) l.getChildAt(0)).getText().toString());
+        String code = ((android.widget.TextView) l.getChildAt(1)).getText().toString().replace(" ", "");
+        pin.measure(View.MeasureSpec.makeMeasureSpec(800, 1 << 30), View.MeasureSpec.makeMeasureSpec(380, 1 << 30)); pin.layout(0, 0, 800, 380);
+        Bitmap b = Bitmap.createBitmap(800, 380, Bitmap.Config.ARGB_8888); pin.draw(new Canvas(b));
+        try (FileOutputStream o = new FileOutputStream("/tmp/shots/90-pincode.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        final ShadowAccessibilityService sh = shadowOf(s);
+        ph.send("b back"); ph.send("pin 12345x");
+        wait("foute pincode", new Ok() { public boolean yes() { return p.has("pin 2"); } });
+        assertEquals(0, sh.getGlobalActionsPerformed().size());                        // zonder koppeling geen opdrachten
+        ph.send("pin " + code);
+        wait("verbonden", new Ok() { public boolean yes() { return p.has("verbonden Tab van Tester"); } });
+        assertNull(s.pinForTest()); assertEquals("Gsm Tester", st.phones().get(0)[2]);
+        event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main");
+        ph.send("b back"); ph.send("b down"); ph.send("b ok");
+        wait("knoppen", new Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == 3; } });
+        assertEquals("[1, 17, 20]", sh.getGlobalActionsPerformed().toString());
+        ph.send("m 0.1 0"); ph.send("c"); ph.send("p 0.5 0.25"); ph.send("w 0.5 0.8 0.5 0.2 200"); ph.send("m NaN 0"); ph.send("x"); ph.send("p"); ph.send("b nep");
+        wait("klikken", new Ok() { public boolean yes() { return sh.getGesturesDispatched().size() == 3; } });
+        RectF r = new RectF(); sh.getGesturesDispatched().get(1).description().getStroke(0).getPath().computeBounds(r, true);
+        assertEquals(960, r.centerX(), 1); assertEquals(270, r.centerY(), 1);
+        s.field = true; DexHomeService.refresh();
+        wait("tekstveld", new Ok() { public boolean yes() { return p.has("field 1"); } });
+        ph.send("t 0 Hallo  wereld é€"); ph.send("t 2 !"); ph.send("e enter");
+        wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
+        assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
+        // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
+        int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
+        ph.send("version 1"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.0"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.0")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
+        assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
+        final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
+        // snelknoppen: enkel wat in Jouw apps staat
+        st.save(Store.FAV, Arrays.asList("t.kodi/.Main", "t.weg/.Main", "t.netflix/.Main")); ph.send("q");
+        wait("tegels", new Ok() { public boolean yes() { return p.has("app t.netflix/.Main Netflix 360"); } });
+        assertTrue(p.has("apps 2")); assertTrue(p.has("app t.kodi/.Main Kodi 360"));
+        while (started() != null) { }
+        ph.send("g t.chrome/.Main"); ph.send("g t.netflix/.Main"); final Intent[] got = {null};
+        wait("app open", new Ok() { public boolean yes() { got[0] = started(); return got[0] != null; } });
+        assertEquals("t.netflix", got[0].getComponent().getPackageName()); assertNull(started()); assertEquals("t.netflix/.Main", st.list(Store.RECENT).get(0));
+        // beeld: pas na de schakelaar, en enkel zolang je kijkt
+        ph.send("v 1"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals(0, s.shots);
+        st.remoteMirror(true); DexHomeService.refresh(); wait("schakelaar", new Ok() { public boolean yes() { return p.has("mirror 1"); } });
+        ph.send("v 1"); wait("beeld", new Ok() { public boolean yes() { return p.image != null; } });
+        assertEquals(1280, p.image.getWidth()); assertEquals(720, p.image.getHeight());
+        final int before = Collections.frequency(p.got, "beeld"); s.color = 0xFF802040;
+        wait("nieuw beeld", new Ok() { public boolean yes() { return Collections.frequency(p.got, "beeld") > before; } });
+        ph.send("v 0"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } int n = s.shots; run(3000); assertEquals(n, s.shots);
+        // app dicht en weer open: meteen terug, zonder pincode; tien keer na elkaar
+        for (int i = 0; i < 10; i++) {
+            ph.close(); p.got.clear(); long t = System.nanoTime(); ph.again();
+            wait("opnieuw " + i, new Ok() { public boolean yes() { return p.has("verbonden Tab van Tester"); } });
+            assertFalse(p.has("pin 0")); assertTrue((System.nanoTime() - t) / 1000000 < 1500);
+        }
+        // DeX valt weg en komt terug (eventueel op een andere poort): vanzelf opnieuw verbonden
+        p.got.clear(); st.remote(false); DexHomeService.refresh(); assertNull(DexHomeService.remote());
+        wait("weg", new Ok() { public boolean yes() { return p.has("verbinden"); } });
+        st.remote(true); DexHomeService.refresh();
+        wait("terug", new Ok() { public boolean yes() { return p.has("verbonden Tab van Tester"); } });
+        // op de tablet vergeten: opnieuw een pincode
+        p.got.clear(); DexHomeService.remote().forget(st.phones().get(0)[0]);
+        wait("vergeten", new Ok() { public boolean yes() { return p.has("pin 0"); } });
+        for (int i = 0; i < 3; i++) ph.send("pin abc");
+        wait("te vaak fout", new Ok() { public boolean yes() { return p.has("mislukt"); } });
+        assertNull(s.pinForTest()); p.got.clear(); ph.open("127.0.0.1", port);
+        wait("pauze", new Ok() { public boolean yes() { return p.has("mislukt"); } }); assertNull(s.pinForTest());
+        Remote.resetPauseForTest(); ph.close(); s.onDestroy(); assertNull(DexHomeService.remote());
+    }
+
+    @Test public void onlySameNetwork() throws Exception {
+        byte[] me = {(byte) 192, (byte) 168, 0, 10};
+        assertTrue(Remote.samePrefix(me, new byte[] {(byte) 192, (byte) 168, 0, (byte) 200}, 24));
+        assertFalse(Remote.samePrefix(me, new byte[] {(byte) 192, (byte) 168, 1, 10}, 24));
+        assertTrue(Remote.samePrefix(me, new byte[] {(byte) 192, (byte) 168, 1, 10}, 23));
+        assertFalse(Remote.samePrefix(me, new byte[] {8, 8, 8, 8}, 0));
+        assertFalse(Remote.sameNetwork(java.net.InetAddress.getByName("8.8.8.8")));
+    }
+
+    @Test @Config(shadows = ShDex.class) public void phoneSettingsAndOwnScreen() throws Exception {
+        start(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Gsm"); 
+        choose("Gsm als afstandsbediening: uit"); assertTrue(new Store(ctx).remote()); assertEquals("Gsm als afstandsbediening: aan", focus());
+        choose("Schermbeeld op je gsm: uit"); assertTrue(new Store(ctx).remoteMirror()); shot("91-gsm-dienst-uit");
+        choose("Gsm als afstandsbediening: aan"); assertFalse(new Store(ctx).remote());
+        assertNull(find(a.getWindow().getDecorView(), "Schermbeeld op je gsm: aan"));
+        a.closeOverlay(); settle();
+        a.typeFromPhone(0, "net"); settle(); assertEquals("net", a.queryForTest()); assertEquals("Netflix", focus());
+        a.typeFromPhone(1, "f"); assertEquals("nef", a.queryForTest());
+    }
+
+    @Test public void homeStaysWhenSettingsScroll() throws Exception {
+        start(); View d = a.getWindow().getDecorView();
+        android.widget.ScrollView home = org.robolectric.util.ReflectionHelpers.getField(a, "scroll");
+        wheel(-3, d); assertTrue(home.getScrollY() > 0); home.scrollTo(0, 0);            // zonder venster scrolt ze wel
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Gsm");                              // korte pagina, niets te scrollen
+        for (int i = 0; i < 5; i++) wheel(-3, d);
+        assertEquals(0, home.getScrollY());
+        key(KeyEvent.KEYCODE_BUTTON_B); choose("Uiterlijk"); for (int i = 0; i < 15; i++) wheel(-3, d); assertEquals(0, home.getScrollY());  // voorbij het einde
+        // zonder de rem op het venster komt de fout van 1.17 terug
+        View o = org.robolectric.util.ReflectionHelpers.getField(a, "overlay"); o.setOnGenericMotionListener(null);
+        for (int i = 0; i < 5; i++) wheel(-3, d); assertTrue(home.getScrollY() > 0);
+    }
+    void wheel(float y, View d) {
+        MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties()}; pp[0].toolType = MotionEvent.TOOL_TYPE_MOUSE;
+        MotionEvent.PointerCoords[] pc = {new MotionEvent.PointerCoords()}; pc[0].x = d.getWidth() * .55f; pc[0].y = d.getHeight() * .6f;
+        pc[0].setAxisValue(MotionEvent.AXIS_VSCROLL, y);
+        a.dispatchGenericMotionEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_SCROLL, 1, pp, pc, 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_MOUSE, 0)); run(400);
+    }
+
+    @Test public void batteryNextToClock() {
+        power(64, 0); start(); View d = a.getWindow().getDecorView();
+        assertNotNull(find(d, "Batterij 64%")); shot("92-batterij");
+        power(64, 1); run(50); assertNotNull(find(d, "Batterij 64%, lader aangesloten")); shot("93-lader");
+        power(9, 0); run(50); assertNotNull(find(d, "Batterij 9%")); shot("94-bijna-leeg");
+    }
+    @Test public void chooseChargeAnimation() {
+        start(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Oplaadanimatie: Capsule"); assertTrue(focus(), focus().startsWith("Capsule  ✓"));
+        choose("Ring"); assertTrue(focus(), focus().startsWith("Ring  ✓")); assertEquals(ChargeView.RING, new Store(ctx).charge()); shot("95-oplaadkeuze");
+        key(KeyEvent.KEYCODE_BUTTON_B); assertEquals("Oplaadanimatie: Ring", focus());
+    }
+    @Test public void noticesChargerAndFull() {
+        final List<String> got = new ArrayList<String>();
+        Charging c = new Charging(new Charging.Listener() { public void show(int l, boolean f) { got.add(l + (f ? " vol" : "")); } });
+        c.first(bat(40, 1, 2)); c.onReceive(ctx, bat(41, 1, 2)); assertEquals("[]", got.toString());      // stak al in
+        c.onReceive(ctx, bat(41, 0, 3)); run(9000); c.onReceive(ctx, bat(41, 1, 2)); assertEquals("[41]", got.toString());
+        c.onReceive(ctx, bat(41, 0, 3)); c.onReceive(ctx, bat(41, 1, 2)); assertEquals("[41]", got.toString()); // wiebelen
+        c.onReceive(ctx, bat(100, 1, 2)); c.onReceive(ctx, bat(100, 1, 5)); c.onReceive(ctx, bat(99, 1, 2)); c.onReceive(ctx, bat(100, 1, 5));
+        assertEquals("[41, 100 vol]", got.toString());
+        c.onReceive(ctx, bat(100, 0, 3)); run(9000); c.onReceive(ctx, bat(80, 1, 2)); c.onReceive(ctx, bat(80, 1, 5));
+        c.onReceive(ctx, bat(74, 1, 2)); c.onReceive(ctx, bat(80, 1, 5));
+        assertEquals("[41, 100 vol, 80, 80 vol]", got.toString());
+    }
+    static Intent bat(int level, int plugged, int status) {
+        return new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", level).putExtra("scale", 100).putExtra("plugged", plugged).putExtra("status", status);
+    }
+    @SuppressWarnings("deprecation") @Test @Config(shadows = ShDex.class) public void chargingShowsOverApps() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; ctx.sendStickyBroadcast(bat(64, 0, 3));
+        Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected(); run(20000);
+        event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.vrt", "t.vrt.Main"); assertNull(s.chargeForTest());
+        ctx.sendStickyBroadcast(bat(64, 1, 2)); run(50); ChargeView v = s.chargeForTest(); assertNotNull(v);
+        int w = v.wantWidth(), h = v.wantHeight(); v.layout(0, 0, w, h);
+        for (int i = 0; i < 6; i++) {
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF33506B); v.draw(new Canvas(b)); run(v.duration() / 7);
+            try (FileOutputStream o = new FileOutputStream("/tmp/shots/c" + i + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        }
+        run(3000); assertNull(s.chargeForTest());
+        ctx.sendStickyBroadcast(bat(100, 1, 5)); run(50); v = s.chargeForTest(); assertNotNull(v); v.layout(0, 0, w, h);
+        for (int i = 0; i < 5; i++) {
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF33506B); v.draw(new Canvas(b)); run(v.duration() / 6);
+            try (FileOutputStream o = new FileOutputStream("/tmp/shots/v" + i + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        }
+        run(6000); assertNull(s.chargeForTest());
+        // boven andere apps altijd de capsule; in DeX TV zelf je keuze, in het midden
+        for (int st = 1; st < 3; st++) {
+            new Store(ctx).charge(st); assertTrue(DexHomeService.previewCharging(64)); v = s.chargeForTest();
+            assertEquals(0, ((WindowManager.LayoutParams) v.getLayoutParams()).x);
+            TvActivity.current = Robolectric.buildActivity(PreviewActivity.class).get(); TvActivity.focused = true;
+            assertTrue(DexHomeService.previewCharging(64)); v = s.chargeForTest();
+            WindowManager.LayoutParams p = (WindowManager.LayoutParams) v.getLayoutParams();
+            assertEquals(960, p.x + p.width / 2, 1); assertEquals(540, p.y + p.height / 2, 1); v.layout(0, 0, p.width, p.height);
+            for (int i = 0; i < 6; i++) {
+                Bitmap b = Bitmap.createBitmap(p.width, p.height, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF33506B); v.draw(new Canvas(b)); run(v.duration() / 7);
+                try (FileOutputStream o = new FileOutputStream("/tmp/shots/m" + st + i + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+            }
+            TvActivity.current = null; TvActivity.focused = false; run(6000); assertNull(s.chargeForTest());
+        }
+        s.onDestroy();
+    }
+    @SuppressWarnings("deprecation") void power(int level, int plugged) {
+        ctx.sendStickyBroadcast(new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", level).putExtra("scale", 100).putExtra("plugged", plugged));
+    }
+
     /** Het ene icoon dat de tablet van onze app toont. */
     String launcherIcon() {
         List<ResolveInfo> l = ctx.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN)
@@ -974,7 +1185,7 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_START); assertEquals("Netwerk", focus()); assertFalse(a.paneForTest());
         for (int n = 1; n < SettingsMenu.SECTIONS.length; n++) {
             key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(SettingsMenu.SECTIONS[n], focus());
-            assertNotNull(find(a.getWindow().getDecorView(), new String[] {"", "Bluetooth-scherm van Android: Uitzetten, verbinden of vergeten", "Controller koppelen: Via bluetooth",
+            assertNotNull(find(a.getWindow().getDecorView(), new String[] {"", "Bluetooth-scherm van Android: Uitzetten, verbinden of vergeten", "Controller koppelen: Via bluetooth", "Gsm als afstandsbediening: uit",
                 "Dempen: uit", "Logo: Origineel", "Alle apps beheren: Opent Android", "Taakbalk van DeX: Verbergen of tonen in apps", "Datum en tijd", "Sluiten herkennen: Testpagina: wat DeX TV ziet als je een app sluit"}[n]));
             shot("80-venster-" + n);
         }

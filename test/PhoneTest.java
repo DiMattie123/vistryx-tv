@@ -1,0 +1,180 @@
+package be.dextv.launcher;
+
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Application;
+import android.graphics.*;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.*;
+import android.widget.TextView;
+import be.dextv.remote.*;
+import java.io.FileOutputStream;
+import java.util.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.*;
+
+/** De gsm-app met haar echte scherm, tegen de echte kant van de tablet (Remote). Draait met APP=gsm. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+@Config(sdk = 34, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
+public class PhoneTest {
+    Application ctx; Remote tv; Store st; ActivityController<RemoteActivity> ac; RemoteActivity a;
+    final List<String> cmd = new ArrayList<String>(); String pin; int joined;
+
+    interface Ok { boolean yes(); }
+    void wait(String what, Ok ok) throws Exception {
+        long end = System.nanoTime() + 15000000000L;
+        while (!ok.yes()) {
+            if (System.nanoTime() > end) { shot("99-vast"); fail("Kwam niet: " + what); }
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(10)); Thread.sleep(10);
+        }
+    }
+    void shot(String name) throws Exception {
+        View d = a.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));
+        try (FileOutputStream o = new FileOutputStream("/tmp/shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+    }
+    View find(View v, String s) {
+        if (v.getVisibility() != View.VISIBLE) return null;
+        String t = v instanceof TextView ? ((TextView) v).getText().toString() : "", d = String.valueOf(v.getContentDescription());
+        if (t.startsWith(s) || d.startsWith(s)) return v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { View f = find(((ViewGroup) v).getChildAt(i), s); if (f != null) return f; }
+        return null;
+    }
+    View find(String s) { return find(a.getWindow().getDecorView(), s); }
+    void tap(String s) { View v = find(s); assertNotNull(s, v); v.performClick(); idle(); }
+    android.app.AlertDialog dialog() { android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); return d instanceof android.app.AlertDialog && d.isShowing() ? (android.app.AlertDialog) d : null; }
+    void idle() { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300)); }
+    void touch(View v, int act, float x, float y, long t) { v.dispatchTouchEvent(MotionEvent.obtain(0, t, act, x * v.getWidth(), y * v.getHeight(), 0)); }
+
+    void tablet() throws Exception {
+        android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Tab S7 FE van Tester");
+        tv = new Remote(ctx, st, new Handler(Looper.getMainLooper()), new Remote.Host() {
+            public void command(String l) { cmd.add(l); }
+            public void clients(String n) { if (n != null) joined++; }
+            public void pin(String n, String p) { pin = p; }
+        });
+        tv.field(0); tv.mirror(false);
+        android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Galaxy van Tester");
+    }
+
+    @Test public void wholeRoute() throws Exception {
+        ctx = RuntimeEnvironment.getApplication(); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneForTest.local();
+        ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
+        wait("tablet gevonden, met naam", new Ok() { public boolean yes() { return find("Tab S7 FE van Tester: Nieuw") != null; } });
+        shot("p1-lijst");
+        tap("Tab S7 FE van Tester: Nieuw");
+        wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); shot("p2-pincode");
+        PhoneForTest.pin(a).setText("00000" + (pin.endsWith("1") ? "2" : "1"));
+        wait("fout", new Ok() { public boolean yes() { return find("Die pincode klopt niet") != null; } });
+        PhoneForTest.pin(a).setText(pin);
+        wait("verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle(); shot("p3-knoppen");
+        assertNull(find("Scherm"));                                                   // tablet geeft geen beeld
+        View pad = find("Pijltjes en OK");
+        touch(pad, 0, .5f, .15f, 0); touch(pad, 1, .5f, .15f, 50); touch(pad, 0, .5f, .5f, 100); touch(pad, 1, .5f, .5f, 150); tap("Terug"); tap("Startscherm"); tap("Luider");
+        a.onKeyDown(KeyEvent.KEYCODE_VOLUME_DOWN, new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_DOWN));
+        wait("knoppen", new Ok() { public boolean yes() { return cmd.size() == 6; } });
+        assertEquals("[b up, b ok, b back, b home, b volup, b voldown]", cmd.toString()); cmd.clear();
+        tap("Muis"); shot("p4-muis"); View m = find("Muismat");
+        touch(m, 0, .5f, .5f, 0); touch(m, 1, .5f, .5f, 60); touch(m, 0, .5f, .5f, 1000); touch(m, 2, .7f, .5f, 1030); touch(m, 1, .7f, .5f, 1060);
+        wait("muis", new Ok() { public boolean yes() { return cmd.size() >= 2; } }); assertEquals("c", cmd.get(0)); assertTrue(cmd.get(1).startsWith("m 0.")); cmd.clear();
+        // typen, met autocorrectie
+        tv.field(1); wait("typen", new Ok() { public boolean yes() { return find("Typen op de tv") != null; } });
+        android.widget.EditText e = PhoneForTest.input(a); e.setText("vrt"); e.setText("vrt nws"); e.setText("VRT"); shot("p5-typen");
+        wait("tekst", new Ok() { public boolean yes() { return cmd.size() == 3; } }); assertEquals("[t 0 vrt, t 0  nws, t 7 VRT]", cmd.toString()); cmd.clear();
+        tv.field(3); wait("wachtwoord", new Ok() { public boolean yes() { return find("Wachtwoord op de tv") != null; } });
+        assertEquals("", PhoneForTest.input(a).getText().toString()); tv.field(0);
+        // snelknoppen
+        tap("Apps"); wait("vraag", new Ok() { public boolean yes() { return cmd.contains("q"); } });
+        List<byte[]> tiles = new ArrayList<byte[]>(); int[] col = {0xFFB20710, 0xFF0B3BA8, 0xFF1DB954}; String[] nm = {"Netflix", "Disney+", "Spotify"};
+        for (int i = 0; i < 3; i++) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); java.io.DataOutputStream d = new java.io.DataOutputStream(o);
+            d.writeUTF("t." + i + "/.Main"); d.writeUTF(nm[i]); Bitmap b = Bitmap.createBitmap(360, 202, Bitmap.Config.ARGB_8888); b.eraseColor(col[i]);
+            b.compress(Bitmap.CompressFormat.JPEG, 85, o); tiles.add(o.toByteArray());
+        }
+        tv.apps(tiles); wait("tegels", new Ok() { public boolean yes() { return find("Spotify openen") != null; } }); idle(); shot("p8-apps");
+        cmd.clear(); tap("Disney+ openen"); wait("open", new Ok() { public boolean yes() { return cmd.contains("g t.1/.Main"); } });
+        tv.apps(new ArrayList<byte[]>()); wait("leeg", new Ok() { public boolean yes() { return find("Hier komen") != null; } }); cmd.clear();
+        // schermbeeld
+        tv.mirror(true); wait("tab Scherm", new Ok() { public boolean yes() { return find("Scherm") != null; } }); tap("Scherm");
+        wait("kijken", new Ok() { public boolean yes() { return tv.watched(); } });
+        Bitmap f = BitmapFactory.decodeFile("/tmp/shots/1-home.png"); final byte[] jpg = DexHomeService.small(f == null ? Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888) : f);
+        tv.frame(jpg); wait("beeld verwerkt", new Ok() { public boolean yes() { return tv.ready(); } }); idle(); shot("p6-scherm");
+        View s = find("Beeld van DeX"); touch(s, 0, .5f, .5f, 0); touch(s, 1, .5f, .5f, 60);
+        touch(s, 0, .5f, .8f, 1000); touch(s, 2, .5f, .3f, 1100); touch(s, 1, .5f, .2f, 1200);
+        wait("tik", new Ok() { public boolean yes() { return cmd.size() == 2; } });
+        assertEquals("p 0.5000 0.5000", cmd.get(0)); assertTrue(cmd.get(1), cmd.get(1).startsWith("w 0.5000 0.8")); cmd.clear();
+        // app naar de achtergrond en terug, en helemaal opnieuw
+        for (int i = 0; i < 5; i++) {
+            final int was = joined; ac.pause().stop(); idle(); if (i == 0) wait("tablet merkt het", new Ok() { public boolean yes() { return !tv.watched(); } });
+            long t = System.nanoTime(); ac.restart().resume();
+            wait("terug", new Ok() { public boolean yes() { return joined > was && find("Verbonden") != null; } });
+            System.out.println("opnieuw verbonden na ms: " + (System.nanoTime() - t) / 1000000);
+        }
+        wait("kijkt weer", new Ok() { public boolean yes() { return tv.watched(); } });
+        final int was = joined; ac.pause().stop().destroy(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
+        wait("nieuwe start", new Ok() { public boolean yes() { return joined > was && find("Verbonden") != null; } });
+        // DeX stopt: de app blijft bruikbaar en komt vanzelf terug
+        tv.stop(); wait("weg", new Ok() { public boolean yes() { return find("Verbinden met") != null; } });
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(8));
+        wait("uitleg", new Ok() { public boolean yes() { return find("Tab S7 FE van Tester antwoordt niet") != null; } }); shot("p7-weg");
+        tablet(); final int w2 = joined; wait("weer daar", new Ok() { public boolean yes() { return joined > w2 && find("Verbonden") != null; } });
+        // bijwerken: vragen, toestemming van Android, bestand, bevestiging van Android
+        final byte[] apk = new byte[90000]; new Random(1).nextBytes(apk); Remote.apkForTest = apk;
+        final android.content.pm.PackageInstaller pi = a.getPackageManager().getPackageInstaller(); final List<String> made = new ArrayList<String>();
+        pi.registerSessionCallback(new android.content.pm.PackageInstaller.SessionCallback() {
+            public void onCreated(int id) { made.add(pi.getSessionInfo(id).getAppPackageName()); }
+            public void onBadgingChanged(int id) {} public void onActiveChanged(int id, boolean b) {} public void onProgressChanged(int id, float f) {} public void onFinished(int id, boolean ok) { made.add("klaar " + ok); }
+        }, new Handler(Looper.getMainLooper()));
+        tv.tellAll("newer 1.1"); wait("vraag", new Ok() { public boolean yes() { return dialog() != null; } }); android.app.AlertDialog q = dialog();
+        View dv = q.getWindow().getDecorView(); Bitmap db = Bitmap.createBitmap(Math.max(1, dv.getWidth()), Math.max(1, dv.getHeight()), Bitmap.Config.ARGB_8888); dv.draw(new Canvas(db));
+        try (FileOutputStream o = new FileOutputStream("/tmp/shots/q6-bijwerken.png")) { db.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        while (shadowOf(ctx).getNextStartedActivity() != null) { }
+        q.getButton(-1).performClick(); idle(); android.content.Intent al = shadowOf(ctx).getNextStartedActivity();
+        assertEquals("android.settings.MANAGE_UNKNOWN_APP_SOURCES", al.getAction()); assertEquals("package:be.dextv.remote", al.getDataString()); assertTrue(made.isEmpty());
+        final int w3 = joined; ac.pause().stop(); idle(); shadowOf(ctx.getPackageManager()).setCanRequestPackageInstalls(true); ac.restart().resume();
+        wait("terug", new Ok() { public boolean yes() { return joined > w3 && find("Verbonden") != null; } });
+        tv.tellAll("newer 1.1"); wait("sessie", new Ok() { public boolean yes() { return made.size() > 0; } }); idle();
+        assertEquals("be.dextv.remote", made.get(0)); final int had = made.size();
+        while (shadowOf(ctx).getNextStartedActivity() != null) { }
+        new Updater().onReceive(ctx, new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION).putExtra(android.content.Intent.EXTRA_INTENT, new android.content.Intent("bevestig")));
+        assertEquals("bevestig", shadowOf(ctx).getNextStartedActivity().getAction());
+        tv.tellAll("newer 1.1"); idle(); idle(); assertNull(dialog()); assertEquals(had, made.size()); Remote.apkForTest = null;   // niet blijven vragen
+        // op de tablet vergeten
+        tv.forget(st.phones().get(0)[0]); wait("nieuwe pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } });
+        tap("Annuleren"); wait("lijst", new Ok() { public boolean yes() { return find("Zelf een adres") != null && pin == null; } });
+        ac.pause().stop().destroy(); tv.stop();
+    }
+
+    @Test public void simulation() throws Exception {
+        ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
+        assertNotNull(find("Versie 1.0 · voor DeX TV 1.18")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("DeX TV Remote is gemaakt door DiMattie123")); assertNotNull(find("Voor DeX TV 1.18")); shot("p9-instellingen"); tap("Simulatiemodus"); assertNotNull(find("Simulatie, niet verbonden")); shot("q1-knoppen");
+        View pad = find("Pijltjes en OK"); touch(pad, 0, .85f, .5f, 0); touch(pad, 1, .85f, .5f, 50); idle(); assertNotNull(find("Simulatie: Rechts"));
+        for (String b : new String[] {"Terug", "Startscherm", "Vorige", "Afspelen", "Volgende", "Zachter", "Dempen", "Luider"}) { tap(b); assertNotNull(b, find("Simulatie: ")); }
+        a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_UP)); assertNotNull(find("Simulatie: Volume 55%"));
+        tap("Muis"); View m = find("Muismat"); touch(m, 0, .5f, .5f, 0); touch(m, 2, .7f, .5f, 30); touch(m, 1, .7f, .5f, 60); assertNotNull(find("Simulatie: Muis"));
+        tap("Typen"); PhoneForTest.input(a).setText("vrt nws"); assertNotNull(find("Simulatie: Typen"));
+        tap("Scherm"); shot("q2-scherm"); View s = find("Beeld van DeX"); touch(s, 0, .5f, .4f, 0); touch(s, 1, .5f, .4f, 60); idle(); shot("q3-app"); assertNotNull(find("Simulatie: Tikken"));
+        tap("Apps"); shot("q4-apps"); tap("Spotify openen"); assertNotNull(find("Simulatie: Spotify"));
+        ac.pause().stop(); idle(); ac.restart().resume(); idle(); assertNotNull(find("Voorbeeld-tv"));  // andere app en terug
+        a.onBackPressed(); idle(); assertNotNull(find("Simulatiemodus")); tap("Terug"); assertNotNull(find("Zelf een adres"));
+        assertNull(find("Voorbeeld-tv")); assertEquals("", ctx.getSharedPreferences("remote", 0).getString("tablets", ""));  // niets bewaard
+        ac.pause().stop().destroy();
+    }
+
+    @Test @Config(qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void sideways() throws Exception {
+        ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
+        tap("Instellingen"); tap("Simulatiemodus"); tap("Scherm"); RuntimeEnvironment.setQualifiers("+land"); a.onConfigurationChanged(a.getResources().getConfiguration()); idle(); shot("q5-dwars");
+        tap("Luider"); a.onBackPressed(); idle(); assertNotNull(find("Simulatiemodus")); ac.pause().stop().destroy();
+    }
+
+    @Test public void addresses() {
+        for (String s : new String[] {"192.168.0.25", " 10.0.0.4:8766 ", "172.20.1.1"}) assertTrue(s, PhoneForTest.address(s));
+        for (String s : new String[] {"", "8.8.8.8", "192.168.0.300", "tablet", "192.168.0.1:99999", "172.32.0.1"}) assertFalse(s, PhoneForTest.address(s));
+    }
+}

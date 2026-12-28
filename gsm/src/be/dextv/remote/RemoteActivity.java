@@ -1,0 +1,859 @@
+package be.dextv.remote;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import be.dextv.link.Link;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** De afstandsbediening: een lijst met tablets, het ingeven van de pincode, en de knoppen. */
+public final class RemoteActivity extends Activity {
+    private static final int WHITE = 0xFFF1F3F4, GREY = 0xFF9AA0AA, CARD = 0xFF1A1E26, BLUE = 0xFF8AB4F8, DARK = 0xFF17191E;
+    private static final int LIST = 0, PIN = 1, REMOTE = 2, SETTINGS = 3;
+    static final int KEYS = 0, MOUSE = 1, APPS = 2, SCREEN = 3;
+    private static final int SLOW = 7000;
+    /** De eerste versie van DeX TV die deze app begrijpt; aanpassen zodra Link of de opdrachten veranderen. */
+    private static final String DEX_TV = "1.18";
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Tablets store;
+    private Conn conn;
+    private Finder finder;
+    private final Map<String, Tablets.Tablet> found = new LinkedHashMap<String, Tablets.Tablet>();
+    private Tablets.Tablet tablet;
+    /** De nagebootste tv, of null als het echt is. */
+    private Demo demo;
+
+    private float dp;
+    private int page = LIST, tab = KEYS, field;
+    private boolean started, mirror, typing, waiting;
+    private LinearLayout root, rows, content;
+    private TextView status, tabletName, pinError, fieldHint;
+    private EditText pinField, input;
+    private TouchView picture;
+    /** Wat de tv van het tekstvak al kreeg. */
+    private String typed = "";
+    private boolean clearing;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        dp = getResources().getDisplayMetrics().density;
+        store = new Tablets(this);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setFitsSystemWindows(true);
+        setContentView(root);
+    }
+
+    /** Meteen terug naar de laatste tablet, ook na het sluiten van de app. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+        if (demo != null || page == SETTINGS) return; // blijft gewoon staan
+        Tablets.Tablet last = store.all().isEmpty() ? null : store.all().get(0);
+        if (tablet != null && tablet.secret != null) open(tablet);
+        else if (tablet == null && last != null && store.auto()) open(last);
+        else showList();
+    }
+
+    /** Buiten beeld houden we niets open; opnieuw verbinden duurt maar even. */
+    @Override
+    protected void onStop() {
+        super.onStop();
+        started = false;
+        drop();
+        stopFinder();
+    }
+
+    private void drop() {
+        if (conn != null) conn.stop();
+        conn = null;
+        handler.removeCallbacks(slow);
+        waiting = updating = false;
+    }
+
+    private void stopFinder() {
+        if (finder != null) finder.stop();
+        finder = null;
+    }
+
+    // ---------------------------------------------------------------- verbinding
+
+    private void open(Tablets.Tablet t) {
+        stopFinder();
+        drop();
+        demo = null;
+        if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
+        tablet = t;
+        mirror = false;
+        field = 0;
+        if (t.secret != null) showRemote(); else showPin();
+        conn = new Conn(this, store, t, new Conn.Listener() {
+            @Override public void connecting() {
+                if (page != REMOTE) return;
+                // Dit komt bij elke nieuwe poging; de uitleg moet na een tijd toch verschijnen, en dan blijven staan.
+                if (waiting) return;
+                waiting = true;
+                handler.postDelayed(slow, SLOW);
+                updateStatus("Verbinden met " + tablet.name + "…");
+            }
+            @Override public void connected(Tablets.Tablet now) {
+                handler.removeCallbacks(slow);
+                waiting = false;
+                tablet = now;
+                store.auto(true);
+                if (page != REMOTE) showRemote();
+                tabletName.setText(now.name);
+                updateStatus(null);
+                watch();
+                send("version " + code());
+            }
+            @Override public void pin(int left) {
+                if (page != PIN) showPin();
+                pinReady(left);
+            }
+            @Override public void failed(String why) {
+                conn = null;
+                tablet = null;
+                showList();
+                say(why);
+            }
+            @Override public void text(String s) { told(s); }
+            @Override public void image(Bitmap b) { if (picture != null) picture.image(b); }
+            @Override public void app(String id, String name, Bitmap tile) {
+                coming.add(new Shortcut(id, name, tile));
+                if (coming.size() == expected) showApps();
+            }
+            @Override public void update(byte[] apk) {
+                if (!updating) return; // enkel als je er zelf om vroeg
+                updating = false;
+                try { Updater.install(RemoteActivity.this, apk); }
+                catch (java.io.IOException e) { say("Bijwerken lukte niet. Probeer het later opnieuw."); }
+                catch (RuntimeException e) { say("Je gsm hield de update tegen. Staat Auto Blocker nog aan?"); }
+            }
+        });
+    }
+
+    private final Runnable slow = new Runnable() {
+        @Override public void run() {
+            if (page == REMOTE) updateStatus(tablet.name + " antwoordt niet. Staat DeX aan, de afstandsbediening aan, en zit je gsm op dezelfde wifi? Ik blijf proberen.");
+        }
+    };
+
+    private void told(String s) {
+        if (s.startsWith("mirror ")) {
+            mirror = s.endsWith("1");
+            if (!mirror && tab == SCREEN) tab = KEYS;
+            showRemote();
+        } else if (s.startsWith("field ")) {
+            field = s.charAt(6) - '0';
+            clearInput();
+            updateField();
+        } else if (s.startsWith("apps ")) {
+            expected = Integer.parseInt(s.substring(5));
+            coming.clear();
+            if (expected == 0) showApps();
+        } else if (s.startsWith("newer ")) {
+            offer(s.substring(6));
+        } else if (s.equals("noapp")) {
+            say("Die app kon niet openen op de tv.");
+        } else if (s.startsWith("shot ") && picture != null) {
+            picture.image(null);
+            picture.hint("De tablet geeft nu geen beeld door.\nJe kan de knoppen wel gebruiken.");
+        }
+    }
+
+    void send(String s) {
+        if (demo != null) simulate(s);
+        else if (conn != null && conn.up()) conn.send(s);
+    }
+    private boolean up() { return demo != null || conn != null && conn.up(); }
+
+    // ---------------------------------------------------------------- simulatie
+
+    /** Alles is te bekijken en in te drukken, zonder netwerk; er wordt niets bewaard. */
+    private void startDemo() {
+        stopFinder();
+        drop();
+        demo = new Demo();
+        tablet = new Tablets.Tablet("simulatie", "Voorbeeld-tv", "", 0, null);
+        shortcuts = new java.util.ArrayList<Shortcut>();
+        for (int i = 0; i < Demo.APPS.length; i++) shortcuts.add(new Shortcut(String.valueOf(i), Demo.APPS[i], demo.tile(i)));
+        mirror = true;
+        field = 2;
+        tab = KEYS;
+        showRemote();
+    }
+
+    private void stopDemo() {
+        demo = null;
+        tablet = null;
+        shortcuts = null;
+        mirror = typing = false;
+        field = 0;
+        tab = KEYS;
+        showSettings();
+    }
+
+    private void simulate(String s) {
+        if (s.equals("q") || s.startsWith("v ")) { if (picture != null) picture.image(demo.picture()); return; }
+        String did = demo.send(s);
+        if (did != null && status != null) status.setText("Simulatie: " + did);
+        if (picture != null) picture.image(demo.picture());
+    }
+
+    private void showSettings() {
+        clear(SETTINGS);
+        root.addView(label("Instellingen", 26, WHITE, true));
+        TextView sub = label("DeX TV Remote", 15, GREY, false);
+        sub.setPadding(0, px(4), 0, px(14));
+        root.addView(sub);
+        rows = line(LinearLayout.VERTICAL);
+        rows.setGravity(Gravity.TOP);
+        root.addView(rows, lp(-1, 0, 1));
+        card("Simulatiemodus", "Bekijk de app met een nagebootste tv, zonder je tablet", new Runnable() { @Override public void run() { startDemo(); } }, null);
+        root.addView(wide("Terug", false, new Runnable() { @Override public void run() { showList(); } }));
+        // Dezelfde voettekst als onder de instellingen van DeX TV.
+        TextView maker = label("DeX TV Remote is gemaakt door DiMattie123", 13.5f, WHITE, true);
+        maker.setGravity(Gravity.CENTER);
+        maker.setPadding(0, px(16), 0, 0);
+        root.addView(maker, lp(-1, -2, 0));
+        root.addView(small("Versie " + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + " · Licentie: zie LICENSE", 4));
+        root.addView(small("Voor DeX TV " + DEX_TV + " of nieuwer", 4));
+    }
+
+    private String versionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; }
+    }
+
+    private TextView small(String s, float top) {
+        TextView t = label(s, 12.5f, GREY, false);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, px(top), 0, 0);
+        t.setLayoutParams(lp(-1, -2, 0));
+        return t;
+    }
+
+    private void button(String name) { send("b " + name); }
+
+    // ---------------------------------------------------------------- bijwerken
+
+    /** later: je wil het nu niet. allowing: je bent in de instellingen van Android. updating: het bestand is onderweg. */
+    private boolean later, allowing, updating;
+
+    private long code() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return 0; }
+    }
+
+    /** De tablet heeft een nieuwere versie van deze app bij zich. */
+    private void offer(String version) {
+        if (allowing) { // net terug uit de instellingen van Android
+            allowing = false;
+            if (getPackageManager().canRequestPackageInstalls()) { fetch(); return; }
+        }
+        if (later || updating || isFinishing()) return;
+        later = true; // eén keer vragen per keer dat je de app opent
+        new AlertDialog.Builder(this).setTitle("DeX TV Remote bijwerken?")
+                .setMessage("Je tablet heeft versie " + version + " bij zich. Ze komt via je wifi van de tablet, niet van het internet.\n\n"
+                        + "Heeft je gsm Auto Blocker? Zet die eerst even uit bij Instellingen > Beveiliging en privacy.")
+                .setNegativeButton("Later", null).setPositiveButton("Bijwerken", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { allowOrFetch(); }
+                }).show();
+    }
+
+    private void allowOrFetch() {
+        if (getPackageManager().canRequestPackageInstalls()) { fetch(); return; }
+        allowing = true;
+        say("Zet de schakelaar aan en keer terug.");
+        try {
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName())));
+        } catch (android.content.ActivityNotFoundException e) {
+            allowing = false;
+            say("Je gsm laat dit niet toe.");
+        }
+    }
+
+    private void fetch() {
+        updating = true;
+        send("update");
+    }
+
+    /** Het beeld komt enkel binnen terwijl je ernaar kijkt. */
+    private void watch() {
+        send(page == REMOTE && tab == SCREEN ? "v 1" : "v 0");
+        if (page == REMOTE && tab == APPS) send("q");
+    }
+
+    /** Een app uit de rij Jouw apps op de tv. */
+    private static final class Shortcut {
+        final String id, name;
+        final Bitmap tile;
+        Shortcut(String id, String name, Bitmap tile) { this.id = id; this.name = name; this.tile = tile; }
+    }
+    private final java.util.List<Shortcut> coming = new java.util.ArrayList<Shortcut>();
+    private java.util.List<Shortcut> shortcuts;
+    private int expected;
+    private LinearLayout grid;
+
+    private void showApps() {
+        shortcuts = new java.util.ArrayList<Shortcut>(coming);
+        if (grid != null) fillApps();
+    }
+
+    private void apps() {
+        ScrollView s = new ScrollView(this);
+        grid = line(LinearLayout.VERTICAL);
+        s.addView(grid);
+        LinearLayout.LayoutParams p = lp(-1, 0, 1);
+        p.setMargins(0, px(14), 0, px(8));
+        content.addView(s, p);
+        fillApps();
+        backAndHome();
+    }
+
+    private void fillApps() {
+        grid.removeAllViews();
+        if (shortcuts == null || shortcuts.isEmpty()) {
+            TextView t = label(shortcuts == null ? "Apps laden…" : "Hier komen de apps uit de rij Jouw apps op je tv. Die rij is nu nog leeg.", 14, GREY, false);
+            t.setPadding(px(4), px(8), px(4), 0);
+            grid.addView(t, lp(-1, -2, 0));
+            return;
+        }
+        LinearLayout row = null;
+        for (int i = 0; i < shortcuts.size() || i % 2 != 0; i++) {
+            if (i % 2 == 0) { row = line(LinearLayout.HORIZONTAL); grid.addView(row, lp(-1, -2, 0)); }
+            LinearLayout.LayoutParams p = lp(0, -2, 1);
+            p.setMargins(px(5), px(5), px(5), px(8));
+            if (i >= shortcuts.size()) { row.addView(new View(this), p); continue; }
+            final Shortcut a = shortcuts.get(i);
+            LinearLayout l = line(LinearLayout.VERTICAL);
+            android.widget.ImageView v = new android.widget.ImageView(this);
+            v.setImageBitmap(a.tile);
+            v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            v.setBackground(round(CARD, 14));
+            v.setClipToOutline(true);
+            v.setForeground(press(0, 14));
+            v.setDuplicateParentStateEnabled(true);
+            l.addView(v, lp(-1, Math.round((getResources().getDisplayMetrics().widthPixels / 2f - px(28)) * 9 / 16), 0));
+            TextView t = label(a.name, 13.5f, WHITE, false);
+            t.setSingleLine();
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            t.setPadding(px(2), px(6), px(2), 0);
+            l.addView(t);
+            l.setContentDescription(a.name + " openen op tv");
+            l.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View x) { x.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); send("g " + a.id); }
+            });
+            row.addView(l, p);
+        }
+    }
+
+    private void say(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    // ---------------------------------------------------------------- bouwstenen
+
+    private int px(float v) { return Math.round(v * dp); }
+
+    private void clear(int page) {
+        this.page = page;
+        root.removeAllViews();
+        rows = content = grid = null;
+        status = tabletName = pinError = fieldHint = null;
+        pinField = input = null;
+        picture = null;
+        int pad = px(18);
+        root.setPadding(pad, pad, pad, pad);
+        setRequestedOrientation(page == REMOTE && tab == SCREEN ? ActivityInfo.SCREEN_ORIENTATION_USER : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+    }
+
+    private TextView label(String s, float size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return t;
+    }
+
+    private GradientDrawable round(int color, float radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radius * dp);
+        return g;
+    }
+
+    private RippleDrawable press(int color, float radius) {
+        return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x40FFFFFF), round(color, radius), round(-1, radius));
+    }
+
+    private static LinearLayout.LayoutParams lp(int w, int h, float weight) { return new LinearLayout.LayoutParams(w, h, weight); }
+
+    private TextView wide(String s, boolean main, final Runnable r) {
+        TextView t = label(s, 16, main ? DARK : WHITE, true);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(press(main ? BLUE : CARD, 26));
+        t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { r.run(); } });
+        LinearLayout.LayoutParams p = lp(-1, px(52), 0);
+        p.topMargin = px(12);
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    private void icon(LinearLayout row, int image, String name, final Runnable r) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(image);
+        b.setContentDescription(name);
+        b.setBackground(press(CARD, 18));
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); r.run(); }
+        });
+        LinearLayout.LayoutParams p = row.getOrientation() == LinearLayout.HORIZONTAL ? lp(0, px(56), 1) : lp(px(60), 0, 1);
+        p.setMargins(px(4), px(4), px(4), px(4));
+        row.addView(b, p);
+    }
+
+    private void icon(LinearLayout row, int image, String name, final String button) {
+        icon(row, image, name, new Runnable() { @Override public void run() { button(button); } });
+    }
+
+    private LinearLayout line(int orientation) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(orientation);
+        l.setGravity(Gravity.CENTER);
+        return l;
+    }
+
+    // ---------------------------------------------------------------- lijst met tablets
+
+    private void showList() {
+        clear(LIST);
+        LinearLayout top = line(LinearLayout.HORIZONTAL);
+        top.addView(label("DeX TV Remote", 26, WHITE, true), lp(0, -2, 1));
+        TextView set = label("Instellingen", 14, BLUE, true);
+        set.setPadding(px(14), px(8), px(4), px(8));
+        set.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { stopFinder(); showSettings(); } });
+        top.addView(set);
+        root.addView(top);
+        TextView sub = label("Tablets op je wifi", 15, GREY, false);
+        sub.setPadding(0, px(4), 0, px(14));
+        root.addView(sub);
+        ScrollView s = new ScrollView(this);
+        rows = line(LinearLayout.VERTICAL);
+        s.addView(rows);
+        root.addView(s, lp(-1, 0, 1));
+        root.addView(wide("Zelf een adres ingeven", false, new Runnable() { @Override public void run() { askAddress(); } }));
+        root.addView(small("Versie " + versionName() + " · voor DeX TV " + DEX_TV + " of nieuwer", 12));
+        fillList();
+        if (finder == null && started) finder = new Finder(this, new Finder.Listener() {
+            @Override public void found(final Tablets.Tablet t) {
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        Tablets.Tablet old = found.put(t.id, t);
+                        if (page == LIST && (old == null || !old.name.equals(t.name) || !old.host.equals(t.host))) fillList();
+                    }
+                });
+            }
+        });
+    }
+
+    private void fillList() {
+        rows.removeAllViews();
+        for (Tablets.Tablet t : store.all()) {
+            Tablets.Tablet f = found.get(t.id);
+            row(f == null ? t : new Tablets.Tablet(t.id, f.name, f.host, f.port, t.secret), f == null ? "Gekoppeld, nu niet gevonden" : "Gekoppeld, klaar om te verbinden");
+        }
+        for (Tablets.Tablet t : found.values()) if (store.find(t.id) == null) row(t, "Nieuw, koppelen met een pincode");
+        TextView t = label((rows.getChildCount() == 0 ? "Zoeken…\n\n" : "") + "Staat je tablet er niet bij? Start DeX en zet op de tv bij Instellingen > Gsm de afstandsbediening aan. "
+                + "Je gsm en je tablet moeten op dezelfde wifi zitten.", 14, GREY, false);
+        t.setPadding(px(4), px(12), px(4), px(12));
+        rows.addView(t, lp(-1, -2, 0));
+    }
+
+    private void row(final Tablets.Tablet t, String sub) {
+        card(t.name, sub, new Runnable() { @Override public void run() { open(t); } }, t.secret == null ? null : new Runnable() { @Override public void run() { askForget(t); } });
+    }
+
+    private void card(String name, String sub, final Runnable tap, final Runnable hold) {
+        LinearLayout l = line(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.START);
+        l.setPadding(px(18), px(14), px(18), px(14));
+        l.setBackground(press(CARD, 18));
+        l.addView(label(name, 18, WHITE, true));
+        TextView s = label(sub, 13.5f, GREY, false);
+        s.setPadding(0, px(3), 0, 0);
+        l.addView(s);
+        l.setContentDescription(name + ": " + sub);
+        l.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tap.run(); } });
+        if (hold != null) l.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) { hold.run(); return true; }
+        });
+        LinearLayout.LayoutParams p = lp(-1, -2, 0);
+        p.bottomMargin = px(10);
+        rows.addView(l, p);
+    }
+
+    private void askForget(final Tablets.Tablet t) {
+        new AlertDialog.Builder(this).setTitle(t.name + " vergeten?").setMessage("Om opnieuw te verbinden heb je dan een nieuwe pincode nodig.")
+                .setNegativeButton("Annuleren", null).setPositiveButton("Vergeten", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        store.forget(t.id);
+                        if (page == LIST) fillList();
+                    }
+                }).show();
+    }
+
+    private void askAddress() {
+        final EditText e = new EditText(this);
+        e.setHint("192.168.0.25");
+        e.setSingleLine();
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        FrameLayout f = new FrameLayout(this);
+        f.setPadding(px(22), px(6), px(22), 0);
+        f.addView(e);
+        new AlertDialog.Builder(this).setTitle("Adres van de tablet").setMessage("Het staat op de tv bij Instellingen > Gsm.").setView(f)
+                .setNegativeButton("Annuleren", null).setPositiveButton("Verbinden", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        Tablets.Tablet t = byAddress(e.getText().toString());
+                        if (t == null) say("Dat is geen adres zoals 192.168.0.25"); else open(t);
+                    }
+                }).show();
+    }
+
+    /** Enkel een adres op een thuisnetwerk, met eventueel een poort. */
+    static Tablets.Tablet byAddress(String s) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})(?::(\\d{1,5}))?").matcher(s.trim());
+        if (!m.matches()) return null;
+        int[] n = new int[5];
+        for (int i = 0; i < 4; i++) if ((n[i] = Integer.parseInt(m.group(i + 1))) > 255) return null;
+        n[4] = m.group(5) == null ? Link.PORT : Integer.parseInt(m.group(5));
+        boolean home = n[0] == 10 || n[0] == 192 && n[1] == 168 || n[0] == 172 && n[1] >= 16 && n[1] < 32;
+        if (!home || n[4] < 1 || n[4] > 65535) return null;
+        String host = n[0] + "." + n[1] + "." + n[2] + "." + n[3];
+        return new Tablets.Tablet("adres", host, host, n[4], null);
+    }
+
+    // ---------------------------------------------------------------- pincode
+
+    private void showPin() {
+        clear(PIN);
+        root.addView(label("Koppelen met", 15, GREY, false));
+        root.addView(label(tablet.name, 26, WHITE, true));
+        pinError = label("Verbinden…", 15, GREY, false);
+        pinError.setPadding(0, px(14), 0, px(18));
+        root.addView(pinError);
+        pinField = new EditText(this);
+        pinField.setInputType(InputType.TYPE_CLASS_NUMBER);
+        pinField.setFilters(new InputFilter[] {new InputFilter.LengthFilter(6)});
+        pinField.setTextSize(34);
+        pinField.setLetterSpacing(.3f);
+        pinField.setTextColor(WHITE);
+        pinField.setGravity(Gravity.CENTER);
+        pinField.setContentDescription("Pincode");
+        pinField.setBackground(round(CARD, 18));
+        pinField.setEnabled(false);
+        pinField.addTextChangedListener(new Watcher() {
+            @Override public void afterTextChanged(Editable e) {
+                if (e.length() != 6 || conn == null || !pinField.isEnabled()) return;
+                pinField.setEnabled(false);
+                conn.send("pin " + e);
+            }
+        });
+        root.addView(pinField, lp(-1, px(76), 0));
+        root.addView(wide("Annuleren", false, new Runnable() { @Override public void run() { toList(); } }));
+    }
+
+    private void pinReady(int left) {
+        pinError.setText(left == 0 ? "Op je tv staat nu een pincode van 6 cijfers. Geef ze hier in."
+                : "Die pincode klopt niet. Nog " + (left == 1 ? "1 poging." : left + " pogingen."));
+        pinError.setTextColor(left == 0 ? GREY : 0xFFF28B82);
+        pinField.setText("");
+        pinField.setEnabled(true);
+        pinField.requestFocus();
+        showKeyboard(pinField);
+    }
+
+    private void showKeyboard(final View v) {
+        v.postDelayed(new Runnable() {
+            @Override public void run() { getSystemService(InputMethodManager.class).showSoftInput(v, 0); }
+        }, 120);
+    }
+
+    private void toList() {
+        drop();
+        tablet = null;
+        store.auto(false); // je koos zelf voor de lijst
+        found.clear();
+        showList();
+    }
+
+    // ---------------------------------------------------------------- afstandsbediening
+
+    private void showRemote() {
+        boolean keep = page == REMOTE && status != null;
+        CharSequence was = keep ? status.getText() : "";
+        clear(REMOTE);
+        boolean flat = tab == SCREEN && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (flat) root.setPadding(px(4), px(4), px(4), px(4));
+        LinearLayout top = line(LinearLayout.HORIZONTAL);
+        tabletName = label(tablet.name, 19, WHITE, true);
+        tabletName.setSingleLine();
+        tabletName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        top.addView(tabletName, lp(0, -2, 1));
+        TextView other = label(demo != null ? "Stoppen" : "Tablets", 14, BLUE, true);
+        other.setPadding(px(14), px(8), px(4), px(8));
+        other.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (demo != null) stopDemo(); else toList(); } });
+        top.addView(other);
+        status = label("", 13.5f, GREY, false);
+        status.setPadding(0, px(2), 0, px(10));
+        if (!flat) {
+            root.addView(top);
+            root.addView(status);
+            tabs();
+        }
+        content = line(flat ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        root.addView(content, lp(-1, 0, 1));
+        if (tab == SCREEN) screen(flat); else if (tab == MOUSE) mouse(); else if (tab == APPS) apps(); else keys();
+        if (!flat) typeBar();
+        status.setText(was);
+        updateStatus(up() ? null : was.length() > 0 ? was.toString() : "Verbinden met " + tablet.name + "…");
+        updateField();
+    }
+
+    private void tabs() {
+        LinearLayout l = line(LinearLayout.HORIZONTAL);
+        l.setBackground(round(CARD, 22));
+        String[] names = {"Knoppen", "Muis", "Apps", "Scherm"};
+        for (int i = 0; i < (mirror ? 4 : 3); i++) {
+            final int n = i;
+            TextView t = label(names[i], 14.5f, i == tab ? DARK : WHITE, true);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(press(i == tab ? WHITE : 0, 22));
+            t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(n); } });
+            l.addView(t, lp(0, px(44), 1));
+        }
+        root.addView(l, lp(-1, px(44), 0));
+    }
+
+    void tab(int n) {
+        tab = n;
+        showRemote();
+        watch();
+    }
+
+    private void updateStatus(String busy) {
+        if (status == null) return;
+        status.setText(busy != null ? busy : demo != null ? "Simulatie, niet verbonden met je tablet" : "Verbonden");
+        status.setTextColor(busy == null ? 0xFF81C995 : GREY);
+        content.setAlpha(busy == null ? 1 : .4f);
+    }
+
+    private void pad(LinearLayout to, float weight) {
+        LinearLayout.LayoutParams p = lp(-1, 0, weight);
+        p.setMargins(0, px(14), 0, px(14));
+        to.addView(new PadView(this, new PadView.Listener() { @Override public void press(String b) { button(b); } }), p);
+    }
+
+    private void backAndHome() {
+        LinearLayout l = line(LinearLayout.HORIZONTAL);
+        icon(l, R.drawable.ic_back, "Terug", "back");
+        icon(l, R.drawable.ic_home, "Startscherm van DeX TV", "home");
+        icon(l, R.drawable.ic_keyboard, "Typen", new Runnable() { @Override public void run() { toggleTyping(); } });
+        content.addView(l, lp(-1, -2, 0));
+    }
+
+    private void media() {
+        LinearLayout l = line(LinearLayout.HORIZONTAL), v = line(LinearLayout.HORIZONTAL);
+        icon(l, R.drawable.ic_prev, "Vorige", "prev");
+        icon(l, R.drawable.ic_play, "Afspelen of pauzeren", "play");
+        icon(l, R.drawable.ic_next, "Volgende", "next");
+        icon(v, R.drawable.ic_voldown, "Zachter", "voldown");
+        icon(v, R.drawable.ic_mute, "Dempen", "mute");
+        icon(v, R.drawable.ic_volup, "Luider", "volup");
+        content.addView(l, lp(-1, -2, 0));
+        content.addView(v, lp(-1, -2, 0));
+    }
+
+    private void keys() {
+        pad(content, 1);
+        backAndHome();
+        media();
+    }
+
+    private TouchView touch(boolean mirror, String hint) {
+        return new TouchView(this, mirror, hint, new TouchView.Listener() { @Override public void send(String s) { RemoteActivity.this.send(s); } });
+    }
+
+    private void mouse() {
+        LinearLayout.LayoutParams p = lp(-1, 0, 1);
+        p.setMargins(px(4), px(14), px(4), px(10));
+        content.addView(touch(false, "Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken"), p);
+        backAndHome();
+    }
+
+    private void screen(boolean flat) {
+        picture = touch(true, "Beeld laden…");
+        if (flat) {
+            content.addView(picture, lp(0, -1, 1));
+            LinearLayout l = line(LinearLayout.VERTICAL);
+            icon(l, R.drawable.ic_back, "Terug", "back");
+            icon(l, R.drawable.ic_home, "Startscherm van DeX TV", "home");
+            icon(l, R.drawable.ic_play, "Afspelen of pauzeren", "play");
+            icon(l, R.drawable.ic_volup, "Luider", "volup");
+            icon(l, R.drawable.ic_voldown, "Zachter", "voldown");
+            content.addView(l, lp(-2, -1, 0));
+            return;
+        }
+        LinearLayout.LayoutParams p = lp(-1, Math.round((getResources().getDisplayMetrics().widthPixels - 2 * px(18)) * 9 / 16f), 0);
+        p.topMargin = px(14);
+        content.addView(picture, p);
+        pad(content, 1);
+        backAndHome();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (page == REMOTE) { showRemote(); watch(); }
+    }
+
+    // ---------------------------------------------------------------- typen
+
+    private void typeBar() {
+        fieldHint = label("", 13, GREY, false);
+        fieldHint.setPadding(px(4), px(8), 0, px(4));
+        root.addView(fieldHint);
+        LinearLayout l = line(LinearLayout.HORIZONTAL);
+        input = new EditText(this);
+        input.setSingleLine();
+        input.setTextSize(16);
+        input.setTextColor(WHITE);
+        input.setHint("Typ hier");
+        input.setHintTextColor(GREY);
+        input.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(1000)});
+        input.setBackground(round(CARD, 18));
+        input.setPadding(px(16), 0, px(16), 0);
+        typed = "";
+        input.addTextChangedListener(new Watcher() {
+            @Override public void afterTextChanged(Editable e) { if (!clearing) typedNow(e.toString()); }
+        });
+        input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView v, int id, KeyEvent e) {
+                if (e != null && e.getAction() != KeyEvent.ACTION_DOWN) return true;
+                send("e enter");
+                clearInput();
+                return true;
+            }
+        });
+        l.addView(input, lp(0, px(50), 1));
+        icon(l, R.drawable.ic_erase, "Wissen op de tv", new Runnable() {
+            @Override public void run() {
+                int n = input.length();
+                if (n > 0) input.getText().delete(input.getText().toString().offsetByCodePoints(n, -1), n); else send("e back");
+            }
+        });
+        ((LinearLayout.LayoutParams) l.getChildAt(1).getLayoutParams()).weight = .22f;
+        root.addView(l);
+    }
+
+    /** Stuurt enkel het verschil, zodat autocorrectie en wissen op de tv gewoon meelopen. */
+    private void typedNow(String now) {
+        int same = 0, most = Math.min(now.length(), typed.length());
+        while (same < most && now.charAt(same) == typed.charAt(same)) same++;
+        if (same > 0 && Character.isHighSurrogate(now.charAt(same - 1))) same--;
+        int del = typed.length() - same;
+        if (del > 0 || same < now.length()) send("t " + del + " " + now.substring(same));
+        typed = now;
+    }
+
+    private void clearInput() {
+        typed = "";
+        if (input == null) return;
+        clearing = true;
+        input.setText("");
+        clearing = false;
+    }
+
+    private void updateField() {
+        if (input == null) return;
+        boolean open = typing || field == 1 || field == 3;
+        fieldHint.setVisibility(open ? View.VISIBLE : View.GONE);
+        ((View) input.getParent()).setVisibility(open ? View.VISIBLE : View.GONE);
+        fieldHint.setText(field == 0 ? "Kies eerst een tekstveld op de tv" : field == 2 ? "Zoeken in DeX TV" : field == 3 ? "Wachtwoord op de tv" : "Typen op de tv");
+        int type = InputType.TYPE_CLASS_TEXT | (field == 3 ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0);
+        if (input.getInputType() != type) { input.setInputType(type); input.setTypeface(Typeface.DEFAULT); }
+    }
+
+    private void toggleTyping() {
+        if (tab == SCREEN && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) return;
+        typing = input.getVisibility() == View.VISIBLE && ((View) input.getParent()).getVisibility() != View.VISIBLE || !input.hasFocus();
+        updateField();
+        InputMethodManager m = getSystemService(InputMethodManager.class);
+        if (typing) { input.requestFocus(); showKeyboard(input); } else { input.clearFocus(); m.hideSoftInputFromWindow(input.getWindowToken(), 0); }
+    }
+
+    // ---------------------------------------------------------------- toetsen van de gsm
+
+    /** De volumeknoppen van de gsm regelen de tv. */
+    @Override
+    public boolean onKeyDown(int k, KeyEvent e) {
+        if (page == REMOTE && up() && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            button(k == KeyEvent.KEYCODE_VOLUME_UP ? "volup" : "voldown");
+            return true;
+        }
+        return super.onKeyDown(k, e);
+    }
+
+    @Override public boolean onKeyUp(int k, KeyEvent e) {
+        return page == REMOTE && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN) || super.onKeyUp(k, e);
+    }
+
+    @Override public void onBackPressed() {
+        if (page == PIN) toList(); else if (demo != null) stopDemo(); else if (page == SETTINGS) showList(); else super.onBackPressed();
+    }
+
+    private abstract static class Watcher implements TextWatcher {
+        @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+        @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+    }
+
+    int pageForTest() { return page; }
+    boolean upForTest() { return conn != null && conn.up(); }
+    EditText pinFieldForTest() { return pinField; }
+    EditText inputForTest() { return input; }
+    TouchView pictureForTest() { return picture; }
+}

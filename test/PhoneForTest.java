@@ -1,0 +1,32 @@
+package be.dextv.remote;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+
+/** Een gsm zonder scherm, voor de test met de echte dienst. */
+public final class PhoneForTest {
+    public interface Events { void on(String s); void image(Bitmap b); }
+    private final Context c; private final Events out; private final Tablets store; private Conn conn;
+    public PhoneForTest(Context c, Events out) { this.c = c; this.out = out; store = new Tablets(c); Finder.extra = "127.0.0.1"; }
+    public void open(String host, int port) { go(new Tablets.Tablet("adres", host, host, port, null)); }
+    public void again() { go(store.all().get(0)); }
+    public void close() { if (conn != null) conn.stop(); }
+    public void send(String s) { conn.send(s); }
+    public static void local() { Finder.extra = "127.0.0.1"; }
+    public static android.widget.EditText pin(RemoteActivity a) { return a.pinFieldForTest(); }
+    public static android.widget.EditText input(RemoteActivity a) { return a.inputForTest(); }
+    public static boolean address(String s) { return RemoteActivity.byAddress(s) != null; }
+    private void go(Tablets.Tablet t) {
+        close();
+        conn = new Conn(c, store, t, new Conn.Listener() {
+            public void connecting() { out.on("verbinden"); }
+            public void connected(Tablets.Tablet t) { out.on("verbonden " + t.name); }
+            public void pin(int left) { out.on("pin " + left); }
+            public void failed(String why) { out.on("mislukt"); }
+            public void text(String s) { out.on(s); }
+            public void image(Bitmap b) { out.image(b); }
+            public void update(byte[] b) { out.on("update " + b.length); }
+            public void app(String id, String n, Bitmap b) { out.on("app " + id + " " + n + " " + b.getWidth()); }
+        });
+    }
+}

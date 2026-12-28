@@ -156,6 +156,50 @@ final class Store {
     int ambientStrength() { return p.getInt("ambientStrength", 7); }
     void ambientStrength(int v) { p.edit().putInt("ambientStrength", v).apply(); }
 
+    /** Oplaadanimatie in DeX TV zelf, zie ChargeView; boven andere apps is het altijd de capsule. */
+    int charge() { return Math.max(0, Math.min(2, p.getInt("charge", ChargeView.CAPSULE))); }
+    void charge(int v) { p.edit().putInt("charge", v).apply(); }
+
+    /** Gsm als afstandsbediening, en of die ook het scherm mag tonen. */
+    boolean remote() { return p.getBoolean("remote", false); }
+    void remote(boolean v) { p.edit().putBoolean("remote", v).apply(); }
+    boolean remoteMirror() { return p.getBoolean("remoteMirror", false); }
+    void remoteMirror(boolean v) { p.edit().putBoolean("remoteMirror", v).apply(); }
+    /** Waaraan een gsm deze tablet herkent, ook als zijn adres verandert. */
+    synchronized String tabletId() {
+        String k = p.getString("tabletId", "");
+        if (k.isEmpty()) { k = be.dextv.link.Link.hex(be.dextv.link.Link.random(8)); p.edit().putString("tabletId", k).apply(); }
+        return k;
+    }
+
+    /** Gekoppelde gsm's: per regel id, geheim en naam. */
+    List<String[]> phones() {
+        List<String[]> out = new ArrayList<String[]>();
+        for (String s : list("phones")) {
+            String[] f = s.split(" ", 3);
+            if (f.length == 3) out.add(f);
+        }
+        return out;
+    }
+    byte[] phoneSecret(String id) {
+        for (String[] f : phones()) if (f[0].equals(id)) return be.dextv.link.Link.bytes(f[1]);
+        return null;
+    }
+    /** Zonder geheim (null) verandert enkel de naam van een gsm die al gekoppeld is. */
+    void savePhone(String id, String secret, String name) {
+        List<String> l = new ArrayList<String>();
+        for (String[] f : phones()) {
+            if (!f[0].equals(id)) l.add(f[0] + " " + f[1] + " " + f[2]); else if (secret == null) secret = f[1];
+        }
+        if (secret != null) l.add(id + " " + secret + " " + name);
+        save("phones", l);
+    }
+    void removePhone(String id) {
+        List<String> l = new ArrayList<String>();
+        for (String[] f : phones()) if (!f[0].equals(id)) l.add(f[0] + " " + f[1] + " " + f[2]);
+        save("phones", l);
+    }
+
     int logo() { return Logo.valid(p.getInt("logo", Logo.DEFAULT)); }
     void logo(int v) { p.edit().putInt("logo", v).apply(); }
 

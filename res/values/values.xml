@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">DeX TV</string>
     <string name="service_name">DeX TV: openen en controller</string>
-    <string name="service_desc">Werkt enkel in Samsung DeX. Opent DeX TV zodra DeX op je tv start, laat de joystick van je controller als muis werken en toont een schermtoetsenbord als je met de controller een tekstveld kiest.\n\nDaarvoor ziet de dienst welke app vooraan staat, welke knoppen je indrukt en wanneer je iets aanklikt, en kan hij klikken en typen. Hij bewaart niets daarvan en heeft geen internettoegang.</string>
+    <string name="service_desc">Werkt enkel in Samsung DeX. Opent DeX TV zodra DeX op je tv start, laat de joystick van je controller als muis werken en toont een schermtoetsenbord als je met de controller een tekstveld kiest.\n\nDaarvoor ziet de dienst welke app vooraan staat, welke knoppen je indrukt en wanneer je iets aanklikt, en kan hij klikken en typen. Hij bewaart niets daarvan en stuurt niets naar het internet.\n\nZet je in DeX TV de afstandsbediening op je gsm aan, dan luistert de dienst op je eigen wifi naar je gsm. Met schermbeeld maakt hij ook beelden van het DeX-scherm voor je gsm, enkel zolang je daar kijkt.</string>
     <color name="icon_bg">#101319</color>
     <style name="Tv" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/icon_bg</item>

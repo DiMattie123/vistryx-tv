@@ -6,8 +6,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-18} VERSION_NAME=${VERSION_NAME:-1.17}
+VERSION_CODE=${VERSION_CODE:-19} VERSION_NAME=${VERSION_NAME:-1.18}
 rm -rf out && mkdir -p out/gen out/classes
+# De gsm-app gaat mee, zodat DeX TV een oudere versie op je gsm kan bijwerken. Verhoog haar versie in gsm/build.sh.
+bash gsm/build.sh
+cp -r assets out/assets
+cp gsm/out/remote.apk out/assets/gsm-app.apk
+aapt2 dump badging gsm/out/remote.apk | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2/p" > out/assets/gsm-app.txt
+grep -qE '^[0-9]+ .+' out/assets/gsm-app.txt
 aapt2 compile --dir res -o out/res.zip
 # ZONDER_DIENST=1 laat de toegankelijkheidsdienst weg, voor toestellen waar Play Protect die blokkeert.
 MANIFEST=AndroidManifest.xml
@@ -15,11 +21,11 @@ if [ -n "${ZONDER_DIENST:-}" ]; then
   MANIFEST=out/manifest-zonder-dienst.xml
   python3 -c 'import re,sys; s=open("AndroidManifest.xml").read(); t,n=re.subn(r"\s*<service\b.*?</service>","",s,flags=re.S); assert n==1; open(sys.argv[1],"w").write(t)' $MANIFEST
 fi
-aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --java out/gen \
+aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A out/assets --java out/gen \
   --min-sdk-version 30 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
-  $(find src out/gen -name '*.java')
+  $(find src gedeeld out/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
 cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)

@@ -90,6 +90,8 @@ public class TvActivity extends Activity {
 
     /** Staat het tv-scherm nu vooraan? Dan verwerkt het de controller zelf. */
     static boolean focused;
+    /** Het tv-scherm zolang het vooraan staat, voor de gsm. */
+    static TvActivity current;
 
     private static final int PAD = 0, KEYBOARD = 1, MOUSE = 2;
     private int input = PAD;
@@ -100,6 +102,24 @@ public class TvActivity extends Activity {
     private float cx = -1, cy;
 
     private TextView clock, restClock;
+    private BatteryView battery;
+    private int batteryLevel = -1;
+    private boolean batteryPlugged;
+    private final BroadcastReceiver power = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { power(i); }
+    };
+
+    int batteryLevel() { return batteryLevel < 0 ? 64 : batteryLevel; }
+
+    /** Android stuurt dit bij elke procent en telkens de lader in of uit gaat, en meteen één keer bij het registreren. */
+    private void power(Intent i) {
+        if (i == null) return;
+        int l = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), max = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+        batteryLevel = l < 0 || max <= 0 ? -1 : Math.round(100f * l / max);
+        batteryPlugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+        if (battery != null) battery.set(batteryLevel, batteryPlugged);
+    }
+
     private Ambient ambient;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -266,6 +286,7 @@ public class TvActivity extends Activity {
         if (dirty && overlay == null) { dirty = false; rebuild(); }
         if (away) handler.postDelayed(back, 400); // voor het geval de focus uitblijft
         resumed = !isPreview();
+        current = this;
         if (resumed) lastResumed = SystemClock.uptimeMillis();
         front = true;
         introIfDue();
@@ -279,12 +300,14 @@ public class TvActivity extends Activity {
     protected void onStart() {
         super.onStart();
         updates.start();
+        power(registerReceiver(power, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         updates.stop();
+        unregisterReceiver(power);
         // De app bedekt ons volledig: ons laatste beeld blijft staan voor de weg terug.
         handler.removeCallbacks(windowed);
         live.release(); // geheugen vrij voor de app die nu vooraan staat
@@ -298,6 +321,7 @@ public class TvActivity extends Activity {
     protected void onPause() {
         super.onPause();
         focused = resumed = front = false;
+        if (current == this) current = null;
         if (Running.listener == runningChanged) Running.listener = null;
         move();
         watch();
@@ -559,6 +583,9 @@ public class TvActivity extends Activity {
         style(c, 17, WHITE, true);
         c.setPadding(px(14), 0, 0, 0);
         bar.addView(c);
+        battery = new BatteryView(this, u);
+        battery.set(batteryLevel, batteryPlugged);
+        bar.addView(battery);
         for (int i = 0; i < TABS.length; i++) if (tab == i) lane.last = i + 1;
         return bar;
     }
@@ -952,10 +979,7 @@ public class TvActivity extends Activity {
     }
 
     private boolean launch(App a) {
-        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                .setComponent(a.component);
-        // Met deze vlag begint een app die lang openstond weer bij haar eerste scherm.
-        if (!running.contains(a.component.getPackageName())) i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        Intent i = App.intent(a.component, running.contains(a.component.getPackageName()));
         if (start(i, true)) {
             Running.opened(this, store, a.component.getPackageName());
             store.addRecent(a.id);
@@ -1855,6 +1879,10 @@ public class TvActivity extends Activity {
         overlay.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { closeOverlay(); }
         });
+        // Wat het venster niet zelf kan scrollen, mag niet bij de startpagina eronder terechtkomen.
+        overlay.setOnGenericMotionListener(new View.OnGenericMotionListener() {
+            @Override public boolean onGenericMotion(View v, MotionEvent e) { return e.getActionMasked() == MotionEvent.ACTION_SCROLL; }
+        });
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         if (cursorShown()) cursor.bringToFront();
     }
@@ -2200,6 +2228,16 @@ public class TvActivity extends Activity {
         mouse = false;
         setQuery((tab == SEARCH ? query : "") + new String(Character.toChars(c)), true);
         return true;
+    }
+
+    /** Getypt op de gsm: wist eerst del tekens en zoekt dan verder. */
+    void typeFromPhone(int del, String s) {
+        active();
+        if (overlay != null || splash != null || zoom != null) return;
+        String q = tab == SEARCH ? query : "";
+        if (q.isEmpty() && s.trim().isEmpty() && del == 0) return;
+        mouse = false;
+        setQuery(q.substring(0, Math.max(0, q.length() - del)) + s, true);
     }
 
     private boolean move(int dx, int dy) {

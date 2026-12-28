@@ -23,11 +23,11 @@ import java.util.Locale;
  * (wifi kiezen, bluetooth uitzetten), opent het scherm van Android zelf.
  */
 final class SettingsMenu {
-    private static final int NETWORK = 0, BLUETOOTH = 1, CONTROLLER = 2, SOUND = 3, LOOK = 4, APPS = 5, DEX = 6, SYSTEM = 7, DEVELOPER = 8;
-    static final String[] SECTIONS = {"Netwerk", "Bluetooth", "Controller", "Geluid", "Uiterlijk", "Apps", "Samsung DeX", "Systeem", "Ontwikkelaarsopties"};
-    static final int[] ICONS = {R.drawable.ic_net, R.drawable.ic_bluetooth, R.drawable.ic_controller, R.drawable.ic_sound,
+    private static final int NETWORK = 0, BLUETOOTH = 1, CONTROLLER = 2, PHONE = 3, SOUND = 4, LOOK = 5, APPS = 6, DEX = 7, SYSTEM = 8, DEVELOPER = 9;
+    static final String[] SECTIONS = {"Netwerk", "Bluetooth", "Controller", "Gsm", "Geluid", "Uiterlijk", "Apps", "Samsung DeX", "Systeem", "Ontwikkelaarsopties"};
+    static final int[] ICONS = {R.drawable.ic_net, R.drawable.ic_bluetooth, R.drawable.ic_controller, R.drawable.ic_phone, R.drawable.ic_sound,
             R.drawable.ic_look, R.drawable.ic_apps, R.drawable.ic_dex, R.drawable.ic_system, R.drawable.ic_dev};
-    static final int[] COLORS = {0xFF4C7FB8, 0xFF5B6FC0, 0xFF5A9673, 0xFFB26F4B, 0xFF8B6AAE, 0xFF4A939A, 0xFFC97634, 0xFF6F7884, 0xFFA85C6E};
+    static final int[] COLORS = {0xFF4C7FB8, 0xFF5B6FC0, 0xFF5A9673, 0xFF7C8F3F, 0xFFB26F4B, 0xFF8B6AAE, 0xFF4A939A, 0xFFC97634, 0xFF6F7884, 0xFFA85C6E};
     private static final int ASK_BLUETOOTH = 1;
     private static final String[] CURVES = {"Gelijkmatig", "Normaal", "Precies"};
     private static final String[] STRENGTHS = {"Uit", "Zacht", "Normaal", "Sterk"};
@@ -54,7 +54,7 @@ final class SettingsMenu {
     /** Het venster is dicht: niet verder naar bluetooth zoeken, want dat stoort de controller. */
     void shut() { bt.close(); }
 
-    void closed() { btOpen = false; page = null; live = null; }
+    void closed() { btOpen = false; page = null; live = null; Remote.listener = null; }
 
     /** Terug van een Android-scherm: toon de nieuwe toestand. */
     void refresh() { if (page != null) page.run(); }
@@ -93,6 +93,7 @@ final class SettingsMenu {
             case NETWORK: wifi(0); break;
             case BLUETOOTH: bluetooth(0); break;
             case CONTROLLER: controller(0); break;
+            case PHONE: phone(0); break;
             case SOUND: sound(0); break;
             case LOOK: look(0); break;
             case APPS: apps(0); break;
@@ -446,6 +447,57 @@ final class SettingsMenu {
         page = new Runnable() { @Override public void run() { rumble(a.panelFocus()); } };
     }
 
+    // ---------------------------------------------------------------- gsm
+
+    private void phone(int focus) {
+        TvActivity.Panel p = top(PHONE);
+        final boolean on = store.remote(), mirror = store.remoteMirror();
+        p.check("Gsm als afstandsbediening", "Met de app DeX TV Remote, op dezelfde wifi", on, new Runnable() {
+            @Override public void run() { store.remote(!on); DexHomeService.refresh(); phone(0); }
+        });
+        if (on) p.check("Schermbeeld op je gsm", mirror ? "Kijk en tik op je gsm, ongeveer 3 beelden per seconde" : "Toont het DeX-scherm op je gsm en laat je erop tikken", mirror, new Runnable() {
+            @Override public void run() { store.remoteMirror(!mirror); DexHomeService.refresh(); phone(1); }
+        });
+        Remote r = DexHomeService.remote();
+        String address = r == null ? null : r.address();
+        if (on && !SetupActivity.serviceOn(a)) {
+            p.item("Dienst van DeX TV", "Staat uit, kies om aan te zetten", new Runnable() {
+                @Override public void run() { service(new Runnable() { @Override public void run() { phone(0); } }); }
+            });
+        } else if (on && r == null) {
+            p.note(DexHomeService.remoteError() != null ? DexHomeService.remoteError() : "De afstandsbediening werkt zodra DeX actief is.");
+        } else if (on && address == null) {
+            p.note("De tablet zit niet op wifi. Verbind hem met hetzelfde netwerk als je gsm.");
+        } else if (on) {
+            p.note("Open de app DeX TV Remote op je gsm en kies \"" + r.name() + "\". De eerste keer verschijnt hier een pincode.\n\n"
+                    + "Vindt je gsm de tablet niet? Geef daar dan zelf dit adres in: " + address);
+        }
+        for (final String[] f : store.phones()) {
+            p.item(f[2], r != null && r.connected(f[0]) ? "Verbonden, kies om te vergeten" : "Gekoppeld, kies om te vergeten", new Runnable() {
+                @Override public void run() { forget(f); }
+            });
+        }
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { phone(a.panelFocus()); } };
+        final Runnable mine = page;
+        Remote.listener = new Runnable() { @Override public void run() { if (page == mine) mine.run(); } };
+    }
+
+    private void forget(final String[] f) {
+        TvActivity.Panel p = a.panel(f[2] + " vergeten?", new Runnable() { @Override public void run() { phone(0); } });
+        p.note("Deze gsm kan DeX TV dan pas weer bedienen na een nieuwe pincode.");
+        p.item("Vergeten", new Runnable() {
+            @Override public void run() {
+                Remote r = DexHomeService.remote();
+                if (r != null) r.forget(f[0]); else store.removePhone(f[0]);
+                phone(0);
+            }
+        });
+        p.item("Annuleren", new Runnable() { @Override public void run() { phone(0); } });
+        p.show(1);
+        page = null;
+    }
+
     // ---------------------------------------------------------------- geluid
 
     private int volume() {
@@ -541,6 +593,9 @@ final class SettingsMenu {
         p.check("Rustscherm", "Na 1 minuut enkel de achtergrond en de tijd", rest, new Runnable() {
             @Override public void run() { int at = a.panelFocus(); store.rest(!rest); a.watch(); look(at); }
         });
+        p.item("Oplaadanimatie", CHARGES[chargeAt()], new Runnable() {
+            @Override public void run() { chargeRow = a.panelFocus(); charging(chargeAt()); }
+        });
         p.item("Logo", Logo.name(store.logo()), new Runnable() { @Override public void run() { logoRow = a.panelFocus(); logos(); } });
         p.item("Beeldrand", edge == 0 ? "Geen" : edge + "%, voor tv's die de randen afsnijden", new Runnable() {
             @Override public void run() {
@@ -553,6 +608,36 @@ final class SettingsMenu {
         });
         p.item("Beeldscherm van Android", "Resolutie, lettergrootte en meer", android(Settings.ACTION_DISPLAY_SETTINGS));
         p.show(focus);
+    }
+
+    /** Volgorde in de lijst. */
+    private static final int[] CHARGE_STYLES = {ChargeView.CAPSULE, ChargeView.ORIGINEEL, ChargeView.RING};
+    private static final String[] CHARGES = {"Capsule", "Origineel", "Ring"};
+    private static final String[] CHARGES_ABOUT = {"Een balk die zich vult, linksboven", "Het scherm uit je logo loopt vol, in het midden",
+            "Een ring loopt rond tot je percentage, in het midden"};
+    private int chargeRow;
+
+    private int chargeAt() {
+        for (int i = 0; i < CHARGE_STYLES.length; i++) if (CHARGE_STYLES[i] == store.charge()) return i;
+        return 0;
+    }
+
+    /** Kies je een animatie, dan zie je ze meteen. */
+    private void charging(int focus) {
+        TvActivity.Panel p = a.panel("Oplaadanimatie", new Runnable() { @Override public void run() { look(chargeRow); } });
+        p.note("Verschijnt kort als je de lader insteekt en als de tablet vol is. Boven andere apps zie je altijd Capsule, zodat ze niet in het beeld zit.");
+        for (int i = 0; i < CHARGES.length; i++) {
+            final int n = i;
+            p.item(CHARGES[i] + (i == chargeAt() ? "  ✓" : ""), CHARGES_ABOUT[i], new Runnable() {
+                @Override public void run() {
+                    store.charge(CHARGE_STYLES[n]);
+                    charging(n);
+                    if (!DexHomeService.previewCharging(a.batteryLevel())) a.say("De animatie werkt pas als de dienst van DeX TV aanstaat.");
+                }
+            });
+        }
+        p.show(focus);
+        page = null;
     }
 
     void backgrounds(int focus) {

@@ -38,11 +38,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Werkt enkel op het DeX-scherm en doet drie dingen:
+ * Werkt enkel op het DeX-scherm en doet vijf dingen:
  * 1. het tv-scherm openen telkens wanneer het DeX-bureaublad vooraan komt (DeX laat niet toe
  *    zijn eigen startscherm te vervangen);
  * 2. de joystick als muis laten werken in andere apps;
- * 3. een schermtoetsenbord tonen wanneer je met de controller een tekstveld kiest.
+ * 3. een schermtoetsenbord tonen wanneer je met de controller een tekstveld kiest;
+ * 4. kort tonen dat de lader insteekt of dat de tablet vol is;
+ * 5. opdrachten van je gsm uitvoeren en die het scherm tonen, als je dat aanzet (zie Remote).
  */
 public class DexHomeService extends AccessibilityService implements DisplayManager.DisplayListener {
     private static final int HIDE_CURSOR = 6000, CLICK_TO_FIELD = 1500, HOLD = 600;
@@ -79,6 +81,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private WindowManager.LayoutParams keyboardPlace;
     private long lastA = -10000;
     private boolean homeLong;
+
+    // Gsm als afstandsbediening
+    private Remote remote;
+    private String remoteError;
+    private float scrollX, scrollY, dragX, dragY;
+    private boolean dragging, shooting;
+    private View pinView;
+    private long lastShot = -10000;
+    private byte[] lastFrame;
+    private java.util.concurrent.ExecutorService shots;
 
     /** Het tv-scherm of de instellingen zijn veranderd. */
     static void refresh() {
@@ -127,6 +139,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             getSystemService(DisplayManager.class).registerDisplayListener(this, handler);
             IntentFilter f = new IntentFilter(Dex.ENTER);
             f.addAction(Dex.EXIT);
+            // Het eerste bericht zegt hoe het nu is; pas een verandering daarna is het tonen waard.
+            charging.first(registerReceiver(charging, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(dexReceiver, f, RECEIVER_EXPORTED);
             else registerReceiver(dexReceiver, f);
         }
@@ -139,7 +153,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (registered) {
             getSystemService(DisplayManager.class).unregisterDisplayListener(this);
             unregisterReceiver(dexReceiver);
+            unregisterReceiver(charging);
             closeKeyboard();
+            stopRemote();
             dropScreen();
             pad.stop();
         }
@@ -209,6 +225,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      * de joystick-muis of het toetsenbord ze nodig heeft, en nooit in games.
      */
     private void update() {
+        updateRemote();
         if (targetDisplay() < 0) {
             closeKeyboard();
             dropScreen();
@@ -473,6 +490,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         closeKeyboard();
         remove(cursorLayer);
         cursorLayer = null;
+        remove(pinView);
+        pinView = null;
+        remove(chargeView);
+        chargeView = null;
         cursor = null;
         cursorShown = false;
         screen = null;
@@ -595,6 +616,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             super.onStartInput(e, restarting);
             s.handler.removeCallbacks(s.closeLater);
             if (s.textField() == null) s.closeKeyboard(); else s.fieldChosen();
+            if (!restarting && s.remote != null) s.remote.newField();
+            s.tellField();
         }
 
         @Override public void onFinishInput() {
@@ -603,7 +626,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     }
 
-    private final Runnable closeLater = new Runnable() { @Override public void run() { closeKeyboard(); } };
+    private final Runnable closeLater = new Runnable() { @Override public void run() { closeKeyboard(); tellField(); } };
 
     /** Het actieve tekstveld, of null. */
     EditorInfo textField() {
@@ -740,6 +763,393 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     }
 
+    // ---------------------------------------------------------------- opladen
+
+    private ChargeView chargeView;
+    private final Charging charging = new Charging(new Charging.Listener() {
+        @Override public void show(int level, boolean full) { showCharging(level, full, 0); }
+    });
+
+    /** Linksboven, boven elke app. Tijdens de start van DeX wachten we tot de opstartanimatie voorbij is. */
+    private void showCharging(final int level, final boolean full, final int tries) {
+        if (targetDisplay() < 0) return;
+        if (Dex.starting() && tries < 8) {
+            handler.postDelayed(new Runnable() { @Override public void run() { showCharging(level, full, tries + 1); } }, 2000);
+            return;
+        }
+        if (!screen()) return;
+        remove(chargeView);
+        int style = ourScreen() != null ? store.charge() : ChargeView.CAPSULE;
+        final ChargeView v = chargeView = new ChargeView(screen, width / 1920f, style, level, full);
+        try {
+            WindowManager.LayoutParams p = layer(v.wantWidth(), v.wantHeight(), WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+            if (style != ChargeView.CAPSULE) {
+                p.x = (width - p.width) / 2;
+                p.y = (height - p.height) / 2;
+            }
+            windows.addView(v, p);
+        } catch (RuntimeException e) {
+            Log.w("DexTV", "Kon de oplaadmelding niet tonen", e);
+            chargeView = null;
+            return;
+        }
+        handler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (chargeView != v) return;
+                remove(v);
+                chargeView = null;
+            }
+        }, v.duration() + 100);
+    }
+
+    /** Toont de gekozen animatie meteen, vanuit de instellingen. */
+    static boolean previewCharging(int level) {
+        if (instance == null) return false;
+        instance.showCharging(level, false, 8);
+        return instance.chargeView != null;
+    }
+
+    ChargeView chargeForTest() { return chargeView; }
+
+    // ---------------------------------------------------------------- gsm als afstandsbediening
+
+    /** De afstandsbediening terwijl ze loopt, of null. */
+    static Remote remote() { return instance == null ? null : instance.remote; }
+    static String remoteError() { return instance == null ? null : instance.remoteError; }
+
+    /** Loopt enkel terwijl DeX actief is en jij ze aanzette. */
+    private void updateRemote() {
+        if (!store.remote() || targetDisplay() < 0) { stopRemote(); return; }
+        if (remote == null) {
+            try {
+                remote = new Remote(this, store, handler, remoteHost);
+                remoteError = null;
+            } catch (java.io.IOException e) {
+                Log.w("DexTV", "Afstandsbediening start niet", e);
+                remoteError = "De afstandsbediening kon niet starten. Zet ze uit en weer aan.";
+                return;
+            }
+        }
+        remote.mirror(store.remoteMirror());
+        tellField();
+    }
+
+    private void stopRemote() {
+        remoteError = null;
+        dragging = false;
+        scrollX = scrollY = 0;
+        if (remote == null) return;
+        remote.stop();
+        remote = null;
+        lastFrame = null;
+        handler.removeCallbacks(shoot);
+        if (shots != null) shots.shutdown();
+        shots = null;
+        shooting = false;
+    }
+
+    private final Remote.Host remoteHost = new Remote.Host() {
+        @Override public void command(String line) {
+            try { obey(line); } catch (IllegalArgumentException e) { Log.w("DexTV", "Onbekende opdracht van de gsm"); }
+        }
+
+        @Override public void pin(String name, String pin) {
+            remove(pinView);
+            pinView = null;
+            if (pin != null && screen()) showPin(name, pin);
+        }
+
+        @Override public void clients(String joined) {
+            if (joined != null && screen()) Toast.makeText(screen, joined + " is verbonden als afstandsbediening", Toast.LENGTH_SHORT).show();
+            if (remote == null || !remote.watched()) return;
+            lastFrame = null; // wie begint te kijken, moet ook een stilstaand beeld krijgen
+            handler.removeCallbacks(shoot);
+            handler.post(shoot);
+        }
+    };
+
+    /** De pincode staat boven elke app, zodat je ze op de tv altijd ziet. */
+    private void showPin(String name, String pin) {
+        Theme th = Theme.of(this, store);
+        android.widget.LinearLayout l = new android.widget.LinearLayout(screen);
+        l.setOrientation(android.widget.LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER);
+        int pad = Math.round(26 * u);
+        l.setPadding(pad, pad, pad, pad);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(th.panel);
+        g.setCornerRadius(18 * u);
+        l.setBackground(g);
+        String[] lines = {name + " wil verbinden", pin.substring(0, 3) + " " + pin.substring(3), "Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets."};
+        float[] sizes = {17, 44, 12.5f};
+        for (int i = 0; i < 3; i++) {
+            android.widget.TextView t = new android.widget.TextView(screen);
+            t.setText(lines[i]);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizes[i] * u);
+            t.setTextColor(i == 2 ? th.sub : th.text);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, Math.round(4 * u), 0, Math.round(4 * u));
+            l.addView(t);
+        }
+        int w = Math.round(400 * u), h = Math.round(190 * u);
+        WindowManager.LayoutParams p = layer(w, h, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        p.x = (width - w) / 2;
+        p.y = (height - h) / 2;
+        try {
+            windows.addView(l, p);
+            pinView = l;
+        } catch (RuntimeException e) {
+            Log.w("DexTV", "Kon de pincode niet tonen", e);
+        }
+    }
+
+    View pinForTest() { return pinView; }
+
+    /** Ons eigen scherm als het vooraan staat. Dat krijgt opdrachten rechtstreeks, ook als je net de tablet aanraakte. */
+    private TvActivity ourScreen() {
+        return TvActivity.current != null && (TvActivity.focused || front.equals(getPackageName())) ? TvActivity.current : null;
+    }
+
+    private void tellField() {
+        if (remote == null) return;
+        EditorInfo e = textField();
+        int state = ourScreen() != null ? 2 : e == null ? 0 : 1;
+        if (state == 1) {
+            int cls = e.inputType & InputType.TYPE_MASK_CLASS, v = e.inputType & InputType.TYPE_MASK_VARIATION;
+            if (cls == InputType.TYPE_CLASS_TEXT && (v == InputType.TYPE_TEXT_VARIATION_PASSWORD || v == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+                    || cls == InputType.TYPE_CLASS_NUMBER && v == InputType.TYPE_NUMBER_VARIATION_PASSWORD) state = 3;
+        }
+        remote.field(state);
+    }
+
+    private static float number(String[] p, int i, float lo, float hi) {
+        float v = i < p.length ? Float.parseFloat(p[i]) : Float.NaN;
+        if (Float.isNaN(v)) throw new IllegalArgumentException();
+        return clamp(v, lo, hi);
+    }
+
+    /** Eén regel van de gsm; de letters staan ook in de gsm-app (Conn.java). Plaatsen zijn een deel van het scherm, 0 tot 1. */
+    private void obey(String line) {
+        if (line.startsWith("t ")) { // t <aantal wissen> <tekst>
+            int i = line.indexOf(' ', 2);
+            if (i < 0) throw new IllegalArgumentException();
+            typeFromPhone(Math.max(0, Math.min(500, Integer.parseInt(line.substring(2, i)))), line.substring(i + 1));
+            return;
+        }
+        String[] p = line.split(" ");
+        char what = p[0].length() == 1 ? p[0].charAt(0) : 0;
+        if (what == 'b' && p.length == 2) { button(p[1]); return; }
+        if (what == 'e' && p.length == 2) { edit(p[1]); return; }
+        if (what == 'q') { sendApps(); return; }
+        if (what == 'g' && p.length == 2) { openApp(p[1]); return; }
+        if (!screen()) return;
+        switch (what) {
+            case 'm': padListener.pointer(number(p, 1, -1, 1), number(p, 2, -1, 1)); break;
+            case 'c': showCursor(); gesture(cx, cy, cx, cy, 50, null); break;
+            case 'l': showCursor(); gesture(cx, cy, cx, cy, 700, null); break;
+            case 'd': showCursor(); dragging = true; dragX = cx; dragY = cy; break;
+            case 'u':
+                if (dragging) gesture(dragX, dragY, cx, cy, 350, null);
+                dragging = false;
+                break;
+            case 's':
+                scrollX += number(p, 1, -1, 1) * height;
+                scrollY += number(p, 2, -1, 1) * height;
+                scrollFromPhone();
+                break;
+            case 'p': case 'h': {
+                float x = place(p, 1, width), y = place(p, 2, height);
+                hideCursor();
+                gesture(x, y, x, y, what == 'p' ? 50 : 700, null);
+                break;
+            }
+            case 'w':
+                hideCursor();
+                gesture(place(p, 1, width), place(p, 2, height), place(p, 3, width), place(p, 4, height), Math.round(number(p, 5, 50, 1500)), null);
+                break;
+            default: throw new IllegalArgumentException();
+        }
+    }
+
+    private static float place(String[] p, int i, int size) { return Math.min(size - 1, number(p, i, 0, 1) * size); }
+
+    /** Android voert één veeg tegelijk uit; wat intussen bijkomt, zit in de volgende. */
+    private void scrollFromPhone() {
+        if (swiping || remote == null || !screen()) return;
+        float dx = Math.abs(scrollX) > Math.abs(scrollY) ? scrollX : 0, dy = dx == 0 ? scrollY : 0;
+        if (Math.abs(dx + dy) < 12 * u) return;
+        scrollX = scrollY = 0;
+        float mx = width * .06f, my = height * .08f;
+        dx = clamp(dx, -width * .8f, width * .8f);
+        dy = clamp(dy, -height * .75f, height * .75f);
+        float sx = clamp(cx, mx + Math.max(0, -dx), width - mx - Math.max(0, dx));
+        float sy = clamp(cy, my + Math.max(0, -dy), height - my - Math.max(0, dy));
+        swiping = gesture(sx, sy, sx + dx, sy + dy, 100, new GestureResultCallback() {
+            @Override public void onCompleted(GestureDescription g) { swiping = false; scrollFromPhone(); }
+            @Override public void onCancelled(GestureDescription g) { swiping = false; scrollX = scrollY = 0; }
+        });
+    }
+
+    /** De rij Jouw apps als tegels naar de gsm. */
+    private void sendApps() {
+        final Remote to = remote;
+        final java.util.List<String> ids = store.list(Store.FAV);
+        new Thread("tegels") {
+            @Override public void run() {
+                final java.util.List<byte[]> out = new java.util.ArrayList<byte[]>();
+                for (App a : App.some(getApplicationContext(), ids, 360, 202)) {
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                    try {
+                        java.io.DataOutputStream d = new java.io.DataOutputStream(b);
+                        d.writeUTF(a.id);
+                        d.writeUTF(a.label);
+                    } catch (java.io.IOException e) {
+                        continue;
+                    }
+                    a.card.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, b);
+                    out.add(b.toByteArray());
+                }
+                handler.post(new Runnable() { @Override public void run() { if (to != null && remote == to) to.apps(out); } });
+            }
+        }.start();
+    }
+
+    /** Enkel apps uit de rij Jouw apps. */
+    private void openApp(String id) {
+        ComponentName n = ComponentName.unflattenFromString(id);
+        if (n == null || !store.list(Store.FAV).contains(id)) throw new IllegalArgumentException();
+        closing.expect(null);
+        store.paused(false);
+        hideCursor();
+        TvActivity.lastLaunch = SystemClock.uptimeMillis();
+        try {
+            startActivity(App.intent(n, Running.list(this, store).contains(n.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    Dex.fullscreen(this, targetDisplay()));
+            store.addRecent(id);
+        } catch (RuntimeException e) {
+            Log.w("DexTV", "Kon de app niet openen", e);
+            if (remote != null) remote.tellAll("noapp");
+        }
+    }
+
+    private static final String[] PHONE_BUTTONS = {"up", "down", "left", "right", "ok", "back", "menu"};
+    private static final int[] PHONE_KEYS = {KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,
+        KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MENU};
+    private static final int[] PHONE_ACTIONS = {GLOBAL_ACTION_DPAD_UP, GLOBAL_ACTION_DPAD_DOWN, GLOBAL_ACTION_DPAD_LEFT,
+        GLOBAL_ACTION_DPAD_RIGHT, GLOBAL_ACTION_DPAD_CENTER, GLOBAL_ACTION_BACK, 0};
+    private static final String[] PHONE_MEDIA = {"voldown", "volup", "mute", "play", "prev", "next"};
+
+    private void button(String name) {
+        if (name.equals("home")) {
+            closing.expect(null); // je gaat zelf weg, de app blijft open
+            store.paused(false);
+            Dex.openTv(this, targetDisplay());
+            return;
+        }
+        for (int i = 0; i < PHONE_MEDIA.length; i++) if (PHONE_MEDIA[i].equals(name)) { Buttons.media(this, Buttons.VOLUME_DOWN + i); return; }
+        for (int i = 0; i < PHONE_BUTTONS.length; i++) if (PHONE_BUTTONS[i].equals(name)) {
+            hideCursor();
+            TvActivity tv = ourScreen();
+            if (tv != null) key(tv, PHONE_KEYS[i]);
+            else if (keyboard != null) keyboardAct(PHONE_KEYS[i]);
+            else if (PHONE_ACTIONS[i] != 0 && (Build.VERSION.SDK_INT >= 33 || PHONE_ACTIONS[i] == GLOBAL_ACTION_BACK)) performGlobalAction(PHONE_ACTIONS[i]);
+            return;
+        }
+        throw new IllegalArgumentException();
+    }
+
+    private static void key(TvActivity tv, int code) {
+        long t = SystemClock.uptimeMillis();
+        for (int a = KeyEvent.ACTION_DOWN; a <= KeyEvent.ACTION_UP; a++) {
+            tv.dispatchKeyEvent(new KeyEvent(t, t, a, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0));
+        }
+    }
+
+    private void typeFromPhone(int del, String s) {
+        TvActivity tv = ourScreen();
+        if (tv != null) { tv.typeFromPhone(del, s); return; }
+        if (textField() == null) return;
+        if (del > 0) erase(del);
+        if (!s.isEmpty()) commit(s);
+    }
+
+    void erase(int n) { getInputMethod().getCurrentInputConnection().deleteSurroundingText(n, 0); }
+
+    private void edit(String what) {
+        TvActivity tv = ourScreen();
+        boolean enter = what.equals("enter");
+        if (!enter && !what.equals("back")) throw new IllegalArgumentException();
+        if (tv != null) key(tv, enter ? KeyEvent.KEYCODE_ENTER : KeyEvent.KEYCODE_DEL);
+        else if (textField() != null) keyboardAction(enter ? KeyboardView.ENTER : KeyboardView.BACKSPACE);
+    }
+
+    // Android staat hoogstens één schermbeeld per 333 ms toe. Een vloeiende opname kan enkel van het tabletscherm, niet van DeX op de tv.
+    private static final int SHOT = 345, SHOT_WIDTH = 1280;
+
+    private final Runnable shoot = new Runnable() {
+        @Override public void run() {
+            handler.removeCallbacks(this);
+            if (remote == null || shooting || !remote.watched()) return;
+            long wait = lastShot + SHOT - SystemClock.uptimeMillis();
+            if (wait <= 0 && !remote.ready()) wait = 40;
+            if (wait > 0) { handler.postDelayed(this, wait); return; }
+            if (!screen()) return;
+            if (shots == null) shots = java.util.concurrent.Executors.newSingleThreadExecutor();
+            shooting = true;
+            lastShot = SystemClock.uptimeMillis();
+            capture(remote, screenId, shots);
+        }
+    };
+
+    void capture(final Remote to, int display, java.util.concurrent.Executor on) {
+        try {
+            takeScreenshot(display, on, new TakeScreenshotCallback() {
+                @Override public void onSuccess(ScreenshotResult r) { shot(to, jpeg(r), -1); }
+                @Override public void onFailure(int code) { shot(to, null, code); }
+            });
+        } catch (RuntimeException e) {
+            Log.w("DexTV", "Geen schermbeeld", e);
+            shot(to, null, 0);
+        }
+    }
+
+    void shot(final Remote to, final byte[] jpeg, final int error) {
+        handler.post(new Runnable() {
+            @Override public void run() {
+                if (remote != to) return;
+                shooting = false;
+                if (jpeg != null) {
+                    if (!java.util.Arrays.equals(jpeg, lastFrame)) { lastFrame = jpeg; to.frame(jpeg); }
+                    shoot.run();
+                } else {
+                    boolean soon = error == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT;
+                    if (!soon) to.tellAll("shot " + error);
+                    handler.postDelayed(shoot, soon ? 150 : 3000);
+                }
+            }
+        });
+    }
+
+    private static byte[] jpeg(ScreenshotResult r) {
+        android.hardware.HardwareBuffer h = r.getHardwareBuffer();
+        try {
+            android.graphics.Bitmap hard = android.graphics.Bitmap.wrapHardwareBuffer(h, r.getColorSpace());
+            return hard == null ? null : small(hard.copy(android.graphics.Bitmap.Config.ARGB_8888, false));
+        } catch (RuntimeException e) {
+            Log.w("DexTV", "Schermbeeld onleesbaar", e);
+            return null;
+        } finally {
+            h.close();
+        }
+    }
+
+    static byte[] small(android.graphics.Bitmap b) {
+        if (b.getWidth() > SHOT_WIDTH) b = android.graphics.Bitmap.createScaledBitmap(b, SHOT_WIDTH, Math.round(b.getHeight() * (float) SHOT_WIDTH / b.getWidth()), true);
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 65, o);
+        return o.toByteArray();
+    }
+
     // ---------------------------------------------------------------- schermen
 
     @Override public void onDisplayAdded(int id) {
@@ -747,6 +1157,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         boolean tv = Dex.externalDisplay(this) >= 0;
         if (tv) Dex.started();
         if (tv || !tabletDex) scheduleOpen();
+        updateRemote();
     }
     @Override public void onDisplayRemoved(int id) {
         askedTablet = -10000;
@@ -767,7 +1178,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (store == null) return;
         askedTablet = -10000;
         boolean now = Dex.onTablet(this);
-        if (now && !tabletDex) { Dex.started(); scheduleOpen(); }
+        if (now && !tabletDex) { Dex.started(); scheduleOpen(); updateRemote(); }
         if (!now && tabletDex) { if (targetDisplay() < 0) store.paused(false); update(); }
         tabletDex = now;
     }
