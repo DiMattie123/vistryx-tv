@@ -1116,6 +1116,52 @@ public class TvTest {
         }
         s.onDestroy();
     }
+    static void volumeSays(Context ctx, int stream) { ctx.sendBroadcast(new Intent("android.media.VOLUME_CHANGED_ACTION").putExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", stream)); }
+    static Bitmap paint(VolumeView v) { Bitmap b = Bitmap.createBitmap(v.wantWidth(), v.wantHeight(), Bitmap.Config.ARGB_8888); v.layout(0, 0, b.getWidth(), b.getHeight()); v.draw(new Canvas(b)); return b; }
+    static int inked(Bitmap b, boolean edges) { int w = b.getWidth(), h = b.getHeight(), n = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (b.getPixel(x, y) != 0 && (!edges || x == 0 || y == 0 || x == w - 1 || y == h - 1)) n++; return n; }
+    @Test public void chooseVolumeAnimation() {
+        start(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Volumeanimatie: Capsule"); assertTrue(focus(), focus().startsWith("Capsule  ✓"));
+        choose("Balkje"); assertTrue(focus(), focus().startsWith("Balkje  ✓")); assertEquals(VolumeView.BALKJE, new Store(ctx).volumeStyle()); shot("96-volumekeuze");
+        key(KeyEvent.KEYCODE_BUTTON_B); assertEquals("Volumeanimatie: Balkje", focus());
+    }
+    @Test @Config(shadows = ShDex.class) public void volumeShowsOverApps() throws Exception {
+        android.media.AudioManager m = ctx.getSystemService(android.media.AudioManager.class); int max = m.getStreamMaxVolume(3); m.setStreamVolume(3, 5, 0);
+        Fake off = Robolectric.buildService(Fake.class).create().get(); dex = -1; off.onServiceConnected();
+        assertFalse(DexHomeService.showsVolume()); Buttons.media(ctx, Buttons.VOLUME_UP); assertNull(off.volumeForTest()); off.onDestroy(); m.setStreamVolume(3, 5, 0);
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; ctx.sendStickyBroadcast(bat(64, 0, 3));
+        Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected(); run(20000);
+        event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.vrt", "t.vrt.Main"); assertNull(s.volumeForTest());
+        volumeSays(ctx, 3); run(50); assertNull(s.volumeForTest());                                   // niets veranderd
+        for (int st = 0; st < 2; st++) {
+            new Store(ctx).volumeStyle(st); m.setStreamVolume(3, 5, 0); volumeSays(ctx, 3); run(50);
+            { VolumeView q = s.volumeForTest(); for (int i = 0; q != null && i < 80 && s.volumeForTest() != null; i++) { paint(q); run(100); } } assertNull(s.volumeForTest());
+            Buttons.media(ctx, Buttons.VOLUME_UP); assertEquals(6, m.getStreamVolume(3)); VolumeView v = s.volumeForTest(); assertNotNull(v); assertEquals(st, v.style());
+            WindowManager.LayoutParams p = (WindowManager.LayoutParams) v.getLayoutParams();
+            if (st == 0) { assertEquals(0, p.x); assertEquals(0, p.y); } else { assertEquals(960, p.x + p.width / 2, 1); assertEquals(1010, p.y + p.height - 36, 1); }
+            volumeSays(ctx, 3); run(50); assertSame(v, s.volumeForTest());
+            VolumeView w = new VolumeView(ctx, 1, st, 33, new Runnable() { public void run() {} });
+            String[] name = {"open", "vol", "stil"}; int[] to = {40, 100, 100};
+            for (int i = 0; i < 3; i++) {
+                w.set(to[i], i == 2, i == 1 ? 1 : 0); for (int k = 0; k < (i == 0 ? 14 : 50); k++) w.step(.016f);
+                Bitmap b = Bitmap.createBitmap(w.wantWidth(), w.wantHeight(), Bitmap.Config.ARGB_8888); w.frame(new Canvas(b)); assertTrue(inked(b, false) > 1000); assertEquals("rand", 0, inked(b, true));
+                Bitmap t = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888); t.eraseColor(0xFF33506B); new Canvas(t).drawBitmap(b, 0, 0, null);
+                try (FileOutputStream o = new FileOutputStream("/tmp/shots/vol" + st + name[i] + ".png")) { t.compress(Bitmap.CompressFormat.PNG, 100, o); }
+            }
+            // elke druk verlengt hem, daarna verdwijnt hij vanzelf
+            for (int i = 0; i < 4; i++) { paint(v); run(40); } Buttons.media(ctx, Buttons.VOLUME_DOWN); assertSame(v, s.volumeForTest()); assertTrue(inked(paint(v), false) > 0);
+            for (int i = 0; i < 80 && s.volumeForTest() != null; i++) { paint(v); run(100); } assertNull(s.volumeForTest());
+            m.setStreamVolume(3, max, 0); volumeSays(ctx, 3); run(50); assertNotNull(s.volumeForTest()); // toetsenbord of andere app
+            Buttons.media(ctx, Buttons.VOLUME_UP); assertEquals(max, m.getStreamVolume(3)); assertNotNull(s.volumeForTest());
+            Buttons.media(ctx, Buttons.MUTE); assertNotNull(s.volumeForTest());                      // Robolectric kent zelf geen wisselen van dempen
+            m.adjustStreamVolume(3, android.media.AudioManager.ADJUST_MUTE, 0); if (m.isStreamMute(3)) { volumeSays(ctx, 3); run(50); assertNotNull(s.volumeForTest()); m.adjustStreamVolume(3, android.media.AudioManager.ADJUST_UNMUTE, 0); } else System.out.println("dempen niet getest");
+            v = s.volumeForTest(); for (int i = 0; i < 80 && s.volumeForTest() != null; i++) { paint(v); run(100); } assertNull(s.volumeForTest());
+        }
+        volumeSays(ctx, 2); run(50); assertNull(s.volumeForTest());                                   // belvolume telt niet
+        // samen met de oplaadmelding: eronder
+        new Store(ctx).volumeStyle(0); ctx.sendStickyBroadcast(bat(64, 1, 2)); run(50); assertNotNull(s.chargeForTest());
+        Buttons.media(ctx, Buttons.VOLUME_DOWN); assertEquals(132, ((WindowManager.LayoutParams) s.volumeForTest().getLayoutParams()).y);
+        s.onDestroy(); assertNull(s.volumeForTest());
+    }
     @SuppressWarnings("deprecation") void power(int level, int plugged) {
         ctx.sendStickyBroadcast(new Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", level).putExtra("scale", 100).putExtra("plugged", plugged));
     }

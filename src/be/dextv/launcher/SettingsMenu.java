@@ -523,6 +523,9 @@ final class SettingsMenu {
                 }
             });
         }
+        if (!m.isVolumeFixed()) p.item("Volumeanimatie", VOLUMES[store.volumeStyle()], new Runnable() {
+            @Override public void run() { volumes(store.volumeStyle(), a.panelFocus()); }
+        });
         final int intro = store.intro();
         p.item("Opstartanimatie", intro == 2 ? "Met geluid" : intro == 1 ? "Zonder geluid" : "Uit", new Runnable() {
             @Override public void run() { store.intro((intro + 2) % 3); sound(a.panelFocus()); }
@@ -535,6 +538,28 @@ final class SettingsMenu {
         }
         p.item("Meer geluidsinstellingen", "Opent Android", android(Settings.ACTION_SOUND_SETTINGS));
         p.show(focus);
+    }
+
+    /** Volgorde van VolumeView. */
+    private static final String[] VOLUMES = {"Capsule", "Balkje"};
+    private static final String[] VOLUMES_ABOUT = {"Linksboven, zoals de oplaadanimatie", "Een dun balkje onderaan in het midden"};
+
+    /** Kies je een animatie, dan zie je ze meteen. */
+    private void volumes(int focus, final int from) {
+        TvActivity.Panel p = a.panel("Volumeanimatie", new Runnable() { @Override public void run() { sound(from); } });
+        p.note("Verschijnt kort als je het volume aanpast, ook boven andere apps.");
+        for (int i = 0; i < VOLUMES.length; i++) {
+            final int n = i;
+            p.item(VOLUMES[i] + (i == store.volumeStyle() ? "  ✓" : ""), VOLUMES_ABOUT[i], new Runnable() {
+                @Override public void run() {
+                    store.volumeStyle(n);
+                    volumes(n, from);
+                    if (!DexHomeService.previewVolume()) a.say("De animatie werkt pas als de dienst van DeX TV aanstaat.");
+                }
+            });
+        }
+        p.show(focus);
+        page = null;
     }
 
     /** Kies je een geluid, dan hoor je het meteen. */

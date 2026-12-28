@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-19} VERSION_NAME=${VERSION_NAME:-1.18}
+VERSION_CODE=${VERSION_CODE:-20} VERSION_NAME=${VERSION_NAME:-1.19}
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat DeX TV een oudere versie op je gsm kan bijwerken. Verhoog haar versie in gsm/build.sh.
 bash gsm/build.sh

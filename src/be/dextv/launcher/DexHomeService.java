@@ -16,6 +16,7 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.hardware.display.DisplayManager;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -143,6 +144,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             charging.first(registerReceiver(charging, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(dexReceiver, f, RECEIVER_EXPORTED);
             else registerReceiver(dexReceiver, f);
+            IntentFilter sound = new IntentFilter(VOLUME_CHANGED);
+            sound.addAction(MUTE_CHANGED);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(volumeReceiver, sound, RECEIVER_EXPORTED);
+            else registerReceiver(volumeReceiver, sound);
+            readVolume();
         }
         update();
     }
@@ -154,6 +160,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             getSystemService(DisplayManager.class).unregisterDisplayListener(this);
             unregisterReceiver(dexReceiver);
             unregisterReceiver(charging);
+            unregisterReceiver(volumeReceiver);
             closeKeyboard();
             stopRemote();
             dropScreen();
@@ -494,6 +501,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         pinView = null;
         remove(chargeView);
         chargeView = null;
+        remove(volumeView);
+        volumeView = null;
         cursor = null;
         cursorShown = false;
         screen = null;
@@ -810,6 +819,92 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     ChargeView chargeForTest() { return chargeView; }
+
+    // ---------------------------------------------------------------- volume
+
+    /** Android meldt elke wijziging, ook die van een toetsenbord, een andere app of de knoppen van de tablet. */
+    private static final String VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION", MUTE_CHANGED = "android.media.STREAM_MUTE_CHANGED_ACTION",
+            VOLUME_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE";
+    private VolumeView volumeView;
+    /** Laatst bekende stand in %, en of het geluid gedempt is. */
+    private int volume;
+    private boolean muted;
+
+    private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (i.getIntExtra(VOLUME_STREAM, -1) != AudioManager.STREAM_MUSIC) return;
+            int before = volume;
+            // Bij de start van DeX wisselt Android zelf van uitgang; dat heb jij niet gedaan.
+            if (readVolume() && !Dex.starting()) showVolume(before, 0);
+        }
+    };
+
+    /** Leest de stand. Geeft true als er iets veranderd is. */
+    private boolean readVolume() {
+        AudioManager m = getSystemService(AudioManager.class);
+        int max = m.getStreamMaxVolume(AudioManager.STREAM_MUSIC), was = volume;
+        boolean wasMuted = muted;
+        muted = m.isStreamMute(AudioManager.STREAM_MUSIC);
+        int now = max <= 0 ? 0 : Math.round(100f * m.getStreamVolume(AudioManager.STREAM_MUSIC) / max);
+        // Gedempt geeft Android 0 terug; de balk blijft dan op de vorige stand staan.
+        if (!muted || now > 0) volume = now;
+        return volume != was || muted != wasMuted;
+    }
+
+    /** Staat DeX aan, en kan de tablet het volume regelen? */
+    static boolean showsVolume() {
+        DexHomeService s = instance;
+        return s != null && s.targetDisplay() >= 0 && !s.getSystemService(AudioManager.class).isVolumeFixed();
+    }
+
+    /** Na een druk op een volumeknop, ook als het al op 0% of 100% stond. way: 1 luider, -1 stiller, 0 dempen. */
+    static void volumePressed(int way) {
+        DexHomeService s = instance;
+        if (s == null) return;
+        int before = s.volume;
+        boolean changed = s.readVolume();
+        s.showVolume(before, changed || s.muted ? 0 : way);
+    }
+
+    private void showVolume(int before, int end) {
+        if (targetDisplay() < 0 || !screen()) return;
+        final int style = store.volumeStyle();
+        if (volumeView != null && volumeView.style() != style) { remove(volumeView); volumeView = null; }
+        if (volumeView == null) {
+            final VolumeView[] own = new VolumeView[1];
+            final VolumeView v = own[0] = new VolumeView(screen, width / 1920f, style, before, new Runnable() {
+                @Override public void run() {
+                    remove(own[0]);
+                    if (volumeView == own[0]) volumeView = null;
+                }
+            });
+            try {
+                WindowManager.LayoutParams p = layer(v.wantWidth(), v.wantHeight(), WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+                if (style == VolumeView.BALKJE) {
+                    p.x = (width - p.width) / 2;
+                    p.y = height - p.height - VolumeView.bottom(width / 1920f);
+                } else if (chargeView != null && ((WindowManager.LayoutParams) chargeView.getLayoutParams()).x == 0) {
+                    p.y = Math.round(132 * width / 1920f); // onder de oplaadmelding
+                }
+                windows.addView(v, p);
+            } catch (RuntimeException e) {
+                Log.w("DexTV", "Kon het volume niet tonen", e);
+                return;
+            }
+            volumeView = v;
+        }
+        volumeView.set(volume, muted, end);
+    }
+
+    /** Toont de gekozen animatie meteen, vanuit de instellingen. */
+    static boolean previewVolume() {
+        if (instance == null) return false;
+        instance.readVolume();
+        instance.showVolume(instance.volume, 0);
+        return instance.volumeView != null;
+    }
+
+    VolumeView volumeForTest() { return volumeView; }
 
     // ---------------------------------------------------------------- gsm als afstandsbediening
 

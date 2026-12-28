@@ -160,6 +160,10 @@ final class Store {
     int charge() { return Math.max(0, Math.min(2, p.getInt("charge", ChargeView.CAPSULE))); }
     void charge(int v) { p.edit().putInt("charge", v).apply(); }
 
+    /** Volumeanimatie, zie VolumeView; ook boven andere apps. */
+    int volumeStyle() { return p.getInt("volumeStyle", VolumeView.CAPSULE) == VolumeView.BALKJE ? VolumeView.BALKJE : VolumeView.CAPSULE; }
+    void volumeStyle(int v) { p.edit().putInt("volumeStyle", v).apply(); }
+
     /** Gsm als afstandsbediening, en of die ook het scherm mag tonen. */
     boolean remote() { return p.getBoolean("remote", false); }
     void remote(boolean v) { p.edit().putBoolean("remote", v).apply(); }

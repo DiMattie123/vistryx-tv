@@ -165,6 +165,9 @@ final class Buttons {
     }
 
     private static void volume(AudioManager m, int how) {
-        m.adjustStreamVolume(AudioManager.STREAM_MUSIC, how, AudioManager.FLAG_SHOW_UI);
+        // Tonen we het volume zelf op de tv, dan is het paneel van Android niet nodig.
+        boolean ours = DexHomeService.showsVolume();
+        m.adjustStreamVolume(AudioManager.STREAM_MUSIC, how, ours ? 0 : AudioManager.FLAG_SHOW_UI);
+        if (ours) DexHomeService.volumePressed(how == AudioManager.ADJUST_RAISE ? 1 : how == AudioManager.ADJUST_LOWER ? -1 : 0);
     }
 }
