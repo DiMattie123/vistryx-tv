@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-28} VERSION_NAME=${VERSION_NAME:-1.27}
+VERSION_CODE=${VERSION_CODE:-1} VERSION_NAME=${VERSION_NAME:-1.27-test1}
 grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in assets/updatelog.txt"; exit 1; }
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
@@ -25,6 +25,7 @@ if [ -n "${ZONDER_DIENST:-}" ]; then
   python3 -c 'import re,sys; s=open("AndroidManifest.xml").read(); t,n=re.subn(r"\s*<service\b.*?</service>","",s,flags=re.S); assert n==1; open(sys.argv[1],"w").write(t)' $MANIFEST
 fi
 aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A out/assets --java out/gen \
+  --rename-manifest-package be.dextv.experiment \
   --min-sdk-version 30 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR:lib/conscrypt.jar" -d out/classes \

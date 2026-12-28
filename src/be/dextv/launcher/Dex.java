@@ -96,7 +96,34 @@ final class Dex {
         for (Display d : dm.getDisplays(CATEGORY_DESKTOP)) {
             if (d.getDisplayId() != Display.DEFAULT_DISPLAY) return d.getDisplayId();
         }
-        return -1;
+        // Verdwijnt het scherm, dan is het ook geen DeX meer.
+        if (learned >= 0 && dm.getDisplay(learned) == null) learned = -1;
+        return learned;
+    }
+
+    /**
+     * Vanaf One UI 8 is DeX het bureaublad van Android zelf, en of het nog Samsungs categorie draagt, is niet gedocumenteerd.
+     * Daarom leren we het ook uit wat er gebeurt: op een gespiegeld scherm staat nooit een eigen startscherm of een eigen app.
+     */
+    private static int learned = -1;
+
+    static boolean learned() { return learned >= 0; }
+
+    /** Hier staat een bureaublad of ons tv-scherm. Geeft true als dat scherm nieuw voor ons is. */
+    static boolean learn(Context c, int display) {
+        if (display <= Display.DEFAULT_DISPLAY || externalDisplay(c) >= 0) return false;
+        learned = display;
+        return true;
+    }
+
+    /** Is dit een startscherm, van welke maker ook? */
+    static boolean isHome(Context c, String pkg, String cls) {
+        for (String cat : new String[] {Intent.CATEGORY_HOME, Intent.CATEGORY_SECONDARY_HOME}) {
+            Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(pkg);
+            for (ResolveInfo r : c.getPackageManager().queryIntentActivities(q, PackageManager.MATCH_DISABLED_COMPONENTS))
+                if (cls.equals(r.activityInfo.name) || cls.equals(r.activityInfo.targetActivity)) return true;
+        }
+        return false;
     }
 
     /**

@@ -1,4 +1,8 @@
 # Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.27-test1 | 28 december 2026
++ Werkt als aparte app naast je gewone DeX TV
++ Herkent DeX ook op toestellen met One UI 8 of nieuwer (nog uit te proberen)
++ Rapport over DeX op jouw toestel, onderaan bij het instellen
 1.27 | 28 december 2026
 + Taal van de app: Nederlands, Engels, Frans of Spaans, bij Instellingen > Systeem. De taal van je tablet zelf verandert niet
 + Wissel je van taal op je tv of op je gsm, dan volgt de andere vanzelf

@@ -293,11 +293,20 @@ public class TvActivity extends Activity {
         super.onDestroy();
     }
 
+    private final Runnable measured = new Runnable() {
+        @Override public void run() { if (resumed) Report.window(TvActivity.this); }
+    };
+
     @Override
     protected void onResume() {
         super.onResume();
         if (leaveIfNotDex()) return;
-        if (!isPreview()) store.paused(false);
+        if (!isPreview()) {
+            store.paused(false);
+            // Zelf geopend op een DeX-scherm dat we nog niet kenden.
+            if (Dex.learn(this, getDisplay().getDisplayId())) Report.log("learned display " + getDisplay().getDisplayId() + " from the TV screen");
+            handler.postDelayed(measured, 3000);
+        }
         tick.run();
         Running.listener = runningChanged;
         if (apps != null && !Running.list(this, store).equals(running)) dirty = true;

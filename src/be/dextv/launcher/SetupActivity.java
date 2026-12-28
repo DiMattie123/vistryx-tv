@@ -96,6 +96,10 @@ public class SetupActivity extends Activity {
                 + "Muis: klikken, rechtsklikken voor opties, scrollen."), 16, 0xFFB4B9C2, 6);
         if (!Dex.isDex(this)) button(t("Voorbeeld bekijken"), new Intent(this, PreviewActivity.class));
 
+        text(t("Werkt DeX TV niet goed op dit toestel?"), 20, 0xFFFFFFFF, 28);
+        text(t("Het rapport toont wat je toestel over DeX vertelt. Daarmee kan DeX TV erop aangepast worden."), 16, 0xFFB4B9C2, 6);
+        button(t("Rapport bekijken"), new Intent(this, Report.class));
+
         text(About.maker(this), 13, 0xFFB4B9C2, 36);
         ((TextView) box.getChildAt(box.getChildCount() - 1)).setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         text(About.details(this), 12, 0xFFB4B9C2, 4);
@@ -131,12 +135,12 @@ public class SetupActivity extends Activity {
         text(t("Zonder de dienst opent DeX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Android vraagt dit na elke "
                 + "update opnieuw als je die uit een bestand installeert."), 16, 0xFFB4B9C2, 6);
         step(1, t("Probeer de dienst aan te zetten"), r == 0 || r == 1, t("Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "
-                + "\"DeX TV: openen en controller\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2."));
+                + "\"DeX TV Test: openen en controller\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2."));
         button(t("1. Toegankelijkheid (Accessibility)"), accessibility());
-        step(2, t("Geef toestemming"), r == 0, t("Kies DeX TV in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
-                + "dan zelf Instellingen > Apps > DeX TV."));
+        step(2, t("Geef toestemming"), r == 0, t("Kies DeX TV Test in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
+                + "dan zelf Instellingen > Apps > DeX TV Test."));
         button(t("2. Apps"), appList());
-        step(3, t("Zet de dienst aan"), false, t("Ga terug naar Geïnstalleerde apps > \"DeX TV: openen en controller\" en zet de schakelaar aan."));
+        step(3, t("Zet de dienst aan"), false, t("Ga terug naar Geïnstalleerde apps > \"DeX TV Test: openen en controller\" en zet de schakelaar aan."));
         button(t("3. Toegankelijkheid (Accessibility)"), accessibility());
     }
 

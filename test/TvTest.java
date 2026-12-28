@@ -731,6 +731,36 @@ public class TvTest {
         dex = -1; assertFalse(s.onKeyEvent(g)); assertNull(started()); // Home op tablet blijft gewoon werken
     }
 
+    /** DeX vanaf One UI 8 zonder Samsungs categorie: we leren het scherm uit het bureaublad dat erop verschijnt. */
+    void front(DexHomeService s, String pkg, String cls, int display) {
+        AccessibilityEvent e = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED); e.setPackageName(pkg); e.setClassName(cls);
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(e, "setDisplayId", org.robolectric.util.ReflectionHelpers.ClassParameter.from(int.class, display));
+        s.onAccessibilityEvent(e); run(700);
+    }
+    @Test public void learnsNewDex() {
+        String H = "com.sec.android.app.launcher"; DexHomeService s = service(); app("Start", H, -1, 0); app("Ander", "t.home", -1, 0);
+        ResolveInfo r = new ResolveInfo(); r.activityInfo = new ActivityInfo(); r.activityInfo.packageName = "t.home"; r.activityInfo.name = "t.home.Main"; r.activityInfo.applicationInfo = new ApplicationInfo(); r.activityInfo.applicationInfo.packageName = "t.home";
+        shadowOf(ctx.getPackageManager()).addResolveInfoForIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_SECONDARY_HOME).setPackage("t.home"), r);
+        int ext = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); run(5000);
+        assertEquals(-1, Dex.externalDisplay(ctx)); assertNull(started());              // enkel een scherm erbij kan ook spiegelen zijn
+        front(s, H, H + ".Main", 0); assertEquals(-1, Dex.externalDisplay(ctx)); assertNull(started()); // startscherm van het toestel
+        front(s, "t.kodi", "t.kodi.Main", ext); assertEquals(-1, Dex.externalDisplay(ctx)); assertNull(started()); // een gewone app
+        front(s, H, H + ".Main", ext); assertEquals(ext, Dex.externalDisplay(ctx)); assertTrue(Dex.learned());
+        assertEquals(TvActivity.class.getName(), started().getComponent().getClassName());
+        KeyEvent g = new KeyEvent(0, KeyEvent.KEYCODE_BUTTON_MODE); assertTrue(s.onKeyEvent(g)); assertTrue(s.onKeyEvent(up(KeyEvent.KEYCODE_BUTTON_MODE))); assertNotNull(started());
+        String t = Report.text(ctx); assertTrue(t, t.contains("DeX display used: " + ext + " (learned)")); assertTrue(t, t.contains("an app")); assertFalse(t, t.contains("t.kodi"));
+        ShadowDisplayManager.removeDisplay(ext); run(100); assertEquals(-1, Dex.externalDisplay(ctx)); assertFalse(s.onKeyEvent(g)); // losgekoppeld
+        SystemClockAdvance(); ext = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); front(s, "t.home", "t.home.Main", ext); assertEquals(ext, Dex.externalDisplay(ctx)); // ander startscherm
+        ShadowDisplayManager.removeDisplay(ext); run(100); s.onDestroy();
+    }
+    @Test @Config(qualifiers = "w384dp-h832dp-port-xhdpi") public void reportOnPhone() throws Exception {
+        assertTrue(setup().contains("Rapport bekijken"));
+        Activity r = Robolectric.buildActivity(Report.class).setup().get(); List<String> l = new ArrayList<>(); texts(r.getWindow().getDecorView(), l);
+        assertTrue(l.toString(), l.toString().contains("DeX TV report")); View d = r.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));
+        try (FileOutputStream o = new FileOutputStream("/tmp/shots/rapport.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        ((View) find(d, "Kopiëren")).performClick(); assertTrue(ctx.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString().startsWith("DeX TV report"));
+    }
+
     @Implements(value = Dex.class, isInAndroidSdk = false) public static class ShTablet {
         static boolean on;
         @Implementation protected static int externalDisplay(Context c) { return -1; }

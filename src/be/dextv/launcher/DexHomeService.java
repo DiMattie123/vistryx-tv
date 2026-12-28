@@ -121,6 +121,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public void onReceive(Context c, Intent i) {
             askedTablet = -10000;
             store.paused(false);
+            Report.displays(c, Dex.ENTER.equals(i.getAction()) ? "DeX enter" : "DeX exit");
             if (Dex.ENTER.equals(i.getAction())) { Dex.started(); scheduleOpen(); }
             else { Dex.introDue = false; update(); }
         }
@@ -265,6 +266,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (store == null) return;
+        noticeDesktop(e);
         int target = targetDisplay();
         if (target < 0) return;
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -278,7 +280,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (Build.VERSION.SDK_INT >= 34 && e.getDisplayId() == target && "com.android.systemui".contentEquals(e.getPackageName() == null ? "" : e.getPackageName())) menuOnTv = true;
         if (!isActivity(e.getPackageName(), e.getClassName())) return;
         String p = e.getPackageName().toString();
-        boolean desktop = Dex.isDesktop(this, p, e.getClassName().toString());
+        boolean desktop = isDesktop(e);
         if (Build.VERSION.SDK_INT >= 34) {
             // Alles op het tabletscherm zelf met rust laten.
             if (e.getDisplayId() != target) return;
@@ -301,6 +303,24 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         } else if (now - Math.max(lastOther, TvActivity.lastLaunch) >= JUST_OPENED) {
             handler.postDelayed(openOverDesktop, STAYS);
         }
+    }
+
+    private boolean isDesktop(AccessibilityEvent e) {
+        String p = e.getPackageName().toString(), cls = e.getClassName().toString();
+        return Dex.isDesktop(this, p, cls)
+                || Build.VERSION.SDK_INT >= 34 && e.getDisplayId() > Display.DEFAULT_DISPLAY && Dex.isHome(this, p, cls);
+    }
+
+    /** Een bureaublad op een ander scherm dan dat van het toestel is DeX, ook als Samsung het niet zo noemt. */
+    private void noticeDesktop(AccessibilityEvent e) {
+        if (Build.VERSION.SDK_INT < 34 || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || !isActivity(e.getPackageName(), e.getClassName())) return;
+        boolean desktop = isDesktop(e);
+        Report.front(this, e.getDisplayId(), e.getPackageName().toString(), e.getClassName().toString(), desktop);
+        if (!desktop || !Dex.learn(this, e.getDisplayId())) return;
+        Report.log("learned display " + e.getDisplayId());
+        Dex.started();
+        update();
     }
 
     private static boolean sameDisplay(AccessibilityEvent e, int target) {
@@ -1449,6 +1469,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     // ---------------------------------------------------------------- schermen
 
     @Override public void onDisplayAdded(int id) {
+        Report.displays(this, "display " + id + " added");
         askedTablet = -10000;
         boolean tv = Dex.externalDisplay(this) >= 0;
         if (tv) Dex.started();
@@ -1456,6 +1477,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         updateRemote();
     }
     @Override public void onDisplayRemoved(int id) {
+        Report.log("display " + id + " removed");
         askedTablet = -10000;
         if (targetDisplay() < 0) store.paused(false);
         update();
