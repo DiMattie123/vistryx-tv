@@ -511,7 +511,7 @@ public class TvTest {
         // staat het menu van Android op de tv, dan geen uitleg
         assertTrue(DexHomeService.powerOff()); assertEquals("[6, 6]", shadowOf(s).getGlobalActionsPerformed().toString()); assertEquals("DeX TV afsluiten", focus());
         AccessibilityEvent menu = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED); menu.setPackageName("com.android.systemui"); menu.setClassName("android.app.Dialog");
-        on(menu, 2); s.onAccessibilityEvent(menu); run(1500); assertFalse(a.overlayForTest());
+        on(menu, 2); s.onAccessibilityEvent(menu); run(1500); assertEquals(Can.sdk < 33, a.overlayForTest()); if (a.overlayForTest()) { assertEquals("Oké", focus()); key(KeyEvent.KEYCODE_BUTTON_A); }
         key(KeyEvent.KEYCODE_BUTTON_A); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("Afsluiten", focus()); key(KeyEvent.KEYCODE_BUTTON_A);
         assertTrue(a.isFinishing()); assertTrue(st.auto());                             // de instelling blijft zoals ze was
         TvActivity.focused = false; c.pause().stop().destroy();
@@ -551,7 +551,7 @@ public class TvTest {
         DexHomeService s = service();
         desktop(s, "com.sec.android.app.desktoplauncher.Main", 2); assertNull(started());   // blijft weg
         event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main");
-        assertTrue(s.wantsStickForTest());                                                  // joystick-muis werkt verder
+        assertEquals(Can.stick(), s.wantsStickForTest());                                   // joystick-muis werkt verder
         tap(s, KeyEvent.KEYCODE_BUTTON_MODE); assertNotNull(started());                     // zelf openen kan altijd
         st.auto(true); SystemClockAdvance();
         desktop(s, "com.sec.android.app.desktoplauncher.Main", 2); assertNotNull(started());
@@ -652,7 +652,7 @@ public class TvTest {
         dex = -1; DexHomeService s = service();
         desktop(s, D, 0); assertNull(started());            // geen DeX
         dex = 2;
-        desktop(s, D, 0); assertNull(started());            // tabletscherm
+        if (Can.sdk >= 33) { desktop(s, D, 0); assertNull(started()); } // tabletscherm; ouder Android zegt niet welk scherm, maar daar draait het bureaublad van DeX enkel op het DeX-scherm
         desktop(s, "android.widget.FrameLayout", 2); assertNull(started()); // taakbalk
         desktop(s, D, 2); assertEquals(TvActivity.class.getName(), started().getComponent().getClassName());
         desktop(s, D, 2); assertNull(started());            // geen lus
@@ -723,11 +723,11 @@ public class TvTest {
     @Test public void serviceOffAfterUpdate() {
         start(); run(1500); assertFalse(a.overlayForTest());                    // nooit aangezet: niet zeuren
         new Store(ctx).serviceSeen(true); start(); run(1500);
-        assertTrue(a.overlayForTest()); assertTrue(focus(), focus().startsWith("3. Accessibility"));       // simulator: niets beperkt
+        assertTrue(a.overlayForTest()); assertTrue(focus(), focus().startsWith(Can.restricts() ? "3. Accessibility" : "Accessibility: Zoek"));       // simulator: niets beperkt
         android.app.AppOpsManager m = ctx.getSystemService(android.app.AppOpsManager.class);
         String[] step = {"1. Accessibility:", "2. Apps:", "3. Accessibility:"};
         String apps = android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, acc = android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS;
-        for (int n = 0; n < 3; n++) {                                           // na elk bezoek staat de volgende stap klaar
+        for (int n = 0; n < 3 && Can.restricts(); n++) {                        // na elk bezoek staat de volgende stap klaar
             shadowOf(m).setMode("android:access_restricted_settings", android.os.Process.myUid(), ctx.getPackageName(), n == 0 ? 2 : n == 1 ? 1 : 0);
             ac.windowFocusChanged(false); ac.windowFocusChanged(true); settle();
             assertTrue(focus(), focus().startsWith(step[n])); shot("63-dienst-" + (n + 1));
@@ -1080,17 +1080,17 @@ public class TvTest {
         assertNull(s.pinForTest()); assertEquals("Mijn gsm", st.phones().get(0)[2]);
         event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main");
         ph.send("b back"); ph.send("b down"); ph.send("b ok");
-        wait("knoppen", new Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == 3; } });
-        assertEquals("[1, 17, 20]", sh.getGlobalActionsPerformed().toString());
-        ph.send("m 0.1 0"); ph.send("c"); ph.send("p 0.5 0.25"); ph.send("w 0.5 0.8 0.5 0.2 200"); ph.send("m NaN 0"); ph.send("x"); ph.send("p"); ph.send("b nep");
-        wait("klikken", new Ok() { public boolean yes() { return sh.getGesturesDispatched().size() == 1; } }); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals(1, sh.getGesturesDispatched().size()); // tikken op een beeld (p en w) bestaat hier niet
-        RectF r = new RectF(); sh.getGesturesDispatched().get(0).description().getStroke(0).getPath().computeBounds(r, true);
-        assertTrue("" + r, r.centerX() > 1000 && r.centerX() < 1920); assertEquals(540, r.centerY(), 1);
-        s.field = true; DexHomeService.refresh();
+        wait("knoppen", new Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == (Can.keys() ? 3 : 1); } });
+        assertEquals(Can.keys() ? "[1, 17, 20]" : "[1]", sh.getGlobalActionsPerformed().toString());
+        final boolean touch = Can.gestures(); ph.send("m 0.1 0"); ph.send("c"); ph.send("p 0.5 0.25"); ph.send("w 0.5 0.8 0.5 0.2 200"); ph.send("m NaN 0"); ph.send("x"); ph.send("p"); ph.send("b nep");
+        wait("klikken", new Ok() { public boolean yes() { return sh.getGesturesDispatched().size() == (touch ? 1 : 0); } }); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals(touch ? 1 : 0, sh.getGesturesDispatched().size()); // tikken op een beeld (p en w) bestaat hier niet
+        RectF r = new RectF(); if (touch) sh.getGesturesDispatched().get(0).description().getStroke(0).getPath().computeBounds(r, true);
+        if (touch) assertTrue("" + r, r.centerX() > 1000 && r.centerX() < 1920); if (touch) assertEquals(540, r.centerY(), 1);
+        if (Can.keys()) { s.field = true; DexHomeService.refresh();
         wait("tekstveld", new Ok() { public boolean yes() { return p.has("field 1"); } });
         ph.send("t 0 Hallo  wereld é€"); ph.send("t 2 !"); ph.send("e enter");
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
-        assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
+        assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // snelknoppen: enkel wat in Jouw apps staat
         st.save(Store.FAV, Arrays.asList("t.kodi/.Main", "t.weg/.Main", "t.netflix/.Main")); ph.send("q");
         wait("tegels", new Ok() { public boolean yes() { return p.has("app t.netflix/.Main Netflix 360"); } });
