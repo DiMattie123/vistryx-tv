@@ -35,6 +35,8 @@ final class Conn {
         void app(String id, String name, Bitmap tile);
         /** De nieuwe versie van deze app, van de tablet. */
         void update(byte[] apk);
+        /** Vlot beeld, zie Link.VIDEO. Komt voor de snelheid op de thread van het netwerk. */
+        void video(byte[] data);
     }
 
     private static final int CONNECT = 1500, SILENCE = 7000, BEAT = 2500, PAUSE = 350;
@@ -177,6 +179,7 @@ final class Conn {
             if (stopped) return true;
             if (m.type == Link.IMAGE) image(m.data);
             else if (m.type == Link.APP) app(m.data);
+            else if (m.type == Link.VIDEO) out.video(m.data);
             else if (m.type == Link.UPDATE) update(m.data);
             else if (up) { if (!m.text().equals("o")) text(m.text()); }
             else if (greeting(t, m.text())) return true;

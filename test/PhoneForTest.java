@@ -26,6 +26,7 @@ public final class PhoneForTest {
             public void text(String s) { out.on(s); }
             public void image(Bitmap b) { out.image(b); }
             public void update(byte[] b) { out.on("update " + b.length); }
+            public void video(byte[] b) { out.on("video " + b[0] + " " + (b.length - 1)); }
             public void app(String id, String n, Bitmap b) { out.on("app " + id + " " + n + " " + b.getWidth()); }
         });
     }

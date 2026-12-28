@@ -25,6 +25,7 @@ final class TouchView extends View {
     private final RectF area = new RectF();
     private final float slop, dp;
     private Bitmap image;
+    private float live;
     private String hint;
 
     private float downX, downY, lastX, lastY;
@@ -43,6 +44,9 @@ final class TouchView extends View {
 
     void image(Bitmap b) { image = b; invalidate(); }
     void hint(String s) { hint = s; invalidate(); }
+
+    /** Vlot beeld ligt als een eigen laag onder deze; dan tekenen we zelf niets. ratio = breedte / hoogte, of 0 zonder beeld. */
+    void live(float ratio) { live = ratio; image = null; invalidate(); }
 
     private final Runnable hold = new Runnable() {
         @Override public void run() {
@@ -66,7 +70,7 @@ final class TouchView extends View {
         y /= count;
         switch (act) {
             case MotionEvent.ACTION_DOWN:
-                if (mirror && (image == null || !area.contains(x, y))) return false;
+                if (mirror && (image == null && live == 0 || !area.contains(x, y))) return false;
                 getParent().requestDisallowInterceptTouchEvent(true);
                 downX = lastX = x;
                 downY = lastY = y;
@@ -132,18 +136,19 @@ final class TouchView extends View {
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight();
         if (mirror) {
-            float ratio = image == null ? 16 / 9f : image.getWidth() / (float) image.getHeight();
+            float ratio = live > 0 ? live : image == null ? 16 / 9f : image.getWidth() / (float) image.getHeight();
             float iw = Math.min(w, h * ratio), ih = iw / ratio;
             area.set((w - iw) / 2, (h - ih) / 2, (w + iw) / 2, (h + ih) / 2);
         } else area.set(0, 0, w, h);
-        p.setColor(mirror ? 0xFF000000 : 0xFF1A1E26);
+        if (live > 0) return;
+        p.setColor(mirror ? 0xFF000000 : Look.card);
         c.drawRoundRect(area, mirror ? 0 : 20 * dp, mirror ? 0 : 20 * dp, p);
         if (mirror && image != null) {
             p.setColor(0xFFFFFFFF);
             c.drawBitmap(image, null, area, p);
         }
         if (hint == null || mirror && image != null) return;
-        p.setColor(0xFF9AA0AA);
+        p.setColor(mirror ? 0xFF9AA0AA : Look.grey);
         p.setTextSize(14 * dp);
         p.setTextAlign(Paint.Align.CENTER);
         String[] lines = hint.split("\n");

@@ -1,0 +1,75 @@
+# Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.20 | 28 december 2026
++ Vlot schermbeeld op je gsm, experimenteel met scrcpy: tot 60 beelden per seconde
++ Updatelog bij Ontwikkelaarsopties
+* Bij Instellingen > Gsm kies je tussen gewoon en vlot beeld
+1.19 | 28 december 2026
++ Volume in beeld als je het harder of zachter zet: Capsule of Balkje
+1.18 | 28 december 2026
++ Je gsm als afstandsbediening, met de app DeX TV Remote
++ Het DeX-scherm bekijken en bedienen op je gsm
++ Batterij met percentage naast de klok
++ Oplaadanimatie: Capsule, Origineel of Ring
++ DeX TV kan de app op je gsm bijwerken
+* Opgelost: de startpagina scrolde mee als je in de instellingen scrolde
+1.17 | 27 december 2026
++ Schakelaar voor de rij Onlangs geopend
++ Ontwikkelaarsopties, met de testpagina Sluiten herkennen
++ Apps verplaatsen in Streaming en muziek, Games en Meer apps
+1.16 | 27 december 2026
++ DeX TV merkt het als je een app sluit met de knoppen van DeX
+* Apps sluiten vanuit DeX TV zelf is weggehaald
+1.15 | 27 december 2026
++ Rij Nog open en een groene stip bij apps die nog openstaan
++ Zelf kiezen welke apps in Streaming en muziek staan
+* De knop voor de taakbalk opent nu het begin van de instellingen
+* Stap 2 om de dienst toe te laten opent nu de lijst met apps
+1.14 | 27 december 2026
++ Rustscherm na 1 minuut: enkel de achtergrond en de klok
++ Rustgevend achtergrondgeluid: Zachte strijkers en Rustige piano
++ Achtergronden die vanzelf wisselen, elke 1 tot 60 minuten
+1.13 | 27 december 2026
++ Instellingen als venster met categorieën
++ Bewegende achtergronden
++ Lijst met alle apps om te tonen of te verbergen
++ Tegels voor Twitch, Discord, SoundCloud en Clash of Clans
++ Voortgang op de tegel van een app die wordt bijgewerkt
+* DeX TV afsluiten staat nu als icoon naast het tandwiel
+* Vlotter op je tablet
+1.12 | 27 december 2026
++ De dienst aanzetten in drie stappen, met een vinkje bij wat klaar is
+* De knop voor de taakbalk zoekt nu de pagina van Samsung DeX
+1.11 | 27 december 2026
+* Opgelost: DeX TV sprong voor de instellingen van Samsung DeX
+* De uitleg over de dienst toont enkel nog de stap die nodig is
+1.10 | 27 december 2026
+* De opstartanimatie speelt bij elke start van DeX
+1.9 | 27 december 2026
++ Uitleg over de taakbalk van DeX
+* Vanzelf openen staat ook aan als DeX op de tablet zelf draait
+1.8 | 27 december 2026
+* Nieuwe ondertekening, tijdens het zoeken naar het probleem bij het installeren
+1.7 | 27 december 2026
+* Testversie voor het probleem bij het installeren
+1.6 | 27 december 2026
++ Voettekst onder de instellingen
+1.5 | 27 december 2026
++ DeX TV afsluiten
+1.4 | 27 december 2026
++ Eigen onderdeel voor de controller: knoppen, trillen, gevoeligheid en dode zone
++ Eigen tegels voor 16 apps
++ Apps openen op volledig scherm, met een vloeiende overgang
+1.3 | 27 december 2026
++ Instellingen per categorie, met lichte of donkere menu's
++ Tien achtergronden, of je eigen foto
++ Bluetooth-apparaten koppelen
++ Keuze om altijd te openen bij Samsung DeX
+* Nieuwe opstartgeluiden, en logo 6 is weggehaald
+1.2 | 27 december 2026
++ Keuze uit logo's, elk met een eigen opstartanimatie, geluid en icoon
+1.1 | 27 december 2026
++ Joystick als pijltjes of als muis
++ Muis en toetsenbord worden vanzelf herkend
++ Schermtoetsenbord als je met de controller typt
+1.0 | 27 december 2026
++ Eerste versie: een startscherm voor Samsung DeX in de stijl van Google TV

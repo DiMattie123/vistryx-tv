@@ -61,6 +61,9 @@ final class Tablets {
         p.edit().putString("tablets", TextUtils.join("\n", l)).apply();
     }
 
+    int look() { return p.getInt("look", Look.DARK); }
+    void look(int v) { p.edit().putInt("look", v).apply(); }
+
     /** Vanzelf verbinden bij het openen, tenzij je zelf naar de lijst ging. */
     boolean auto() { return p.getBoolean("auto", true); }
     void auto(boolean v) { p.edit().putBoolean("auto", v).apply(); }

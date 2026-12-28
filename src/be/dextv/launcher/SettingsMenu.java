@@ -98,7 +98,7 @@ final class SettingsMenu {
             case LOOK: look(0); break;
             case APPS: apps(0); break;
             case DEX: dex(0); break;
-            case DEVELOPER: developer(); break;
+            case DEVELOPER: developer(0); break;
             default: system(0);
         }
     }
@@ -455,8 +455,11 @@ final class SettingsMenu {
         p.check("Gsm als afstandsbediening", "Met de app DeX TV Remote, op dezelfde wifi", on, new Runnable() {
             @Override public void run() { store.remote(!on); DexHomeService.refresh(); phone(0); }
         });
-        if (on) p.check("Schermbeeld op je gsm", mirror ? "Kijk en tik op je gsm, ongeveer 3 beelden per seconde" : "Toont het DeX-scherm op je gsm en laat je erop tikken", mirror, new Runnable() {
+        if (on) p.check("Schermbeeld op je gsm", mirror ? "Kijk en tik op je gsm" : "Toont het DeX-scherm op je gsm en laat je erop tikken", mirror, new Runnable() {
             @Override public void run() { store.remoteMirror(!mirror); DexHomeService.refresh(); phone(1); }
+        });
+        if (on && mirror) p.item("Soort beeld", !store.fast() ? "Gewoon, ongeveer 3 beelden per seconde" : "Vlot, experimenteel met scrcpy" + (store.fastPaired() ? "" : " · nog te koppelen"), new Runnable() {
+            @Override public void run() { picture(store.fast() ? 1 : 0); }
         });
         Remote r = DexHomeService.remote();
         String address = r == null ? null : r.address();
@@ -479,6 +482,37 @@ final class SettingsMenu {
         }
         p.show(focus);
         page = new Runnable() { @Override public void run() { phone(a.panelFocus()); } };
+        final Runnable mine = page;
+        Remote.listener = new Runnable() { @Override public void run() { if (page == mine) mine.run(); } };
+    }
+
+    /** Gewoon beeld werkt overal; vlot beeld is een experiment en vraagt één keer koppelen. */
+    private void picture(final int focus) {
+        TvActivity.Panel p = a.panel("Soort beeld", new Runnable() { @Override public void run() { phone(2); } });
+        final boolean fast = store.fast(), paired = store.fastPaired();
+        p.item("Gewoon" + (fast ? "" : "  ✓"), "Ongeveer 3 beelden per seconde, werkt meteen", new Runnable() {
+            @Override public void run() { store.fast(false); DexHomeService.refresh(); picture(0); }
+        });
+        p.item("Vlot met scrcpy" + (fast ? "  ✓" : ""), "Experimentele functie, tot 60 beelden per seconde", new Runnable() {
+            @Override public void run() { store.fast(true); DexHomeService.refresh(); picture(1); }
+        });
+        if (fast && paired) {
+            p.note("Gekoppeld. Draadloze foutopsporing staat enkel aan terwijl je op je gsm naar het scherm kijkt; DeX TV zet ze zelf aan en een minuut later weer uit.");
+            p.item("Koppeling wissen", "Daarna moet je opnieuw koppelen", new Runnable() {
+                @Override public void run() { Fast.forget(a, store); DexHomeService.refresh(); picture(1); }
+            });
+        } else if (fast) {
+            p.note("Eén keer koppelen, op deze tablet en je gsm:");
+            p.note("1. Staan de ontwikkelaarsopties nog uit? Ga naar About tablet > Software information en tik 7 keer op Build number.");
+            p.item("Over de tablet openen", "About tablet > Software information", android(Settings.ACTION_DEVICE_INFO_SETTINGS));
+            p.note("2. Zet in Developer options Wireless debugging aan, en vink Always allow on this network aan. Doe dit enkel op je eigen wifi.");
+            p.item("Ontwikkelaarsopties openen", "Developer options > Wireless debugging", android(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+            p.note("3. Open Wireless debugging en kies Pair device with pairing code. Laat dat venster open.");
+            p.note("4. Kies in DeX TV Remote op je gsm Scherm, dan Vlot beeld koppelen, en geef de code in.");
+            p.note("Deel die code met niemand: wie ze heeft, kan je tablet overnemen.");
+        }
+        p.show(focus);
+        page = new Runnable() { @Override public void run() { picture(a.panelFocus()); } };
         final Runnable mine = page;
         Remote.listener = new Runnable() { @Override public void run() { if (page == mine) mine.run(); } };
     }
@@ -811,18 +845,43 @@ final class SettingsMenu {
         page = new Runnable() { @Override public void run() { media(a.panelFocus()); } };
     }
 
-    private void developer() {
+    private void developer(int focus) {
         TvActivity.Panel p = top(DEVELOPER);
-        p.note("Alleen nodig om uit te zoeken waarom iets niet werkt.");
         p.item("Sluiten herkennen", "Testpagina: wat DeX TV ziet als je een app sluit", new Runnable() {
             @Override public void run() { closing(); }
         });
+        p.item("Updatelog", "Wat er per versie nieuw en veranderd is", new Runnable() {
+            @Override public void run() { history(0); }
+        });
+        p.show(focus);
+    }
+
+    private void history(int focus) {
+        TvActivity.Panel p = a.panel("Updatelog", new Runnable() { @Override public void run() { developer(1); } });
+        final java.util.List<be.dextv.link.History> all = be.dextv.link.History.read(a);
+        for (int i = 0; i < all.size(); i++) {
+            final int n = i;
+            be.dextv.link.History h = all.get(i);
+            p.item("DeX TV " + h.version + (h.version.equals(About.version(a)) ? "  ·  deze versie" : ""), h.date, new Runnable() {
+                @Override public void run() { version(all.get(n), n); }
+            });
+        }
+        p.show(focus);
+        page = null;
+    }
+
+    private void version(be.dextv.link.History h, final int at) {
+        TvActivity.Panel p = a.panel("DeX TV " + h.version, new Runnable() { @Override public void run() { history(at); } });
+        p.note(h.date);
+        p.note(h.text());
+        p.item("Terug", new Runnable() { @Override public void run() { history(at); } });
         p.show(0);
+        page = null;
     }
 
     /** Samsung beschrijft nergens hoe de knoppen van DeX heten. Hiermee kan je tonen wat er op jouw tablet gebeurt. */
     private void closing() {
-        TvActivity.Panel p = a.panel("Sluiten herkennen", new Runnable() { @Override public void run() { developer(); } });
+        TvActivity.Panel p = a.panel("Sluiten herkennen", new Runnable() { @Override public void run() { developer(0); } });
         p.note("Verdwijnt een app niet uit Nog open nadat je ze sloot? Sluit ze nog eens en maak een schermafbeelding van deze pagina. "
                 + "Je ziet hier enkel klikken op de knoppen van DeX, en ze worden niet bewaard.");
         if (!SetupActivity.serviceOn(a)) p.note("De dienst van DeX TV staat uit, dus er wordt nu niets herkend.");
@@ -841,7 +900,7 @@ final class SettingsMenu {
         p.item("Toegankelijkheid", null, android(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         p.item("Software-update en info", "Android " + Build.VERSION.RELEASE + ", " + Build.MODEL, android(Settings.ACTION_DEVICE_INFO_SETTINGS));
         p.item("Alle instellingen van Android", null, android(Settings.ACTION_SETTINGS));
-        p.note("DeX TV " + About.version(a) + " · Achtergronden: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Pictogrammen: Material Icons van Google (Apache 2.0) · Instrumenten: VSCO 2 Community Edition (CC0)");
+        p.note("DeX TV " + About.version(a) + " · Achtergronden: NASA Blue Marble, Contains modified Copernicus Sentinel data, AWS / Mapzen Terrain Tiles · Pictogrammen: Material Icons van Google (Apache 2.0) · Vlot beeld: scrcpy van Genymobile en Romain Vimont, Conscrypt van Google (Apache 2.0) · Instrumenten: VSCO 2 Community Edition (CC0)");
         p.show(focus);
     }
 }

@@ -75,22 +75,22 @@ final class PadView extends View {
     @Override protected void onDraw(Canvas c) {
         float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xFF23272F);
+        p.setColor(Look.pad);
         c.drawCircle(cx, cy, r, p);
         if (held >= 0 && held < 4) {
-            p.setColor(0xFF3A4150);
+            p.setColor(Look.padHeld);
             c.drawArc(cx - r, cy - r, cx + r, cy + r, held * 90 - 135, 90, true, p);
         }
-        p.setColor(0xFF101319);
+        p.setColor(Look.bg);
         c.drawCircle(cx, cy, r * .43f, p);
-        p.setColor(held == 4 ? 0xFF8AB4F8 : 0xFFF1F3F4);
+        p.setColor(held == 4 ? Look.accent : Look.text);
         c.drawCircle(cx, cy, r * .39f, p);
-        p.setColor(0xFF17191E);
+        p.setColor(Look.on);
         p.setTextAlign(Paint.Align.CENTER);
         p.setFakeBoldText(true);
         p.setTextSize(r * .2f);
         c.drawText("OK", cx, cy - (p.ascent() + p.descent()) / 2, p);
-        p.setColor(0xFFF1F3F4);
+        p.setColor(Look.text);
         float s = r * .085f;
         for (int i = 0; i < 4; i++) {
             c.save();

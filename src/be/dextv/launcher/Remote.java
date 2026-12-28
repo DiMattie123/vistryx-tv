@@ -37,9 +37,13 @@ final class Remote {
         void clients(String joined);
         /** Toon deze pincode op de tv, of haal ze weg (null). */
         void pin(String name, String pin);
+        /** Koppel met draadloze foutopsporing; out krijgt null als het lukte. */
+        void fast(String code, Fast.Paired out);
     }
 
     private static final int MAX = 8, HELLO = 6000, SILENCE = 10000, TRIES = 3, PAIR_TIME = 90000, PAUSE = 30000;
+    /** Zoveel beelden mogen er op weg zijn naar een gsm, een kwart tot een halve seconde. */
+    private static final int LATE = 16;
 
     /** Voor de pagina in de instellingen. */
     static Runnable listener;
@@ -52,7 +56,8 @@ final class Remote {
     private DatagramSocket finder;
     private final List<Client> clients = new CopyOnWriteArrayList<Client>();
     private volatile boolean stopped;
-    private String fieldState = "field 0", mirrorState = "mirror 0";
+    private String fieldState = "field 0", mirrorState = "mirror 0", fastState = "fast 0", size;
+    private byte[] config;
 
     private Client pairing;
     private String pin;
@@ -241,7 +246,48 @@ final class Remote {
 
     void mirror(boolean on) {
         mirrorState = tell(mirrorState, "mirror " + (on ? 1 : 0));
-        if (!on) for (Client c : clients) c.watching = false;
+        if (!on) for (Client c : clients) c.watching = c.filming = false;
+    }
+
+    /** 0 = gewoon beeld, 1 = vlot beeld maar nog te koppelen, 2 = vlot beeld. Een oudere gsm-app negeert dit. */
+    void fast(int state) {
+        fastState = tell(fastState, "fast " + state);
+        if (state != 2) for (Client c : clients) c.filming = false;
+    }
+
+    /** Kijkt er iemand naar het vlotte beeld? */
+    boolean filmed() {
+        for (Client c : clients) if (c.filming) return true;
+        return false;
+    }
+
+    synchronized void size(int w, int h) {
+        size = "size " + w + " " + h;
+        config = null;
+        for (Client c : clients) if (c.filming) { c.needKey = true; c.text(size); }
+    }
+
+    synchronized void video(boolean setup, boolean key, byte[] data) {
+        byte[] all = new byte[data.length + 1];
+        all[0] = (byte) (setup ? 1 : key ? 2 : 0);
+        System.arraycopy(data, 0, all, 1, data.length);
+        if (setup) config = all;
+        for (Client c : clients) if (c.filming) c.film(all, setup, key);
+    }
+
+    /** Het vlotte beeld stopte; de gsm schakelt dan zelf over op het gewone. */
+    void noVideo(String why) {
+        synchronized (this) { size = null; config = null; }
+        for (Client c : clients) if (c.filming) { c.filming = false; c.text("nofast " + why); }
+        host.clients(null);
+    }
+
+    /** Wie nu begint, krijgt eerst wat de codec nodig heeft en dan het eerstvolgende volledige beeld. */
+    private synchronized void film(Client c) {
+        c.needKey = true;
+        c.filming = true;
+        if (size != null) c.text(size);
+        if (config != null) c.film(config, true, false);
     }
 
     private String tell(String old, String now) {
@@ -282,6 +328,7 @@ final class Remote {
         c.known = true;
         c.text(first);
         c.text(mirrorState);
+        c.text(fastState);
         c.text(fieldState);
         host.clients(c.name);
         if (listener != null) listener.run();
@@ -343,12 +390,13 @@ final class Remote {
         private final ExecutorService writer = Executors.newSingleThreadExecutor();
         private volatile Link link;
         volatile String id = "", name = "";
-        volatile boolean known, watching, busy;
+        volatile boolean known, watching, busy, filming, needKey;
+        private final java.util.concurrent.atomic.AtomicInteger waiting = new java.util.concurrent.atomic.AtomicInteger();
 
         Client(Socket s) { socket = s; }
 
         void close() {
-            watching = false;
+            watching = filming = false;
             writer.shutdownNow();
             try { socket.close(); } catch (IOException e) { /* al dicht */ }
         }
@@ -356,6 +404,7 @@ final class Remote {
         void serve() {
             try {
                 socket.setTcpNoDelay(true);
+                socket.setSendBufferSize(128 << 10); // anders stapelt het beeld zich op in het systeem
                 socket.setSoTimeout(HELLO);
                 link = Link.accept(socket, new Link.Secrets() {
                     @Override public byte[] of(String id) { return store.phoneSecret(id); }
@@ -401,7 +450,13 @@ final class Remote {
                     if (s.startsWith("v ")) {
                         watching = s.equals("v 1") && mirrorState.equals("mirror 1");
                         busy = false;
+                        filming = false;
+                        if (s.equals("v 2") && mirrorState.equals("mirror 1") && fastState.equals("fast 2")) Remote.this.film(Client.this);
                         host.clients(null);
+                    } else if (s.matches("adb [0-9]{6}")) {
+                        host.fast(s.substring(4), new Fast.Paired() {
+                            @Override public void done(String problem) { text(problem == null ? "adb ok" : "adb no " + problem); }
+                        });
                     } else if (s.matches("version [0-9]{1,9}")) {
                         if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);
                     } else if (s.equals("update")) {
@@ -413,6 +468,21 @@ final class Remote {
         }
 
         void text(String s) { send(Link.TEXT, s.getBytes(StandardCharsets.UTF_8)); }
+
+        /** Op trage wifi slaan we beelden over tot het volgende volledige beeld, zodat de gsm niet achterloopt. */
+        void film(final byte[] data, boolean setup, boolean key) {
+            if (key && waiting.get() < LATE / 4) needKey = false;
+            else if (waiting.get() > LATE) needKey = true;
+            if (needKey && !setup) return;
+            waiting.incrementAndGet();
+            try {
+                writer.execute(new Runnable() {
+                    @Override public void run() {
+                        try { link.write(Link.VIDEO, data); } catch (IOException e) { close(); } finally { waiting.decrementAndGet(); }
+                    }
+                });
+            } catch (RejectedExecutionException e) { /* net gesloten */ }
+        }
 
         /** Laatste bericht, en dan dicht. */
         void last(String s) {

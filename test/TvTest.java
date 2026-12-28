@@ -936,6 +936,38 @@ public class TvTest {
         }
     }
 
+    /** Vlot beeld van begin tot einde: koppelen met de code, scrcpy klaarzetten en starten, beeld naar de gsm, en foutopsporing weer uit. */
+    @Test @Config(shadows = ShDex.class) public void fastPicture() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest(); be.dextv.adb.AdbTest.start(ctx.getFilesDir(), "482913");
+        final List<String> asked = Collections.synchronizedList(new ArrayList<String>()); final boolean[] open = {true};
+        Fast.portsForTest = new Fast.Ports() { public int find(String t, int ms) { asked.add(t); return !open[0] ? 0 : t.equals(Fast.PAIR) ? be.dextv.adb.AdbTest.pairAt : be.dextv.adb.AdbTest.connectAt; } };
+        final android.content.ContentResolver cr = ctx.getContentResolver(); android.provider.Settings.Global.putInt(cr, "adb_wifi_enabled", 1);
+        final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000);
+        Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); DexHomeService.refresh();
+        final Phone p = new Phone(); be.dextv.remote.PhoneForTest ph = new be.dextv.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
+        wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
+        ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
+        wait("verbonden", new Ok() { public boolean yes() { return p.has("fast 0"); } });
+        ph.send("adb 482913"); ph.send("v 2"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertTrue(asked.isEmpty()); assertFalse(DexHomeService.remote().filmed()); // staat uit
+        st.fast(true); DexHomeService.refresh(); wait("te koppelen", new Ok() { public boolean yes() { return p.has("fast 1"); } });
+        ph.send("adb 111111"); wait("foute code", new Ok() { public boolean yes() { return p.has("adb no Die code klopt niet. Open een nieuwe code op je tablet en probeer het opnieuw."); } }); assertFalse(st.fastPaired());
+        open[0] = false; ph.send("adb 482913"); wait("geen venster", new Ok() { public boolean yes() { for (String x : p.got.toArray(new String[0])) if (x.startsWith("adb no Ik vind het venster")) return true; return false; } }); open[0] = true;
+        shadowOf((android.app.Application) ctx).grantPermissions("android.permission.WRITE_SECURE_SETTINGS");
+        ph.send("adb 482913"); wait("gekoppeld", new Ok() { public boolean yes() { return p.has("adb ok") && p.has("fast 2"); } }); assertTrue(st.fastPaired());
+        assertTrue(be.dextv.adb.AdbTest.services.contains("exec:pm grant be.dextv.launcher android.permission.WRITE_SECURE_SETTINGS")); assertEquals(0, android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9));
+        // kijken
+        ph.send("v 2"); wait("beeld", new Ok() { public boolean yes() { return p.has("size 960 540") && p.has("video 1 100") && p.has("video 2 101") && p.has("video 0 103"); } });
+        assertEquals(1, android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9)); String run = ""; for (String x : be.dextv.adb.AdbTest.services.toArray(new String[0])) if (x.contains("app_process")) run = x;
+        assertTrue(run, run.contains("com.genymobile.scrcpy.Server 5.2 scid=") && run.contains(" display_id=" + dex + " ")); assertEquals(0, s.shots);
+        // een tweede gsm-scherm dat later begint krijgt eerst de codec; daarna stoppen en foutopsporing uit
+        p.got.clear(); ph.send("v 2"); wait("opnieuw codec", new Ok() { public boolean yes() { return p.has("size 960 540") && p.has("video 1 100"); } }); assertFalse(p.has("video 0 103"));
+        ph.send("v 0"); wait("gestopt", new Ok() { public boolean yes() { return !DexHomeService.remote().filmed(); } }); assertEquals(1, android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9));
+        run(61000); wait("uit", new Ok() { public boolean yes() { return android.provider.Settings.Global.getInt(cr, "adb_wifi_enabled", 9) == 0; } });
+        // niet te vinden: de gsm valt terug op het gewone beeld
+        open[0] = false; p.got.clear(); ph.send("v 2"); wait("mislukt", new Ok() { public boolean yes() { for (String x : p.got.toArray(new String[0])) if (x.startsWith("nofast Ik vind draadloze")) return true; return false; } }); ph.send("v 1"); wait("gewoon beeld", new Ok() { public boolean yes() { return p.image != null; } });
+        ph.close(); s.onDestroy(); Fast.portsForTest = null;
+    }
+
     @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Tab van Tester");
@@ -976,8 +1008,8 @@ public class TvTest {
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false;
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
         int now = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode; assertTrue(now > 1);
-        ph.send("version 1"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.0"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer 1.0")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 2"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 0"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer 1.1"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer 1.1")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1176,6 +1208,14 @@ public class TvTest {
     boolean icon(int n) {
         int st = ctx.getPackageManager().getComponentEnabledSetting(new ComponentName(ctx, "be.dextv.launcher.Logo" + n));
         return st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    @Test public void historyAndPicture() {
+        start(); List<be.dextv.link.History> h = be.dextv.link.History.read(ctx); assertEquals(21, h.size()); assertEquals(About.version(ctx), h.get(0).version); assertEquals("1.0", h.get(20).version);
+        for (be.dextv.link.History x : h) assertTrue(x.version, x.added.size() + x.changed.size() > 0);
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Ontwikkelaarsopties"); choose("Updatelog"); shot("a1-log"); choose("DeX TV 1.18"); shot("a2-versie"); key(KeyEvent.KEYCODE_BACK); assertTrue(focus(), focus().startsWith("DeX TV 1.18"));
+        key(KeyEvent.KEYCODE_BACK); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); Store st = new Store(ctx); st.remote(true); st.remoteMirror(true); key(KeyEvent.KEYCODE_BACK); choose("Gsm"); shot("a3-gsm");
+        choose("Soort beeld"); choose("Vlot met scrcpy"); assertTrue(st.fast()); shot("a4-vlot"); st.fastPaired(true); choose("Vlot met scrcpy"); shot("a5-gekoppeld"); choose("Koppeling wissen"); assertFalse(st.fastPaired()); choose("Gewoon"); assertFalse(st.fast());
     }
 
     @Test public void introPlaysAndSkips() {

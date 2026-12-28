@@ -3,10 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-1} VERSION_NAME=${VERSION_NAME:-1.0}
+VERSION_CODE=${VERSION_CODE:-2} VERSION_NAME=${VERSION_NAME:-1.1}
+grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in gsm/assets/updatelog.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 aapt2 compile --dir res -o out/res.zip
-aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java out/gen --min-sdk-version 26 --target-sdk-version 34 \
+aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --java out/gen --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
   $(find src ../gedeeld out/gen -name '*.java')

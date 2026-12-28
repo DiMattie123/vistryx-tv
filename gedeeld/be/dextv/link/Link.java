@@ -31,6 +31,8 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public final class Link {
     public static final int TEXT = 1, IMAGE = 2, APP = 3, UPDATE = 4;
+    /** Een stuk H.264, met ervoor een byte: 1 = instellingen van de codec, 2 = beeld waar je kan beginnen. Enkel na "v 2". */
+    public static final int VIDEO = 5;
     /** Voor wie wat luistert, en de vraag en het antwoord waarmee de gsm de tablet vindt. */
     public static final int PORT = 8765, FIND_PORT = 8764;
     public static final String ASK = "DEXTV?1", ANSWER = "DEXTV!1";

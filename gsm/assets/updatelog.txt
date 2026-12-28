@@ -1,0 +1,11 @@
+# Per versie: "versie | datum", dan + voor nieuw en * voor veranderd of opgelost. Elke nieuwe versie krijgt hier haar regels.
+1.1 | 28 december 2026
++ Vlot schermbeeld, experimenteel met scrcpy, met DeX TV 1.20
++ Knop voor liggend scherm: het beeld van de tv schermvullend, om rechtstreeks op te tikken
++ Donker of licht thema bij Instellingen
++ Updatelog bij Instellingen
+1.0 | 28 december 2026
++ Eerste versie: knoppen, muis, apps, scherm en typen
++ Koppelen met een pincode, en vanzelf opnieuw verbinden
++ Simulatiemodus om de app te bekijken zonder tablet
++ Bijwerken vanuit DeX TV op je tablet

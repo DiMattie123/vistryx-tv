@@ -7,6 +7,8 @@
     <!-- Enkel voor de gsm als afstandsbediening, op het eigen netwerk; zie Remote.java. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Enkel voor vlot schermbeeld (experimenteel, zie Fast.java): draadloze foutopsporing aan en uit. Werkt pas na het koppelen. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission
@@ -35,6 +37,7 @@
         android:label="@string/app_name"
         android:icon="@mipmap/icon9"
         android:allowBackup="true"
+        android:extractNativeLibs="true"
         android:resizeableActivity="true"
         android:theme="@style/Tv">
 

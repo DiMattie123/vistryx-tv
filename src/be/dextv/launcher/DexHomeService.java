@@ -926,7 +926,41 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             }
         }
         remote.mirror(store.remoteMirror());
+        remote.fast(!store.fast() || !store.remoteMirror() ? 0 : store.fastPaired() ? 2 : 1);
+        film();
         tellField();
+    }
+
+    // Vlot beeld met scrcpy, experimenteel; zie Fast.
+    private Fast fast;
+    private boolean filming;
+    private int filmed;
+
+    /** Loopt enkel terwijl een gsm ernaar kijkt. */
+    private void film() {
+        final Remote to = remote;
+        int display = targetDisplay();
+        boolean want = to != null && display >= 0 && to.filmed();
+        if (filming && (!want || display != filmed)) { filming = false; fast.stop(); }
+        if (!want || filming) return;
+        if (fast == null) fast = new Fast(this, store, handler);
+        filming = true;
+        filmed = display;
+        fast.start(display, new Fast.Screen() {
+            @Override public void size(int w, int h) { to.size(w, h); }
+            @Override public void video(boolean config, boolean key, byte[] data) { to.video(config, key, data); }
+            @Override public void failed(final String why) {
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (remote != to || !filming) return;
+                        filming = false;
+                        fast.stop();
+                        to.noVideo(why);
+                        updateRemote();
+                    }
+                });
+            }
+        });
     }
 
     private void stopRemote() {
@@ -936,6 +970,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (remote == null) return;
         remote.stop();
         remote = null;
+        filming = false;
+        if (fast != null) fast.end();
+        fast = null;
         lastFrame = null;
         handler.removeCallbacks(shoot);
         if (shots != null) shots.shutdown();
@@ -954,8 +991,21 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (pin != null && screen()) showPin(name, pin);
         }
 
+        @Override public void fast(String code, final Fast.Paired out) {
+            if (!store.fast()) return;
+            if (fast == null) fast = new Fast(DexHomeService.this, store, handler);
+            fast.pair(code, new Fast.Paired() {
+                @Override public void done(String problem) {
+                    out.done(problem);
+                    updateRemote();
+                    if (Remote.listener != null) Remote.listener.run();
+                }
+            });
+        }
+
         @Override public void clients(String joined) {
             if (joined != null && screen()) Toast.makeText(screen, joined + " is verbonden als afstandsbediening", Toast.LENGTH_SHORT).show();
+            film();
             if (remote == null || !remote.watched()) return;
             lastFrame = null; // wie begint te kijken, moet ook een stilstaand beeld krijgen
             handler.removeCallbacks(shoot);

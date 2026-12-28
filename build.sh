@@ -6,7 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}"
-VERSION_CODE=${VERSION_CODE:-20} VERSION_NAME=${VERSION_NAME:-1.19}
+VERSION_CODE=${VERSION_CODE:-21} VERSION_NAME=${VERSION_NAME:-1.20}
+grep -q "^$VERSION_NAME | " assets/updatelog.txt || { echo "Zet versie $VERSION_NAME eerst in assets/updatelog.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat DeX TV een oudere versie op je gsm kan bijwerken. Verhoog haar versie in gsm/build.sh.
 bash gsm/build.sh
@@ -24,11 +25,12 @@ fi
 aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A out/assets --java out/gen \
   --min-sdk-version 30 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
-javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
+javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR:lib/conscrypt.jar" -d out/classes \
   $(find src gedeeld out/gen -name '*.java')
-dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
+dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes lib/conscrypt.jar
 cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)
+(cd lib && zip -qr ../out/unaligned.apk lib)
 zipalign -f -p 4 out/unaligned.apk out/aligned.apk
 apksigner sign --ks "$KEYSTORE" --ks-pass "pass:${KEYSTORE_PASS:?}" \
   --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out out/dex-tv.apk out/aligned.apk

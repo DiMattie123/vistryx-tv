@@ -169,6 +169,11 @@ final class Store {
     void remote(boolean v) { p.edit().putBoolean("remote", v).apply(); }
     boolean remoteMirror() { return p.getBoolean("remoteMirror", false); }
     void remoteMirror(boolean v) { p.edit().putBoolean("remoteMirror", v).apply(); }
+    /** Experimenteel: het schermbeeld met scrcpy. */
+    boolean fast() { return p.getBoolean("fast", false); }
+    void fast(boolean v) { p.edit().putBoolean("fast", v).apply(); }
+    boolean fastPaired() { return p.getBoolean("fastPaired", false); }
+    void fastPaired(boolean v) { p.edit().putBoolean("fastPaired", v).apply(); }
     /** Waaraan een gsm deze tablet herkent, ook als zijn adres verandert. */
     synchronized String tabletId() {
         String k = p.getString("tabletId", "");
