@@ -28,6 +28,7 @@ Achtergronden 1 Maanlicht, 3 Duinen, 4 Nevelbos, 5 Zijde: eigen werk.
 Geluid
   Instrumenten in assets/geluid en res/raw/start_*.mp4: VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0,
   https://github.com/sgossner/VSCO-2-CE
+  Een deel van de opnames in start_*.mp4 kwam via het pakket tiny-orchestra 0.2.0, ook CC0 1.0.
   assets/bediening (zacht): eigen werk.
 
 Logo, pictogrammen van de apps en opstartanimatie: eigen werk, op de letters en de instrumenten na.
