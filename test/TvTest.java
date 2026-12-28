@@ -813,6 +813,8 @@ public class TvTest {
     }
     String setup() { List<String> l = new ArrayList<>(); texts(Robolectric.buildActivity(SetupActivity.class).setup().get().getWindow().getDecorView(), l); return l.toString(); }
     @Test public void serviceOffAfterUpdate() {
+        // Robolectric 15 en 16 zoekt de buffers bij het eerste gebruik; gebeurt dat op een andere draad, dan stopt de hele test.
+        Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).copyPixelsToBuffer(java.nio.ByteBuffer.allocateDirect(64)); Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).copyPixelsToBuffer(java.nio.IntBuffer.allocate(16));
         start(); run(1500); assertFalse(a.overlayForTest());                    // nooit aangezet: niet zeuren
         new Store(ctx).serviceSeen(true); start(); run(1500);
         assertTrue(a.overlayForTest()); assertTrue(focus(), focus().startsWith(Can.restricts() ? "3. Accessibility" : "Accessibility: Zoek"));       // simulator: niets beperkt
