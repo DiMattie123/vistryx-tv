@@ -1261,7 +1261,7 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 11"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-11"); } });
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 11"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-12"); } });
         assertEquals(1, Collections.frequency(p.got, "newer test-12")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
