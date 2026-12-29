@@ -1261,11 +1261,11 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 12"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-13"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-13")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version 12 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-14")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 13"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-14"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-14")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
-        final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
+        final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // de huidige gsm-app doet er niets mee
         // snelknoppen: enkel wat in Jouw apps staat
         st.save(Store.FAV, Arrays.asList("t.kodi/.Main", "t.weg/.Main", "t.netflix/.Main")); ph.send("q");
         wait("tegels", new Ok() { public boolean yes() { return p.has("app t.netflix/.Main Netflix 360"); } });

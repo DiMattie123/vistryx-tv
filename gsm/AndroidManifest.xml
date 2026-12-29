@@ -6,8 +6,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Om deze app zelf bij te werken met de versie die VISTRYX TV bij zich heeft, na jouw bevestiging. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <!-- Geen back-up: de sleutel van een gekoppelde tablet blijft op deze gsm. -->
@@ -44,6 +42,5 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-        <receiver android:name=".Updater" android:exported="false" />
     </application>
 </manifest>

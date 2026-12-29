@@ -463,6 +463,9 @@ final class Remote {
                     if (!known) { prove(Client.this, s); return; }
                     if (s.startsWith("set lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Taal.CODES).contains(s.substring(9))) {
                         host.language(s.substring(9));
+                    } else if (s.matches("version [0-9]{1,9} fixed")) {
+                        // Deze gsm-app mag niets installeren, dus bieden we haar niets aan.
+                        Report.phone(s + ", on board " + newestCode);
                     } else if (s.matches("version [0-9]{1,9}")) {
                         Report.phone("version " + s.substring(8) + ", on board " + newestCode);
                         if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);

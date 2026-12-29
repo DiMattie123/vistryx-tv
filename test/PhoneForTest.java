@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 
 /** Een gsm zonder scherm, voor de test met de echte dienst. */
 public final class PhoneForTest {
+    public static int ignored() { return Conn.ignoredForTest; }
     public interface Events { void on(String s); void image(Bitmap b); }
     private final Context c; private final Events out; private final Tablets store; private Conn conn;
     public PhoneForTest(Context c, Events out) { this.c = c; this.out = out; store = new Tablets(c); Finder.extra = "127.0.0.1"; }
@@ -32,7 +33,6 @@ public final class PhoneForTest {
             public void unknown(Tablets.Tablet t) { out.on("onbekend"); }
             public void text(String s) { out.on(s); }
             public void image(Bitmap b) { out.image(b); }
-            public void update(byte[] b) { out.on("update " + b.length); }
             public void video(byte[] b) { out.on("video " + b[0] + " " + (b.length - 1)); }
             public void app(String id, String n, Bitmap b) { out.on("app " + id + " " + n + " " + b.getWidth()); }
         });

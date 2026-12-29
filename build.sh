@@ -7,10 +7,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
-VERSION_CODE=${VERSION_CODE:-13} VERSION_NAME=${VERSION_NAME:-test-13}
+VERSION_CODE=${VERSION_CODE:-14} VERSION_NAME=${VERSION_NAME:-test-14}
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
-# De gsm-app gaat mee, zodat VISTRYX TV een oudere versie op je gsm kan bijwerken.
+# De gsm-app gaat mee, zodat VISTRYX TV ze kan aanbieden aan een gsm-app die zichzelf mag bijwerken. Sinds test-14 mag de gsm-app
+# dat niet meer en meldt ze "version <n> fixed"; laat dit staan voor als ze dat recht ooit terugkrijgt.
 bash gsm/build.sh
 cp -r assets out/assets
 cp gsm/out/remote.apk out/assets/gsm-app.apk
