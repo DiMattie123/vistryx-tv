@@ -1253,8 +1253,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 9"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-10"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-10")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 10"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-11"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-11")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1585,6 +1585,7 @@ public class TvTest {
         public boolean tap(float x, float y) { taps.add((int) x + "," + (int) y); if (closes) at.clear(); else if (taps.size() == works) for (Rect r : at.values()) r.set(0, 0, 1920, 1080); return true; }
         public boolean noted(String w) { return notes.contains(w); }
         public void note(String w) { notes.add(w); }
+        int appeared, finished; public void appeared() { appeared++; } public void finished() { finished++; }
     }
 
     @Test public void smallAppsGoFullScreen() {
@@ -1598,7 +1599,7 @@ public class TvTest {
         s.taps.clear(); s.works = 9; s.small(5); w.expect("x.y"); w.opened("x.y", 5, true); run(9000); assertEquals("nooit meer dan twee", 2, s.taps.size()); assertTrue(Report.text(ctx).contains("still a small window after 2 taps"));
         // eerst een ander scherm van de app, en eerst iets ervoor of nog in beweging
         s.taps.clear(); s.works = 1; s.at.clear(); w.expect("x.y"); w.opened("x.y", 6, true); run(1000); s.small(7); w.opened("x.y", 7, true); s.at.get(7).setEmpty(); run(1000); assertEquals(0, s.taps.size()); s.small(7); run(1000); assertEquals(1, s.taps.size());
-        s.taps.clear(); s.at.clear(); s.at.put(8, new Rect(400, 100, 1438, 802)); w.expect("x.y"); w.opened("x.y", 8, true); run(250); s.at.get(8).offset(20, 0); run(200); assertEquals("schuift nog", 0, s.taps.size()); run(700); assertEquals(Arrays.asList("1383,120"), s.taps);
+        s.taps.clear(); s.at.clear(); s.at.put(8, new Rect(400, 100, 1438, 802)); w.expect("x.y"); w.opened("x.y", 8, true); run(100); s.at.get(8).offset(20, 0); run(150); assertEquals("schuift nog", 0, s.taps.size()); run(700); assertEquals(Arrays.asList("1383,120"), s.taps);
         s.taps.clear(); s.density = 2; s.small(8); w.expect("x.y"); w.opened("x.y", 8, true); run(1000); assertEquals(Arrays.asList("1329,240"), s.taps); s.density = 1;
         // weg na de tik: bij deze app nooit meer, bij andere wel
         s.taps.clear(); s.at.clear(); s.small(9); s.closes = true; w.expect("x.y"); w.opened("x.y", 9, true); run(600); assertEquals(1, s.taps.size()); w.left(); s.closes = false; s.small(9); w.expect("x.y"); w.opened("x.y", 9, true); run(3000); assertEquals(1, s.taps.size());
@@ -1628,6 +1629,32 @@ public class TvTest {
         assertEquals(Can.newDex() ? 1 : 0, shadowOf(s).getGesturesDispatched().size());
         if (Can.newDex()) { android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(0).description().getStroke(0).getPath().computeBounds(at, true); assertEquals(1404, at.left, .1f); assertEquals(220, at.top, .1f); assertEquals(dex, shadowOf(s).getGesturesDispatched().get(0).description().getDisplayId()); }
         s.onDestroy(); assertFalse(DexHomeService.expectApp("t.klein")); dex = -1;
+    }
+
+    /** Het kleine venster zit achter onze openingsanimatie, die tikken doorlaat en weggaat zodra de app groot is. */
+    @Test @Config(shadows = ShDex.class) public void openingAnimation() {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; ctx.getSharedPreferences("dex", 0).edit().clear().commit(); app("Klein", "t.klein", -1, 0); int W = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
+        Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); Drawable d = new Letter("K", 0xFF1DB954, true);
+        DexHomeService.cover("Klein", d, 0xFF1DB954, false); assertNull("zonder app geen animatie", s.openingForTest());
+        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", d, 0xFF1DB954, false);
+        if (!Can.newDex()) { assertNull("ouder DeX opent al groot", s.openingForTest()); s.onDestroy(); dex = -1; return; }
+        OpeningView v = s.openingForTest(); assertNotNull(v); assertEquals("Klein wordt geopend", v.getContentDescription()); int fl = ((android.view.WindowManager.LayoutParams) v.getLayoutParams()).flags; assertTrue("tikken gaan erdoor", (fl & android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0 && (fl & android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0);
+        run(300); assertSame("wacht op een trage app", v, s.openingForTest()); event(s, W, "t.klein", "t.klein.Main"); assertEquals("meteen getikt", 1, shadowOf(s).getGesturesDispatched().size()); assertNotNull(s.openingForTest());
+        s.at.set(0, 0, 1920, 1080); run(600); assertNull("weg zodra de app groot is", s.openingForTest());
+        // lukt het niet, dan hooguit twee tellen over het venster, ook als de app intussen een ander scherm toont
+        s.at.set(441, 200, 1479, 902); DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", null, 0xFF1DB954, false); event(s, W, "t.klein", "t.klein.Main"); run(1000); assertNotNull(s.openingForTest()); run(1100); assertNull(s.openingForTest());
+        // geen app, terug naar ons scherm, en een nieuwe opening tijdens de vorige
+        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", d, 0xFF1DB954, true); run(5400); assertNull(s.openingForTest());
+        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", d, 0xFF1DB954, true); DexHomeService.uncover(); run(400); assertNull(s.openingForTest());
+        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Een", d, 0, false); DexHomeService.expectApp("t.klein"); DexHomeService.cover("Twee", d, 0, false); run(1000); assertEquals("Twee wordt geopend", s.openingForTest().getContentDescription());
+        s.onDestroy(); assertNull(s.openingForTest()); DexHomeService.uncover(); dex = -1;
+    }
+
+    /** Beelden om na te kijken. */
+    @Test public void openingLooks() throws Exception {
+        String[] names = {"Disney+", "Een heel lange naam van een app die nooit op een regel van het scherm past, ook niet als je ze heel klein zou schrijven, dus ze stopt"}; int[] colors = {0xFF113CCF, 0xFFFF5500};
+        for (int i = 0; i < 2; i++) { OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Taal.t("{0} wordt geopend", names[i]), new Letter(names[i].substring(0, 1), 0xFFFFFFFF, false), colors[i], 2, 1920); v.layout(0, 0, 1920, 1080);
+            for (int t : new int[] {0, 250, 700}) { run(t == 0 ? 0 : t == 250 ? 250 : 450); Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); v.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream("/tmp/shots/opening-" + i + "-" + t + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } } }
     }
 
     /** Alleen het recht waar het nodig is: Android 13 tot 15 leest geen vensters. */

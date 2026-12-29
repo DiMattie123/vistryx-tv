@@ -484,3 +484,4 @@ In het rapport staan je toestel, je Android-versie, je schermen, je instellingen
 Wat liep er mis?	What went wrong?	Qu'est-ce qui n'a pas marché ?	¿Qué ha fallado?	Was ist schiefgelaufen?
 Typ hier wat je deed en wat je zag. Het komt boven het rapport te staan.	Type what you did and what you saw. It will be placed above the report.	Écrivez ici ce que vous avez fait et ce que vous avez vu. Ce texte sera placé au-dessus du rapport.	Escribe aquí qué hiciste y qué viste. Aparecerá encima del informe.	Schreibe hier, was du getan und gesehen hast. Es steht dann über dem Bericht.
 Rapport verbergen	Hide report	Masquer le rapport	Ocultar el informe	Bericht ausblenden
+{0} wordt geopend	Opening {0}	Ouverture de {0}	Abriendo {0}	{0} wird geöffnet

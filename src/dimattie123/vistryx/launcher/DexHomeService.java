@@ -636,6 +636,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     private void dropScreen() {
+        removeOpening();
         closeKeyboard();
         remove(cursorLayer);
         cursorLayer = null;
@@ -899,6 +900,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public boolean tap(float x, float y) { return guarding && screenId == targetDisplay() ? gesture(x, y, x, y, 50, null) : tapOn(targetDisplay(), x, y); }
         @Override public boolean noted(String what) { return Dex.noted(DexHomeService.this, what); }
         @Override public void note(String what) { Dex.note(DexHomeService.this, what); }
+        @Override public void appeared() { if (opening != null) { handler.removeCallbacks(uncover); handler.postDelayed(uncover, COVER); } }
+        @Override public void finished() { if (opening != null) { handler.removeCallbacks(uncover); handler.postDelayed(uncover, SETTLED); } }
     }, handler);
 
     /** We openen nu een app. Geeft false als de dienst ze niet groot kan maken. */
@@ -907,6 +910,49 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         instance.appWindow.expect(pkg);
         return true;
     }
+
+    /** Over het kleine venster hooguit zo lang; komt er geen venster, dan zo lang; en Samsungs eigen overgang naar groot is dan ook klaar. */
+    private static final int COVER = 2000, NOTHING = 5000, SETTLED = 120;
+    private OpeningView opening;
+
+    /** Verbergt dat een app eerst in een klein venster opent. Tikken gaan er gewoon door, ook die op Samsungs knop. */
+    static void cover(String label, android.graphics.drawable.Drawable icon, int color, boolean fade) {
+        if (instance != null) instance.showOpening(label, icon, color, fade);
+    }
+
+    private void showOpening(String label, android.graphics.drawable.Drawable icon, int color, boolean fade) {
+        removeOpening();
+        if (!appWindow.waiting() || !android.animation.ValueAnimator.areAnimatorsEnabled() || !screen()) return;
+        // Een eigen exemplaar: de tegel tekent hetzelfde icoon op een andere maat.
+        if (icon != null && icon.getConstantState() != null) icon = icon.getConstantState().newDrawable(getResources()).mutate();
+        OpeningView v = new OpeningView(screen, t("{0} wordt geopend", label), icon, color, u, width);
+        try { add(v, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)); }
+        catch (RuntimeException e) { Log.w("Vistryx", "Kon de openingsanimatie niet tonen", e); return; }
+        opening = v;
+        if (fade) { v.setAlpha(0); v.animate().alpha(1).setDuration(180).start(); }
+        handler.postDelayed(uncover, NOTHING);
+    }
+
+    private final Runnable uncover = new Runnable() {
+        @Override public void run() {
+            handler.removeCallbacks(this);
+            final OpeningView v = opening;
+            if (v != null) v.leave(new Runnable() { @Override public void run() { if (opening == v) removeOpening(); } });
+        }
+    };
+
+    /** De app kwam niet, of we staan zelf weer vooraan. */
+    static void uncover() { if (instance != null) instance.uncover.run(); }
+
+    private void removeOpening() {
+        handler.removeCallbacks(uncover);
+        if (opening == null) return;
+        opening.animate().cancel();
+        remove(opening);
+        opening = null;
+    }
+
+    OpeningView openingForTest() { return opening; }
 
     @android.annotation.TargetApi(30)
     private java.util.List<android.view.accessibility.AccessibilityWindowInfo> windowsHere() {
@@ -1575,10 +1621,20 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         try {
             startActivity(App.start(this, store, n, Running.list(this, store).contains(n.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     Dex.fullscreen(this, targetDisplay()));
+            coverFor(n);
         } catch (RuntimeException e) {
             Log.w("Vistryx", "Kon de app niet openen", e);
             if (remote != null) remote.tellAll("noapp");
         }
+    }
+
+    /** Vanaf de gsm is er geen tegel die uitgroeit: dan komt de animatie zacht op. */
+    private void coverFor(ComponentName n) {
+        if (!Can.newDex()) return;
+        try {
+            android.content.pm.ActivityInfo a = getPackageManager().getActivityInfo(n, 0);
+            cover(String.valueOf(a.loadLabel(getPackageManager())), a.loadIcon(getPackageManager()), 0xFF2A3446, true);
+        } catch (PackageManager.NameNotFoundException e) { Log.w("Vistryx", "Geen icoon voor de openingsanimatie", e); }
     }
 
     /** Gedeeld op de gsm. Enkel YouTube: in de app, of anders in wat de tablet voor die link gebruikt. */

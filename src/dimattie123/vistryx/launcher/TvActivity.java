@@ -1145,6 +1145,7 @@ public class TvActivity extends Activity {
         handler.removeCallbacks(back);
         handler.removeCallbacks(notAway);
         handler.removeCallbacks(windowed);
+        DexHomeService.uncover();
         if (zoom == null) return;
         final ZoomView z = zoom;
         zoom = null;
@@ -1197,6 +1198,7 @@ public class TvActivity extends Activity {
         if (start(i, true) && !Can.sim) {
             Running.opened(this, store, a.component.getPackageName());
             dirty = true;
+            if (zoom != null) DexHomeService.cover(a.label, a.icon, a.color, false);
             return true;
         }
         return false;
