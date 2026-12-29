@@ -109,7 +109,7 @@ public class AttackTest {
         for (Socket x : open) { x.setSoTimeout(60); try { if (x.getInputStream().read() >= 0) fail(); } catch (SocketTimeoutException e) { alive++; } catch (SocketException e) { } } assertTrue("" + alive, alive <= 2);
         for (Socket x : open) x.close(); Thread.sleep(200); t.run(100);
         final TvTest.Phone q = p; q.got.clear(); ph.send("b back"); final ShadowAccessibilityService sh = Shadows.shadowOf(s); TvTest.wait("gekoppelde gsm werkt", new TvTest.Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == 1; } });
-        for (String bad : new String[] {"b home", "pin 123456", "update", "set picture 1 1", "pake kort", "proof " + Link.hex(new byte[32])}) { Link l = Link.connect(socket(), ME, null); l.write("hi gast"); assertEquals("pin", next(l)); l.write(bad); assertEquals(bad, "dicht", next(l)); t.run(100); Remote.resetPauseForTest(); }
+        for (String bad : new String[] {"b home", "pin 123456", "update", "version 1", "update", "set picture 1 1", "pake kort", "proof " + Link.hex(new byte[32])}) { Link l = Link.connect(socket(), ME, null); l.write("hi gast"); assertEquals("pin", next(l)); l.write(bad); assertEquals(bad, "dicht", next(l)); t.run(100); Remote.resetPauseForTest(); }
         assertEquals(1, sh.getGlobalActionsPerformed().size());
         // na vijf pincodes zonder succes verschijnt er geen meer, tenzij de instellingen openstaan
         int shown = 0; for (int i = 0; i < 9; i++) { Socket x = socket(); Link l = Link.connect(x, ME, null); l.write("hi gast"); if (next(l).equals("pin")) shown++; x.close(); t.run(100); Thread.sleep(80); t.run(100); } assertEquals(5, shown);

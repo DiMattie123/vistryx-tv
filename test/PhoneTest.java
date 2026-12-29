@@ -51,6 +51,7 @@ public class PhoneTest {
     void tap(String s) { View v = find(s); assertNotNull(s, v); v.performClick(); idle(); }
     android.app.AlertDialog dialog() { android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); return d instanceof android.app.AlertDialog && d.isShowing() ? (android.app.AlertDialog) d : null; }
     static String message(android.app.AlertDialog d) { return ((TextView) d.findViewById(android.R.id.message)).getText().toString(); }
+    android.content.SharedPreferences.Editor up() { return RuntimeEnvironment.getApplication().getSharedPreferences("bijwerken", 0).edit(); }
     void idle() { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300)); }
     void touch(View v, int act, float x, float y, long t) { v.dispatchTouchEvent(MotionEvent.obtain(0, t, act, x * v.getWidth(), y * v.getHeight(), 0)); }
 
@@ -219,6 +220,42 @@ public class PhoneTest {
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(8));
         wait("uitleg", new Ok() { public boolean yes() { return find("Mijn tablet antwoordt niet") != null; } }); shot("p7-weg");
         tablet(); final int w2 = joined; wait("weer daar", new Ok() { public boolean yes() { return joined > w2 && find("Verbonden") != null; } });
+        // bijwerken: vragen, toestemming van Android, bestand, bevestiging van Android
+        final byte[] apk = new byte[90000]; new Random(1).nextBytes(apk); Remote.apkForTest = apk;
+        final android.content.pm.PackageInstaller pi = a.getPackageManager().getPackageInstaller(); final List<String> made = new ArrayList<String>();
+        pi.registerSessionCallback(new android.content.pm.PackageInstaller.SessionCallback() {
+            public void onCreated(int id) { made.add(pi.getSessionInfo(id).getAppPackageName()); }
+            public void onBadgingChanged(int id) {} public void onActiveChanged(int id, boolean b) {} public void onProgressChanged(int id, float f) {} public void onFinished(int id, boolean ok) { made.add("klaar " + ok); }
+        }, new Handler(Looper.getMainLooper()));
+        tv.tellAll("newer 1.1"); wait("vraag", new Ok() { public boolean yes() { return dialog() != null; } }); android.app.AlertDialog q = dialog();
+        View dv = q.getWindow().getDecorView(); Bitmap db = Bitmap.createBitmap(Math.max(1, dv.getWidth()), Math.max(1, dv.getHeight()), Bitmap.Config.ARGB_8888); dv.draw(new Canvas(db));
+        try (FileOutputStream o = new FileOutputStream("/tmp/shots/q6-bijwerken.png")) { db.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        while (shadowOf(ctx).getNextStartedActivity() != null) { }
+        q.getButton(-1).performClick(); idle(); android.content.Intent al = shadowOf(ctx).getNextStartedActivity();
+        assertEquals("android.settings.MANAGE_UNKNOWN_APP_SOURCES", al.getAction()); assertEquals("package:dimattie123.vistryx.remote", al.getDataString()); assertTrue(made.isEmpty());
+        final int w3 = joined; ac.pause().stop(); idle(); shadowOf(ctx.getPackageManager()).setCanRequestPackageInstalls(true); ac.restart().resume();
+        wait("terug", new Ok() { public boolean yes() { return joined > w3 && find("Verbonden") != null; } });
+        tv.tellAll("newer 1.1"); wait("sessie", new Ok() { public boolean yes() { return made.size() > 0; } }); idle();
+        assertEquals("dimattie123.vistryx.remote", made.get(0)); final int had = made.size();
+        if (dialog() != null) dialog().dismiss(); up().clear().commit(); // de nagemaakte installatie antwoordt meteen, zonder status
+        ac.pause(); // het venster van Android komt ervoor
+        while (shadowOf(ctx).getNextStartedActivity() != null) { }
+        new Updater().onReceive(ctx, new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION).putExtra(android.content.Intent.EXTRA_INTENT, new android.content.Intent("bevestig")));
+        assertEquals("bevestig", shadowOf(ctx).getNextStartedActivity().getAction());
+        tv.tellAll("newer 1.1"); idle(); idle(); assertNull(dialog()); assertEquals(had, made.size());
+        // de afloop altijd tonen: tegengehouden, geen antwoord, te weinig plaats, gelukt
+        final long mine = ctx.getPackageManager().getPackageInfo("dimattie123.vistryx.remote", 0).versionCode; ac.resume();
+        up().putLong("van", mine).commit();
+        new Updater().onReceive(ctx, new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED)); idle();
+        assertTrue(message(dialog()).contains("Auto Blocker")); final int m0 = made.size(); dialog().getButton(-1).performClick(); // Opnieuw
+        wait("opnieuw", new Ok() { public boolean yes() { return made.size() > m0; } }); idle(); if (dialog() != null) dialog().dismiss(); up().clear().putLong("van", mine).commit(); ac.pause(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(30)); assertNull(dialog());
+        ac.resume(); idle(); assertNull(dialog()); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11)); assertTrue(message(dialog()).contains("Auto Blocker")); dialog().getButton(-2).performClick(); idle();
+        ac.pause().resume(); shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11)); assertNull(dialog()); // één keer
+        up().putLong("van", mine).commit(); ac.pause();
+        new Updater().onReceive(ctx, new android.content.Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, android.content.pm.PackageInstaller.STATUS_FAILURE_STORAGE)); assertNull(dialog());
+        ac.resume(); idle(); assertTrue(message(dialog()).contains("opslagruimte")); dialog().getButton(-2).performClick(); idle();
+        up().putLong("van", mine - 1).commit(); ac.pause().resume(); idle(); assertTrue(message(dialog()).contains("Je gebruikt nu")); dialog().getButton(-1).performClick(); idle();
+        final Ok back = new Ok() { public boolean yes() { return find("Verbonden") != null; } }; wait("nog verbonden", back); Remote.apkForTest = null;   // niet blijven vragen
         // op de tablet vergeten
         tv.forget(st.phones().get(0)[0]); wait("melding", new Ok() { public boolean yes() { return dialog() != null; } }); assertNull(pin); dialog().getButton(-1).performClick(); wait("nieuwe pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } });
         tap("Annuleren"); wait("lijst", new Ok() { public boolean yes() { return find("Zelf een adres") != null && pin == null; } });

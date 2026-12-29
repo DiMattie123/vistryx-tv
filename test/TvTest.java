@@ -1082,7 +1082,8 @@ public class TvTest {
     }
 
     public static class Fake extends DexHomeService {
-        StringBuilder typed = new StringBuilder(); boolean field;
+        StringBuilder typed = new StringBuilder(); boolean field, usb;
+        @Override boolean mouseConnected() { return usb; }
         @Override android.view.inputmethod.EditorInfo textField() {
             if (!field) return null;
             android.view.inputmethod.EditorInfo e = new android.view.inputmethod.EditorInfo(); e.inputType = 1; return e;
@@ -1228,6 +1229,12 @@ public class TvTest {
         ph.send("t 0 Hallo  wereld é€"); ph.send("t 2 !"); ph.send("e enter");
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
+        // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 5"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-6"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-6")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
+        assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
+        final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
         // snelknoppen: enkel wat in Jouw apps staat
         st.save(Store.FAV, Arrays.asList("t.kodi/.Main", "t.weg/.Main", "t.netflix/.Main")); ph.send("q");
         wait("tegels", new Ok() { public boolean yes() { return p.has("app t.netflix/.Main Netflix 360"); } });
@@ -1248,8 +1255,8 @@ public class TvTest {
         p.got.clear(); ph.send("follow"); ph.send("q"); wait("weer de rij", new Ok() { public boolean yes() { return p.has("app t.kodi/.Main Kodi 360"); } }); assertFalse(st.ownPhoneApps());
         p.got.clear(); st.tiles(App.ICON); DexHomeService.tilesChanged(); wait("tegels in de nieuwe stijl", new Ok() { public boolean yes() { return p.has("app t.kodi/.Main Kodi 360"); } }); st.tiles(App.FLOW);
         // wat bij de gewone remote hoort, doet hier niets
-        p.got.clear(); for (String x : new String[] {"v 1", "v 2", "adb 482913", "version 1", "update", "set picture 1 1"}) ph.send(x); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); }
-        for (String g : new ArrayList<String>(p.got)) assertFalse(g, g.startsWith("mirror") || g.startsWith("fast") || g.startsWith("newer") || g.startsWith("adb"));
+        p.got.clear(); for (String x : new String[] {"v 1", "v 2", "adb 482913", "set picture 1 1"}) ph.send(x); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); }
+        for (String g : new ArrayList<String>(p.got)) assertFalse(g, g.startsWith("mirror") || g.startsWith("fast") || g.startsWith("adb"));
         // een gedeelde YouTube-link opent op de tv; iets anders niet
         while (shadowOf((android.app.Application) ctx).getNextStartedActivity() != null) { } p.got.clear();
         ph.send("open https://slecht.be/x"); ph.send("open intent://youtube.com/x"); ph.send("open youtu.be/zonder"); ph.send("open https://youtu.be/abc?si=1"); wait("video", new Ok() { public boolean yes() { return p.has("opened"); } });
@@ -1502,6 +1509,38 @@ public class TvTest {
         assertEquals(1, Dex.fullscreen(ctx, d).getInt("android.activity.windowingMode")); Dex.windowed = true;
         assertEquals(Can.newDex() ? 5 : 1, Dex.fullscreen(ctx, d).getInt("android.activity.windowingMode")); Dex.stopped(); assertFalse(Dex.windowed);
         assertTrue(((Rect) Dex.fullscreen(ctx, 0).getParcelable("android:activity.launchBounds")).isEmpty());
+    }
+
+    static MotionEvent usb(int action, float x, float y) {
+        MotionEvent.PointerProperties[] p = {new MotionEvent.PointerProperties()}; p[0].id = 0; p[0].toolType = MotionEvent.TOOL_TYPE_MOUSE;
+        MotionEvent.PointerCoords[] c = {new MotionEvent.PointerCoords()}; c[0].x = x; c[0].y = y;
+        return MotionEvent.obtain(0, 0, action, 1, p, c, 0, 0, 1, 1, 7, 0, InputDevice.SOURCE_MOUSE, 0);
+    }
+    static boolean passes(DexHomeService s) { return (((android.view.WindowManager.LayoutParams) s.layerForTest().getLayoutParams()).flags & android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0; }
+
+    /** Een usb-muis en de muis van de gsm: nooit twee pijlen, en onze tikken komen altijd door onze eigen laag. */
+    @Test @Config(shadows = ShDex.class) public void onePointerAtATime() {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false;
+        Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected(); run(5000); event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main");
+        Pad.Listener m = org.robolectric.util.ReflectionHelpers.getField(s, "padListener"); ShadowAccessibilityService sh = shadowOf(s);
+        m.pointer(.1f, 0); run(500); assertNotNull(s.cursorForTest()); assertFalse("zonder usb-muis verandert er niets", s.guardingForTest()); assertTrue(passes(s)); run(7000); assertNull(s.cursorForTest());
+        s.usb = true; m.pointer(0, 0);
+        if (Can.sdk < 30) { assertFalse(s.guardingForTest()); s.onDestroy(); dex = -1; return; }
+        assertTrue(s.guardingForTest()); assertFalse(passes(s)); assertEquals("de pijl van Android is hier onzichtbaar", android.view.PointerIcon.getSystemIcon(ctx, android.view.PointerIcon.TYPE_NULL), s.layerForTest().onResolvePointerIcon(usb(MotionEvent.ACTION_HOVER_MOVE, 1, 1), 0));
+        s.layerForTest().dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_ENTER, 300, 200));             // Android meldt de stilstaande muis
+        float[] c = s.cursorForTest(); assertNotNull(c); assertEquals("onze pijl begint waar die van Samsung stond", 300, c[0], 1); assertEquals(200, c[1], 1);
+        m.pointer(.1f, 0); c = s.cursorForTest(); assertEquals(492, c[0], 1); assertTrue(s.guardingForTest());
+        // tikken: eerst de laag open, dan pas de tik, daarna weer dicht
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(DexHomeService.class, s, "tap", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 492f), org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 200f), org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, false));
+        assertTrue(passes(s)); assertEquals(0, sh.getGesturesDispatched().size()); run(120); assertEquals(1, sh.getGesturesDispatched().size()); m.pointer(.01f, 0); assertTrue("nog bezig met de tik", passes(s));
+        run(700); assertTrue(s.guardingForTest()); assertNotNull(s.cursorForTest());
+        // onze tik bleef toch hangen: een keer opnieuw
+        s.layerForTest().dispatchTouchEvent(MotionEvent.obtain(0, 0, 0, 5, 5, 0)); s.layerForTest().dispatchTouchEvent(MotionEvent.obtain(0, 9, 1, 5, 5, 0)); assertTrue(passes(s)); run(250); assertEquals(2, sh.getGesturesDispatched().size());
+        m.pointer(0, 0); run(1000); s.layerForTest().dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_ENTER, 300, 200)); assertNotNull("geen sprong meer", s.cursorForTest()); assertTrue(s.cursorForTest()[0] > 480);
+        s.layerForTest().dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_MOVE, 301, 200)); assertNotNull(s.cursorForTest());
+        s.layerForTest().dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_MOVE, 340, 220)); assertNull("de usb-muis beweegt: onze pijl weg", s.cursorForTest()); assertTrue(passes(s)); assertEquals(View.GONE, s.layerForTest().getVisibility());
+        m.pointer(0, 0); c = s.cursorForTest(); assertEquals(340, c[0], 1); assertEquals(220, c[1], 1);
+        s.onDestroy(); dex = -1;
     }
 
     static void press(View v) { while (!v.isClickable()) v = (View) v.getParent(); v.performClick(); }

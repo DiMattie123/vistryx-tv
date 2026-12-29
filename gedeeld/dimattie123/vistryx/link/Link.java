@@ -23,12 +23,15 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
+ * Let op: een oudere gsm-app die al gekoppeld is (vanaf test-6), moet altijd kunnen verbinden om zichzelf bij te werken. Verander
+ * dus niets aan het aanmelden met een geheim (KNOWN, "hi", "ok") en aan "version", "update" en UPDATE.
+ *
  * Versleutelde verbinding tussen VISTRYX TV en de gsm-app; beide apps gebruiken dit bestand.
  * Een gekoppelde gsm bewijst met een gedeeld geheim wie hij is. Een nieuwe gsm spreekt eerst een eenmalige sleutel af
  * (ECDH) en bewijst daarover dat hij de pincode kent, zie Pair. Elk bericht is versleuteld en genummerd (AES-GCM).
  */
 public final class Link {
-    public static final int TEXT = 1, APP = 3;
+    public static final int TEXT = 1, APP = 3, UPDATE = 4;
     /** Eigen poorten en woorden: de testversie en de gewone VISTRYX TV vinden elkaar niet. Voor wie wat luistert, en de vraag en het antwoord waarmee de gsm de tablet vindt. */
     public static final int PORT = 8775, FIND_PORT = 8774;
     public static final String ASK = "VISTRYX?1", ANSWER = "VISTRYX!1";

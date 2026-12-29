@@ -39,6 +39,8 @@ final class Conn {
         void failed(String why);
         void text(String s);
         void app(String id, String name, Bitmap tile);
+        /** De nieuwe versie van deze app, van het toestel met DeX. */
+        void update(byte[] apk);
     }
 
     private static final int CONNECT = 1500, SILENCE = 7000, BEAT = 2500, PAUSE = 350;
@@ -205,8 +207,9 @@ final class Conn {
                 throw e;
             }
             if (stopped) return true;
-            if (!up && m.type != Link.TEXT) throw new IOException("Onverwacht bericht"); // eerst bewijzen
+            if (!up && m.type != Link.TEXT) throw new IOException("Onverwacht bericht"); // eerst bewijzen, dan pas een update
             if (m.type == Link.APP) app(m.data);
+            else if (m.type == Link.UPDATE) update(m.data);
             else if (up) { if (!m.text().equals("o")) text(m.text()); }
             else if (greeting(t, m.text())) return true;
         }
@@ -251,6 +254,8 @@ final class Conn {
     }
 
     private void text(final String s) { post(new Runnable() { @Override public void run() { out.text(s); } }); }
+
+    private void update(final byte[] apk) { post(new Runnable() { @Override public void run() { out.update(apk); } }); }
 
     private void app(byte[] data) throws IOException {
         java.io.ByteArrayInputStream b = new java.io.ByteArrayInputStream(data);

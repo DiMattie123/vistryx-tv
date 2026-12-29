@@ -269,6 +269,7 @@ public final class RemoteActivity extends Activity {
                     updateStatus(null);
                 }
                 watch();
+                send("version " + code());
                 deliver();
             }
             @Override public void pin(int left) {
@@ -294,6 +295,13 @@ public final class RemoteActivity extends Activity {
                 coming.add(new Shortcut(id, name, tile));
                 if (coming.size() == expected) showApps();
             }
+            @Override public void update(byte[] apk) {
+                if (!updating) return; // enkel als je er zelf om vroeg
+                updating = false;
+                try { Updater.install(RemoteActivity.this, apk); updateResult(); }
+                catch (java.io.IOException e) { say(t("Bijwerken lukte niet. Probeer het later opnieuw.")); }
+                catch (RuntimeException e) { say(t("Je gsm hield de update tegen. Staat Auto Blocker nog aan?")); }
+            }
         });
     }
 
@@ -317,6 +325,8 @@ public final class RemoteActivity extends Activity {
             expected = Integer.parseInt(s.substring(5));
             coming.clear();
             if (expected == 0) showApps();
+        } else if (s.startsWith("newer ")) {
+            offer(s.substring(6));
         } else if (s.equals("can open")) {
             opens = true;
             deliver();
@@ -511,6 +521,91 @@ public final class RemoteActivity extends Activity {
     }
 
     private void button(String name) { send("b " + name); }
+
+    // ---------------------------------------------------------------- bijwerken
+
+    /** later: je wil het nu niet. allowing: je bent in de instellingen van Android. updating: het bestand is onderweg. */
+    private boolean later, allowing, updating;
+
+    private long code() { return Updater.code(this); }
+
+    /** Zolang wachten we na het venster van Android op een antwoord, voor we zeggen dat er niets gebeurde. */
+    private static final int NO_ANSWER = 10000;
+    private final Runnable noAnswer = new Runnable() {
+        @Override public void run() { if (Updater.open(RemoteActivity.this)) updateFailed(Updater.blocked()); }
+    };
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Updater.screen = this;
+        updateResult();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (Updater.screen == this) Updater.screen = null;
+        handler.removeCallbacks(noAnswer); // het venster van Android staat open
+    }
+
+    /** Toont hoe het bijwerken afliep: gelukt, mislukt, of na even wachten geen antwoord. */
+    void updateResult() {
+        handler.removeCallbacks(noAnswer);
+        if (!Updater.open(this)) return;
+        if (Updater.done(this)) {
+            Updater.seen(this);
+            new AlertDialog.Builder(this).setTitle(t("Bijwerken is gelukt"))
+                    .setMessage(t("Je gebruikt nu VISTRYX TV Remote ") + versionName() + ".")
+                    .setPositiveButton(t("Oké"), null).show();
+        } else if (Updater.failure(this) != null) updateFailed(Updater.failure(this));
+        else handler.postDelayed(noAnswer, NO_ANSWER);
+    }
+
+    private void updateFailed(String why) {
+        Updater.seen(this);
+        if (isFinishing()) return;
+        new AlertDialog.Builder(this).setTitle(t("Bijwerken is niet gelukt")).setMessage(why)
+                .setNegativeButton(t("Sluiten"), null).setPositiveButton(t("Opnieuw"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        if (conn != null && conn.up()) allowOrFetch();
+                        else { later = false; say(t("Verbind eerst met je toestel met DeX. Dan komt de vraag vanzelf terug.")); }
+                    }
+                }).show();
+    }
+
+    /** Het toestel met DeX heeft een nieuwere versie van deze app bij zich. */
+    private void offer(String version) {
+        if (allowing) { // net terug uit de instellingen van Android
+            allowing = false;
+            if (getPackageManager().canRequestPackageInstalls()) { fetch(); return; }
+        }
+        if (later || updating || isFinishing()) return;
+        later = true; // eén keer vragen per keer dat je de app opent
+        new AlertDialog.Builder(this).setTitle(t("VISTRYX TV Remote bijwerken?"))
+                .setMessage(t("Je toestel met DeX heeft versie ") + version + t(" bij zich. Ze komt via je wifi van dat toestel, niet van het internet.\n\n"
+                        + "Heeft je gsm Auto Blocker? Zet die eerst even uit bij Instellingen > Beveiliging en privacy."))
+                .setNegativeButton(t("Later"), null).setPositiveButton(t("Bijwerken"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { allowOrFetch(); }
+                }).show();
+    }
+
+    private void allowOrFetch() {
+        if (getPackageManager().canRequestPackageInstalls()) { fetch(); return; }
+        allowing = true;
+        say(t("Zet de schakelaar aan en keer terug."));
+        try {
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName())));
+        } catch (android.content.ActivityNotFoundException e) {
+            allowing = false;
+            say(t("Je gsm laat dit niet toe."));
+        }
+    }
+
+    private void fetch() {
+        updating = true;
+        send("update");
+    }
 
     /** De tegels, terwijl je ernaar kijkt. */
     private void watch() {

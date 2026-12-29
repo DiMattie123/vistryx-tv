@@ -564,6 +564,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private final Pad.Listener padListener = new Pad.Listener() {
         @Override public void pointer(float dx, float dy) {
             if (!showCursor()) return;
+            guard(true);
             cx = Math.max(0, Math.min(width - 1, cx + dx * width));
             cy = Math.max(0, Math.min(height - 1, cy + dy * width));
             cursor.at(cx, cy);
@@ -638,7 +639,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         remove(volumeView);
         volumeView = null;
         cursor = null;
-        cursorShown = false;
+        cursorShown = guarding = false;
         screen = null;
         screenId = -1;
     }
@@ -678,7 +679,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private boolean showCursor() {
         if (!screen()) return false;
         if (cursorLayer == null) {
-            FrameLayout f = new FrameLayout(screen);
+            FrameLayout f = new Layer(screen);
+            guarding = false;
             cursor = new CursorView(screen, u);
             f.addView(cursor, new FrameLayout.LayoutParams(-2, -2));
             try {
@@ -691,6 +693,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             cursor.at(cx, cy);
         }
         cursorLayer.setVisibility(View.VISIBLE);
+        if (!cursorShown) fresh = true;
         cursorShown = true;
         handler.removeCallbacks(hideLater);
         handler.postDelayed(hideLater, HIDE_CURSOR);
@@ -700,7 +703,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private final Runnable hideLater = new Runnable() { @Override public void run() { hideCursor(); } };
 
     private void hideCursor() {
-        cursorShown = false;
+        guard(false);
+        cursorShown = fresh = false;
         handler.removeCallbacks(hideLater);
         // De hele laag, want een onzichtbaar venster over het scherm kost ook rekenkracht, bijvoorbeeld in een game.
         if (cursorLayer != null) cursorLayer.setVisibility(View.GONE);
@@ -760,7 +764,106 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (Can.gestures()) gesture(x1, y1, x2, y2, 350, null);
     }
 
-    private boolean gesture(float x1, float y1, float x2, float y2, int ms, GestureResultCallback cb) {
+    // ---------------------------------------------------------------- één muis tegelijk
+
+    /**
+     * Een usb-muis heeft haar eigen pijl, van Android. Bewegen wij de onze, dan vangt onze laag even alle muisbewegingen op:
+     * erboven is de pijl van Android onzichtbaar, en zodra de usb-muis beweegt, weten we waar ze is en verdwijnt de onze.
+     * Tikken en vegen moeten door de laag heen, dus daarvoor gaat ze telkens open.
+     */
+    private boolean guarding, fresh;
+    private float mouseX = Float.NaN, mouseY;
+    private long guardedAt, busyUntil;
+    private Runnable last;
+    /** Zo lang duurt het voor Android weet dat onze laag weer open is. */
+    private static final int OPEN = 100;
+
+    private final Runnable guardLater = new Runnable() { @Override public void run() { if (cursorShown) guard(true); } };
+
+    boolean mouseConnected() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d != null && !d.isVirtual() && d.supportsSource(InputDevice.SOURCE_MOUSE)) return true;
+        }
+        return false;
+    }
+
+    private void guard(boolean on) {
+        handler.removeCallbacks(guardLater);
+        if (on == guarding || cursorLayer == null || !(cursorLayer.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
+        if (on) {
+            long wait = busyUntil - SystemClock.uptimeMillis();
+            if (wait > 0) { handler.postDelayed(guardLater, wait); return; }
+            // Op het scherm van een tablet zelf zou de laag je vingers tegenhouden.
+            if (Can.sdk < 30 || !Can.second || keyboard != null || !mouseConnected()) return;
+            mouseX = Float.NaN;
+            guardedAt = SystemClock.uptimeMillis();
+        }
+        WindowManager.LayoutParams p = (WindowManager.LayoutParams) cursorLayer.getLayoutParams();
+        if (on) p.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else p.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        try { windows.updateViewLayout(cursorLayer, p); guarding = on; }
+        catch (RuntimeException e) { Log.w("Vistryx", "Kon de laag van de muispijl niet aanpassen", e); }
+    }
+
+    /** De usb-muis boven onze laag. */
+    private boolean usbMouse(MotionEvent e) {
+        if (!e.isFromSource(InputDevice.SOURCE_MOUSE)) return false;
+        float x = e.getRawX(), y = e.getRawY();
+        int a = e.getActionMasked();
+        // Het eerste bericht komt van Android zelf, omdat er iets onder de stilstaande muis kwam.
+        if (Float.isNaN(mouseX) && (a == MotionEvent.ACTION_HOVER_ENTER || a == MotionEvent.ACTION_HOVER_MOVE)) {
+            mouseX = x;
+            mouseY = y;
+            if (fresh && SystemClock.uptimeMillis() - guardedAt < 400) { cx = x; cy = y; if (cursor != null) cursor.at(cx, cy); }
+            fresh = false;
+            return true;
+        }
+        if (a != MotionEvent.ACTION_HOVER_EXIT && (Float.isNaN(mouseX) || a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_SCROLL || Math.hypot(x - mouseX, y - mouseY) > 2)) usbMoved(x, y);
+        return true;
+    }
+
+    /** De usb-muis is aan zet: onze pijl weg, en straks weer vanaf haar plaats. */
+    private void usbMoved(float x, float y) {
+        if (screenId < 0 || clicking || dragging) return;
+        hideCursor();
+        cx = Math.max(0, Math.min(width - 1, x));
+        cy = Math.max(0, Math.min(height - 1, y));
+    }
+
+    /** Ons eigen tv-scherm ziet de usb-muis zelf. */
+    static void usbMouseAt(float x, float y) { if (instance != null) instance.usbMoved(x, y); }
+
+    /** Een tik van ons bleef toch in onze eigen laag hangen: openen en één keer opnieuw. */
+    private boolean caught(MotionEvent e) {
+        if (usbMouse(e)) return true;
+        if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
+        Runnable again = last;
+        last = null;
+        guard(false);
+        if (again != null) handler.postDelayed(again, OPEN * 2);
+        return true;
+    }
+
+    private final class Layer extends FrameLayout {
+        Layer(Context c) { super(c); }
+        @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { return usbMouse(e) || super.dispatchGenericMotionEvent(e); }
+        @Override public boolean dispatchTouchEvent(MotionEvent e) { return guarding ? caught(e) : super.dispatchTouchEvent(e); }
+        @Override public android.view.PointerIcon onResolvePointerIcon(MotionEvent e, int i) { return android.view.PointerIcon.getSystemIcon(getContext(), android.view.PointerIcon.TYPE_NULL); }
+    }
+
+    private boolean gesture(final float x1, final float y1, final float x2, final float y2, final int ms, final GestureResultCallback cb) {
+        busyUntil = SystemClock.uptimeMillis() + ms + 400;
+        if (!guarding) { last = null; return send(x1, y1, x2, y2, ms, cb); }
+        guard(false);
+        last = new Runnable() { @Override public void run() { if (screenId >= 0) send(x1, y1, x2, y2, ms, null); } };
+        handler.postDelayed(new Runnable() {
+            @Override public void run() { if ((screenId < 0 || !send(x1, y1, x2, y2, ms, cb)) && cb != null) cb.onCancelled(null); }
+        }, OPEN);
+        if (cursorShown) handler.postDelayed(guardLater, OPEN + ms + 400);
+        return true;
+    }
+
+    private boolean send(float x1, float y1, float x2, float y2, int ms, GestureResultCallback cb) {
         Path p = new Path();
         p.moveTo(x1, y1);
         if (x1 != x2 || y1 != y2) p.lineTo(x2, y2);
@@ -826,6 +929,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     };
 
     KeyboardView keyboardForTest() { return keyboard; }
+    View layerForTest() { return cursorLayer; }
+    boolean guardingForTest() { return guarding; }
     float[] cursorForTest() { return cursorShown ? new float[] {cx, cy} : null; }
     boolean wantsStickForTest() { return motionSources != 0; }
 
@@ -850,6 +955,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         boolean shown = cursorShown;
         remove(cursorLayer);
         cursorLayer = null;
+        guarding = false;
         if (shown) showCursor();
         getSoftKeyboardController().setShowMode(SHOW_MODE_HIDDEN);
         update();

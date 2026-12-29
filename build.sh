@@ -10,6 +10,12 @@ cd "$(dirname "$0")"
 VERSION_CODE=${VERSION_CODE:-6} VERSION_NAME=${VERSION_NAME:-test-6}
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
+# De gsm-app gaat mee, zodat VISTRYX TV een oudere versie op je gsm kan bijwerken.
+bash gsm/build.sh
+cp -r assets out/assets
+cp gsm/out/remote.apk out/assets/gsm-app.apk
+aapt2 dump badging gsm/out/remote.apk | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2/p" > out/assets/gsm-app.txt
+grep -qE '^[0-9]+ .+' out/assets/gsm-app.txt
 aapt2 compile --dir res -o out/res.zip
 # ZONDER_DIENST=1 laat de toegankelijkheidsdienst weg, voor toestellen waar Play Protect die blokkeert.
 MANIFEST=AndroidManifest.xml
@@ -18,9 +24,9 @@ if [ -n "${ZONDER_DIENST:-}" ]; then
   python3 -c 'import re,sys; s=open("AndroidManifest.xml").read(); t,n=re.subn(r"\s*<service\b.*?</service>","",s,flags=re.S); assert n==1; open(sys.argv[1],"w").write(t)' $MANIFEST
 fi
 # Voor de tests: Robolectric vindt de activities niet in een apk met een hernoemd pakket.
-aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --min-sdk-version 26 --target-sdk-version 34 \
+aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A out/assets --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/test.apk out/res.zip
-aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A assets --java out/gen \
+aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A out/assets --java out/gen \
   --rename-manifest-package dimattie123.vistryx \
   --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip

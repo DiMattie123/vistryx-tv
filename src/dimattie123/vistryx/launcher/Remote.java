@@ -2,6 +2,7 @@
 package dimattie123.vistryx.launcher;
 
 import android.content.Context;
+import android.content.res.AssetManager;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Log;
@@ -9,6 +10,7 @@ import dimattie123.vistryx.link.Link;
 import dimattie123.vistryx.link.Pair;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.Inet4Address;
@@ -70,11 +72,25 @@ final class Remote {
     private static long pausedUntil;
     private static final java.util.ArrayDeque<Long> windows = new java.util.ArrayDeque<Long>();
 
+    /** De gsm-app die VISTRYX TV bij zich heeft, om een oudere bij te werken. */
+    private final AssetManager assets;
+    private int newestCode;
+    private String newestName;
+    static byte[] apkForTest;
+
     Remote(Context c, Store store, Handler main, Host host) throws IOException {
         this.store = store;
         this.main = main;
         this.host = host;
         name = Link.deviceName(c);
+        assets = c.getAssets();
+        try {
+            String[] v = new String(bytes("gsm-app.txt"), StandardCharsets.UTF_8).trim().split(" ");
+            newestCode = Integer.parseInt(v[0]);
+            newestName = v[1];
+        } catch (IOException e) {
+            Log.w("Vistryx", "Geen gsm-app aan boord", e);
+        }
         server = listen();
         new Thread("gsm") { @Override public void run() { accept(); } }.start();
         try {
@@ -85,6 +101,18 @@ final class Remote {
         } catch (IOException e) { // verbinden met het adres kan dan nog
             Log.w("Vistryx", "Gsm's kunnen de tablet niet vanzelf vinden", e);
             if (finder != null) finder.close();
+        }
+    }
+
+    private byte[] bytes(String asset) throws IOException {
+        InputStream in = assets.open(asset);
+        try {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+            return o.toByteArray();
+        } finally {
+            in.close();
         }
     }
 
@@ -435,6 +463,11 @@ final class Remote {
                     if (!known) { prove(Client.this, s); return; }
                     if (s.startsWith("set lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Taal.CODES).contains(s.substring(9))) {
                         host.language(s.substring(9));
+                    } else if (s.matches("version [0-9]{1,9}")) {
+                        if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);
+                    } else if (s.equals("update")) {
+                        try { send(Link.UPDATE, apkForTest != null ? apkForTest : bytes("gsm-app.apk")); }
+                        catch (IOException e) { Log.w("Vistryx", "Gsm-app niet te lezen", e); }
                     } else host.command(s);
                 }
             });

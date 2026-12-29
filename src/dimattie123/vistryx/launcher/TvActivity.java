@@ -2177,6 +2177,8 @@ public class TvActivity extends Activity {
                 mouseY = e.getRawY();
                 if (known) {
                     mouse = true;
+                    root.setPointerIcon(null);
+                    DexHomeService.usbMouseAt(mouseX, mouseY);
                     input(MOUSE);
                     if (active()) return true;
                 }
@@ -2227,12 +2229,18 @@ public class TvActivity extends Activity {
             cursor.setZ(20);
             root.addView(cursor, new FrameLayout.LayoutParams(-2, -2));
         }
+        // Eén pijl tegelijk: die van een usb-muis komt terug zodra ze beweegt.
+        root.setPointerIcon(android.view.PointerIcon.getSystemIcon(this, android.view.PointerIcon.TYPE_NULL));
         cursor.bringToFront();
         cursor.setVisibility(View.VISIBLE);
         cursor.at(cx, cy);
     }
 
-    void hideCursor() { if (cursor != null) cursor.setVisibility(View.GONE); }
+    void hideCursor() {
+        if (cursor == null) return;
+        cursor.setVisibility(View.GONE);
+        root.setPointerIcon(null);
+    }
 
     private boolean cursorShown() { return cursor != null && cursor.getVisibility() == View.VISIBLE; }
 
