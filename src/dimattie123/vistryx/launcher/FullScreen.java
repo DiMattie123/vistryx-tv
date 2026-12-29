@@ -24,7 +24,9 @@ final class FullScreen {
     /** Zo lang na het openen kan het venster nog klein worden. */
     private static final int WATCH = 6000, LOOK = 250;
     /** Zo lang wachten we op een antwoord, en tot een ander venster zijn maat heeft. */
-    private static final int ANSWER = 600, CHANGE = 1200, OPENING = 300;
+    private static final int ANSWER = 600, CHANGE = 1200, OPENING = 200;
+    /** Zo lang wachten we tot de titelbalk zich meldt; daarna tikken we waar ze hoort te staan. */
+    private static final int BAR = 800;
     /** Sluit ons venster zo kort na de tik, dan stond daar een andere knop. */
     private static final int CLOSED = 2500;
 
@@ -106,7 +108,7 @@ final class FullScreen {
             int way = ways[step++];
             if (way == REQUEST) request.run();
             else if (way == BUTTON) {
-                if (a.titleBar() == 0 && SystemClock.uptimeMillis() - asked < CHANGE) { step--; handler.postDelayed(this, 100); return; }
+                if (a.titleBar() == 0 && SystemClock.uptimeMillis() - asked < BAR) { step--; handler.postDelayed(this, 100); return; }
                 if (Dex.noted(a, Dex.NO_BUTTON) || !a.tapFullScreen()) { run(); return; }
                 tapped = SystemClock.uptimeMillis();
                 Report.log("full screen: tapped the button in the title bar, " + a.sizeForReport());

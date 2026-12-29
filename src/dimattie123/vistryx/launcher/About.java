@@ -44,6 +44,7 @@ final class About {
             t("Trillen: voor je controller."),
             t("Wat je instelt, blijft op je toestel. Android kan je instellingen meenemen in je eigen back-up.")));
         if (!Can.keys()) l.add(1, t("Inhoud van apps lezen: op dit toestel kan de dienst enkel klikken en typen in andere apps door te lezen welke knoppen en velden er op het scherm staan. Die inhoud dient om de app te bedienen, er wordt niets van bewaard of verstuurd. Vanaf Android 13 is dit niet nodig."));
+        if (Can.newDex()) l.add(1, t("Plaats van vensters: het nieuwe DeX opent apps in een klein venster. Opende je een app vanuit VISTRYX TV, dan kijkt de dienst waar dat venster staat en tikt hij op de knop voor volledig scherm. Android geeft dat enkel samen met het recht om de inhoud van vensters te lezen. VISTRYX TV leest, bewaart en verstuurt die inhoud niet."));
         if (Can.asksLayers()) l.add(t("Weergeven over andere apps: om de pincode, de muispijl en meldingen boven andere apps te tonen. Je kiest dat zelf."));
         return l.toArray(new String[0]);
     }

@@ -23,7 +23,7 @@ final class Dex {
     static final String EXIT = "android.app.action.EXIT_KNOX_DESKTOP_MODE";
 
     // Samsung toont bij het starten van DeX eerst zijn eigen animatie. Hoe lang die duurt, laat het niet weten.
-    private static final int STARTING = 12000, SAMSUNG = 4000, SETTLE = 1500, QUICK = 1000;
+    private static final int STARTING = 12000, SAMSUNG = 4000, SETTLE = 1500, QUICK = 300;
     private static long firstSignal = -STARTING, lastSignal = -STARTING;
     /** Onze opstartanimatie moet nog spelen voor deze start van DeX. */
     static boolean introDue;

@@ -1253,8 +1253,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 7"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-8"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-8")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 8"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-9"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-9")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1459,7 +1459,7 @@ public class TvTest {
         ActivityController<TvActivity> c = Robolectric.buildActivity(TvActivity.class).setup(); a = c.get();
         c.windowFocusChanged(true);
         if (Can.newDex()) {                                                    // daar is geen animatie van Samsung om op te wachten, en de focus kan uitblijven
-            c.windowFocusChanged(false); assertNotNull(a.splashForTest()); run(500); assertFalse(a.splashForTest().begunForTest()); run(1300); assertTrue(a.splashForTest() == null || a.splashForTest().begunForTest());
+            c.windowFocusChanged(false); assertNotNull(a.splashForTest()); run(100); assertFalse(a.splashForTest().begunForTest()); run(1700); assertTrue(a.splashForTest() == null || a.splashForTest().begunForTest());
             run(3000); c.pause(); c.stop(); c.destroy(); ShDex.on = false; dex = -1; a = null; return;
         }
         assertNotNull(a.splashForTest()); run(1000); assertFalse(a.splashForTest().begunForTest());
@@ -1525,6 +1525,7 @@ public class TvTest {
             assertEquals(TvActivity.class.getName(), i.getComponent().getClassName()); assertTrue(Dex.windowed && Dex.grown);
             c.pause(); c.resume(); Windowed.deny = 99; c.windowFocusChanged(true); run(6000); assertNull("maar een keer", org.robolectric.Shadows.shadowOf((android.app.Application) ctx.getApplicationContext()).getNextStartedActivity());
             // een app in een klein venster vragen we een keer opnieuw, zo groot als het scherm; bedekt ze ons, dan niet
+            org.robolectric.util.ReflectionHelpers.setStaticField(DexHomeService.class, "instance", null); // zonder dienst
             Dex.windowed = false; Intent app = App.intent(new android.content.ComponentName("x.y", "x.y.Main"), false);
             assertTrue(a.start(new Intent(app), false)); assertNotNull(started()); c.windowFocusChanged(false); run(1000); assertNull(started()); run(700);
             i = started(); assertNotNull(i); assertEquals("x.y", i.getComponent().getPackageName()); assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, i.getFlags()); assertTrue(Dex.windowed);
@@ -1571,6 +1572,70 @@ public class TvTest {
         assertFalse(DexHomeService.tapOn(2, 5, 5)); Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected();
         assertTrue(DexHomeService.tapOn(2, 1404, 140)); android.accessibilityservice.GestureDescription g = shadowOf(s).getGesturesDispatched().get(0).description();
         android.graphics.RectF at = new android.graphics.RectF(); g.getStroke(0).getPath().computeBounds(at, true); assertEquals(1404, at.left, .1f); assertEquals(140, at.top, .1f); assertEquals(2, g.getDisplayId()); assertEquals(1, g.getStrokeCount()); s.onDestroy();
+    }
+
+    /** Het scherm van een nagemaakte S26: apps openen in een venster, en de knop in de titelbalk maakt ze groot. */
+    static class Shown implements AppWindow.Screen {
+        Map<Integer, Rect> at = new HashMap<Integer, Rect>(); java.util.Set<String> notes = new java.util.HashSet<String>(); List<String> taps = new ArrayList<String>(); int works = 1; boolean closes; float density = 1;
+        void small(int id) { at.put(id, new Rect(441, 200, 1479, 902)); }
+        public Rect place(int w) { Rect r = at.get(w); return r == null ? null : new Rect(r); }
+        public Rect size() { return new Rect(0, 0, 1920, 1080); }
+        public float density() { return density; }
+        public boolean tap(float x, float y) { taps.add((int) x + "," + (int) y); if (closes) at.clear(); else if (taps.size() == works) for (Rect r : at.values()) r.set(0, 0, 1920, 1080); return true; }
+        public boolean noted(String w) { return notes.contains(w); }
+        public void note(String w) { notes.add(w); }
+    }
+
+    @Test public void smallAppsGoFullScreen() {
+        Shown s = new Shown(); AppWindow w = new AppWindow(s, new android.os.Handler(Looper.getMainLooper()));
+        s.small(5); w.opened("x.y", 5, true); run(3000); assertEquals("niet door ons geopend: afblijven", 0, s.taps.size());
+        w.expect("x.y"); w.opened("andere", 4, true); run(3000); assertEquals(0, s.taps.size());
+        w.opened("x.y", 5, true); run(1000); assertEquals(Arrays.asList("1404,220"), s.taps); run(3000); assertEquals(1, s.taps.size()); assertTrue(Report.text(ctx).contains("last app: small window, now covers the whole screen")); assertFalse(Report.text(ctx).contains("x.y"));
+        s.small(5); w.opened("x.y", 5, true); run(3000); assertEquals("zelf weer klein gemaakt: zo laten", 1, s.taps.size());
+        s.taps.clear(); w.expect("x.y"); w.opened("x.y", 5, true); s.at.get(5).set(0, 0, 1920, 1080); run(3000); assertEquals("al groot", 0, s.taps.size());
+        s.small(5); s.works = 2; w.expect(null); w.opened("android", 5, false); run(1000); assertEquals(0, s.taps.size()); w.opened("x.y", 5, true); run(1000); assertEquals(1, s.taps.size()); run(1500); assertEquals("een tweede tik", 2, s.taps.size()); run(9000); assertEquals(2, s.taps.size());
+        s.taps.clear(); s.works = 9; s.small(5); w.expect("x.y"); w.opened("x.y", 5, true); run(9000); assertEquals("nooit meer dan twee", 2, s.taps.size()); assertTrue(Report.text(ctx).contains("still a small window after 2 taps"));
+        // eerst een ander scherm van de app, en eerst iets ervoor of nog in beweging
+        s.taps.clear(); s.works = 1; s.at.clear(); w.expect("x.y"); w.opened("x.y", 6, true); run(1000); s.small(7); w.opened("x.y", 7, true); s.at.get(7).setEmpty(); run(1000); assertEquals(0, s.taps.size()); s.small(7); run(1000); assertEquals(1, s.taps.size());
+        s.taps.clear(); s.at.clear(); s.at.put(8, new Rect(400, 100, 1438, 802)); w.expect("x.y"); w.opened("x.y", 8, true); run(250); s.at.get(8).offset(20, 0); run(200); assertEquals("schuift nog", 0, s.taps.size()); run(700); assertEquals(Arrays.asList("1383,120"), s.taps);
+        s.taps.clear(); s.density = 2; s.small(8); w.expect("x.y"); w.opened("x.y", 8, true); run(1000); assertEquals(Arrays.asList("1329,240"), s.taps); s.density = 1;
+        // weg na de tik: bij deze app nooit meer, bij andere wel
+        s.taps.clear(); s.at.clear(); s.small(9); s.closes = true; w.expect("x.y"); w.opened("x.y", 9, true); run(600); assertEquals(1, s.taps.size()); w.left(); s.closes = false; s.small(9); w.expect("x.y"); w.opened("x.y", 9, true); run(3000); assertEquals(1, s.taps.size());
+        s.taps.clear(); w.expect("a.b"); w.opened("a.b", 9, true); run(3000); assertEquals(1, s.taps.size());
+        s.taps.clear(); s.small(9); w.expect("a.b"); w.opened("a.b", 9, true); w.left(); run(3000); assertEquals("terug naar ons voor de tik", 0, s.taps.size());
+        s.notes.add(Dex.NO_BUTTON); w.expect("a.b"); w.opened("a.b", 9, true); run(3000); assertEquals(0, s.taps.size());
+    }
+
+    /** Langs de dienst zelf: openen vanuit ons scherm, de melding van Android, en de tik op de juiste plaats. */
+    public static class Placed extends Fake { Rect at = new Rect(441, 200, 1479, 902); int asked; @Override Rect placeOf(int w) { asked = w; return new Rect(at); } }
+    @Test @Config(shadows = ShDex.class) public void serviceEnlargesApps() {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; ctx.getSharedPreferences("dex", 0).edit().clear().commit(); app("Klein", "t.klein", -1, 0);
+        Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000);
+        event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.klein", "t.klein.Main"); run(3000); int before = shadowOf(s).getGesturesDispatched().size(); assertEquals("uit de taakbalk geopend: afblijven", 0, before);
+        assertEquals(Can.newDex(), DexHomeService.expectApp("t.klein")); event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.klein", "t.klein.Main"); run(700);
+        assertEquals(Can.newDex() ? 1 : 0, shadowOf(s).getGesturesDispatched().size());
+        if (Can.newDex()) { android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(0).description().getStroke(0).getPath().computeBounds(at, true); assertEquals(1404, at.left, .1f); assertEquals(220, at.top, .1f); assertEquals(dex, shadowOf(s).getGesturesDispatched().get(0).description().getDisplayId()); }
+        s.onDestroy(); assertFalse(DexHomeService.expectApp("t.klein")); dex = -1;
+    }
+
+    /** Alleen het recht waar het nodig is: Android 13 tot 15 leest geen vensters. */
+    @Test public void readsWindowsOnlyWhereNeeded() throws Exception {
+        android.content.res.XmlResourceParser x = ctx.getResources().getXml(R.xml.service); while (x.next() != org.xmlpull.v1.XmlPullParser.START_TAG) {}
+        String ns = "http://schemas.android.com/apk/res/android"; int sdk = android.os.Build.VERSION.SDK_INT;
+        assertEquals(sdk < 33 || sdk >= 36, x.getAttributeBooleanValue(ns, "canRetrieveWindowContent", false)); assertEquals(sdk >= 36 ? R.string.service_desc_new : sdk >= 33 ? R.string.service_desc : R.string.service_desc_old, x.getAttributeResourceValue(ns, "description", 0));
+        assertEquals(sdk >= 36, Arrays.toString(About.rights()).contains("Plaats van vensters"));
+    }
+
+    /** Echte vensters van Android: juiste venster, titelbalk erbij, en niets als er een ander venster voor ligt. */
+    @Test @Config(shadows = ShDex.class) public void findsTheWindow() {
+        if (!Can.newDex()) return;
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected();
+        android.view.accessibility.AccessibilityWindowInfo a = win(5, 3, new Rect(441, 200, 1479, 902)), b = win(6, 2, new Rect(0, 0, 1920, 1080));
+        shadowOf(s).setWindowsOnDisplay(dex, Arrays.asList(a, b)); assertEquals(new Rect(441, 200, 1479, 902), s.placeOf(5)); assertNull(s.placeOf(9)); assertEquals(new Rect(0, 0, 1920, 1080), s.placeOf(6));
+        shadowOf(a).setFocused(true); assertTrue("bedekt", s.placeOf(6).isEmpty()); s.onDestroy(); dex = -1;
+    }
+    static android.view.accessibility.AccessibilityWindowInfo win(int id, int layer, Rect at) {
+        android.view.accessibility.AccessibilityWindowInfo w = android.view.accessibility.AccessibilityWindowInfo.obtain(); org.robolectric.shadows.ShadowAccessibilityWindowInfo h = shadowOf(w); h.setId(id); h.setLayer(layer); h.setType(1); h.setBoundsInScreen(at); return w;
     }
 
     @Test public void appsAskForTheWholeScreen() {

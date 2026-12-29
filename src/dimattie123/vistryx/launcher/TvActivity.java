@@ -342,8 +342,9 @@ public class TvActivity extends Activity {
     @android.annotation.TargetApi(30)
     boolean tapFullScreen() {
         android.graphics.Rect r = getWindowManager().getCurrentWindowMetrics().getBounds();
-        int h = titleBar();
-        return h > 0 && front && DexHomeService.tapOn(Dex.display(this).getDisplayId(), r.right - FULL_BUTTON * h / BAR, r.top + h / 2f);
+        // Soms zegt Samsung dat er geen titelbalk is terwijl ze er staat.
+        float h = titleBar() > 0 ? titleBar() : BAR * getResources().getDisplayMetrics().density;
+        return front && DexHomeService.tapOn(Dex.display(this).getDisplayId(), r.right - FULL_BUTTON * h / BAR, r.top + h / 2f);
     }
 
     private final Runnable introWhenReady = new Runnable() {
@@ -1074,9 +1075,11 @@ public class TvActivity extends Activity {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             int d = Dex.display(this).getDisplayId();
+            // De dienst tikt op Samsungs knop. Zonder dienst vragen we de app hieronder zelf nog eens.
+            boolean service = !isPreview() && DexHomeService.expectApp(i.getComponent() != null ? i.getComponent().getPackageName() : i.getPackage());
             startActivity(i, isPreview() ? null : Dex.fullscreen(this, d));
             lastLaunch = SystemClock.uptimeMillis();
-            opened = Can.newDex() && !isPreview() && !Dex.windowed && i.getComponent() != null && Intent.ACTION_MAIN.equals(i.getAction()) ? new Intent(i) : null;
+            opened = Can.newDex() && !service && !isPreview() && !Dex.windowed && i.getComponent() != null && Intent.ACTION_MAIN.equals(i.getAction()) ? new Intent(i) : null;
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             if (complain) Toast.makeText(this, t("Dit kon niet geopend worden."), Toast.LENGTH_LONG).show();

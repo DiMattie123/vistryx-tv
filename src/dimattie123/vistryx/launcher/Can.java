@@ -69,7 +69,7 @@ final class Can {
         l.add(new Item(t("Vanzelf openen met DeX"), newDex() ? OTHER : FULL, newDex()
                 ? t("VISTRYX TV wacht tot het bureaublad van het nieuwe DeX verschijnt. Je ziet dat eerst even.") : t("Met de dienst van VISTRYX TV.")));
         l.add(new Item(t("Volledig scherm"), newDex() ? OTHER : FULL, newDex()
-                ? t("VISTRYX TV vraagt het hele scherm. Andere apps kunnen in het nieuwe DeX toch in een venster openen. Maak ze dan zelf groot.") : t("De balken van DeX verdwijnen in VISTRYX TV.")));
+                ? t("Met de dienst van VISTRYX TV gaan VISTRYX TV en de apps die je er opent vanzelf naar volledig scherm. Lukt dat bij een app niet, maak ze dan zelf groot.") : t("De balken van DeX verdwijnen in VISTRYX TV.")));
         l.add(new Item(t("Controller, muis en toetsenbord in VISTRYX TV"), FULL, t("Werkt op elk toestel.")));
         l.add(new Item(t("Joystick als muis in andere apps"), stick() ? FULL : NO, stick() ? t("Met de dienst van VISTRYX TV.")
                 : t("Kan pas vanaf Android 14. In veel apps werkt de joystick wel als pijltjes.")));

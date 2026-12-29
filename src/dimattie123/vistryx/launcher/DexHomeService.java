@@ -17,6 +17,7 @@ import android.content.res.Configuration;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.media.AudioManager;
 import android.os.Handler;
@@ -366,6 +367,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (on != target) return;
         } else if (desktop && target != Display.DEFAULT_DISPLAY && !p.equals("com.sec.android.app.desktoplauncher")) {
             return;
+        }
+        if (Can.newDex()) {
+            if (desktop || TvActivity.class.getName().contentEquals(e.getClassName())) appWindow.left();
+            else appWindow.opened(p, e.getWindowId(), getPackageManager().getLaunchIntentForPackage(p) != null);
         }
         if (!p.equals(front)) {
             front = p;
@@ -872,6 +877,57 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (x1 != x2 || y1 != y2) p.lineTo(x2, y2);
         return dispatchGesture(where(new GestureDescription.Builder())
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, ms)).build(), cb, handler);
+    }
+
+    // ---------------------------------------------------------------- andere apps op volledig scherm
+
+    private final AppWindow appWindow = new AppWindow(new AppWindow.Screen() {
+        @Override public Rect place(int window) { return placeOf(window); }
+        @Override public Rect size() {
+            android.graphics.Point p = new android.graphics.Point();
+            Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
+            if (d != null) d.getRealSize(p);
+            return new Rect(0, 0, p.x, p.y);
+        }
+        @Override public float density() {
+            Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
+            return d == null ? 1 : createDisplayContext(d).getResources().getDisplayMetrics().density;
+        }
+        // Ligt onze laag met de muispijl er, dan moet die eerst opzij.
+        @Override public boolean tap(float x, float y) { return guarding && screenId == targetDisplay() ? gesture(x, y, x, y, 50, null) : tapOn(targetDisplay(), x, y); }
+        @Override public boolean noted(String what) { return Dex.noted(DexHomeService.this, what); }
+        @Override public void note(String what) { Dex.note(DexHomeService.this, what); }
+    }, handler);
+
+    /** We openen nu een app. Geeft false als de dienst ze niet groot kan maken. */
+    static boolean expectApp(String pkg) {
+        if (instance == null || !Can.newDex() || instance.targetDisplay() <= Display.DEFAULT_DISPLAY) return false;
+        instance.appWindow.expect(pkg);
+        return true;
+    }
+
+    /** Enkel de plaats van het venster: van wat erin staat vragen we niets op. */
+    @android.annotation.TargetApi(30)
+    Rect placeOf(int window) {
+        android.util.SparseArray<java.util.List<android.view.accessibility.AccessibilityWindowInfo>> all = getWindowsOnAllDisplays();
+        java.util.List<android.view.accessibility.AccessibilityWindowInfo> here = all == null ? null : all.get(targetDisplay());
+        if (here == null) return null;
+        for (android.view.accessibility.AccessibilityWindowInfo w : here) {
+            if (w.getId() != window) continue;
+            Rect r = new Rect();
+            for (android.view.accessibility.AccessibilityWindowInfo o : here)
+                if (o.getLayer() > w.getLayer() && o.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && (o.isFocused() || o.isActive())) return r;
+            w.getBoundsInScreen(r);
+            // Android kan de titelbalk hier weglaten, want die is van het systeem. Het buitenste kader van de app telt hem wel mee.
+            android.view.accessibility.AccessibilityNodeInfo frame = w.getRoot();
+            if (frame != null) {
+                Rect f = new Rect();
+                frame.getBoundsInScreen(f);
+                if (f.left == r.left && f.right == r.right && f.top < r.top) r.top = f.top;
+            }
+            return r;
+        }
+        return null;
     }
 
     /** Een tik op om het even welke plaats van een scherm, ook buiten onze eigen vensters. */
@@ -1453,6 +1509,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store.paused(false);
         hideCursor();
         TvActivity.lastLaunch = SystemClock.uptimeMillis();
+        expectApp(n.getPackageName());
         try {
             startActivity(App.start(this, store, n, Running.list(this, store).contains(n.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     Dex.fullscreen(this, targetDisplay()));
@@ -1470,6 +1527,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store.paused(false);
         hideCursor();
         TvActivity.lastLaunch = SystemClock.uptimeMillis();
+        expectApp(null);
         Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         android.os.Bundle where = Dex.fullscreen(this, targetDisplay());
         boolean ok = false;

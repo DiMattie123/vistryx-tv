@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
-VERSION_CODE=${VERSION_CODE:-8} VERSION_NAME=${VERSION_NAME:-test-8}
+VERSION_CODE=${VERSION_CODE:-9} VERSION_NAME=${VERSION_NAME:-test-9}
 rm -rf out && mkdir -p out/gen out/classes
 aapt2 compile --dir res -o out/res.zip
 aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --min-sdk-version 26 --target-sdk-version 34 \
