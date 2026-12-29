@@ -554,8 +554,28 @@ final class SettingsMenu {
             for (Ambient.Kind k : styles) if (k.file.equals(store.sounds())) name = t(k.name);
             p.item(t("Geluidseffecten"), name, new Runnable() { @Override public void run() { effects(-1, a.panelFocus()); } });
         }
+        final boolean music = store.musicPlayer();
+        p.check(t("Muziekspeler op het startscherm"), t("Verschijnt zodra er muziek speelt"), music, new Runnable() {
+            @Override public void run() { int at = a.panelFocus(); store.musicPlayer(!music); a.followMusic(true); a.changed(); sound(at); }
+        });
+        if (music) p.item(t("Titel en hoes van de muziek"), MusicAccess.granted(a) ? t("Aan") : t("Uit. Hiervoor is een toestemming nodig"), new Runnable() {
+            @Override public void run() { musicTitles(a.panelFocus()); }
+        });
         p.item(t("Meer geluidsinstellingen"), t("Opent Android"), android(Settings.ACTION_SOUND_SETTINGS));
         p.show(focus);
+    }
+
+    /** Uitleg voor je naar Android gaat: daar klinkt de toestemming veel ruimer dan wat we ermee doen. */
+    private void musicTitles(final int from) {
+        TvActivity.Panel p = a.panel(t("Titel en hoes van de muziek"), new Runnable() { @Override public void run() { sound(from); } });
+        p.note(t("Android geeft de titel, de artiest en de hoes enkel aan apps met toegang tot meldingen. VISTRYX TV gebruikt die toegang alleen voor de muziekspeler, leest je meldingen niet en bewaart of verstuurt niets.\n\nZonder die toegang werken de knoppen van de speler ook."));
+        p.item(MusicAccess.granted(a) ? t("Toegang uitzetten in Android") : t("Toegang geven in Android"), t("Zet VISTRYX TV Test aan of uit bij toegang tot meldingen"), new Runnable() {
+            @Override public void run() {
+                if (!a.start(MusicAccess.page(a, true), false) && !a.start(MusicAccess.page(a, false), false)) a.start(new Intent(Settings.ACTION_SETTINGS), true);
+            }
+        });
+        p.show(0);
+        page = null;
     }
 
     /** Kies je een geluid, dan hoor je het meteen. */

@@ -17,4 +17,5 @@
         <item name="android:colorAccent">#8AB4F8</item>
     </style>
     <string name="service_desc_old">Works only in Samsung DeX. Opens VISTRYX TV as soon as DeX starts and shows an on-screen keyboard when you pick a text field with the controller.\n\nFor this the service sees which app is in front, which buttons you press and what you click, and it can click and type. On this Android version it can only do that by also reading the buttons and fields of the app in front. It stores none of that and sends nothing to the internet.\n\nWhen you close an app from VISTRYX TV, the service opens that app\'s page in Settings and taps Force stop. For this it reads that page. Android only allows this together with the right to read every screen. The service does not read, store or send anything else.\n\nIf you turn on the phone remote in VISTRYX TV, the service listens for your phone on your own Wi-Fi.</string>
+    <string name="music_access">VISTRYX TV Test, song title and cover only</string>
 </resources>

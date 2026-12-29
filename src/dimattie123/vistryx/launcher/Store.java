@@ -168,6 +168,10 @@ final class Store {
     boolean openRow() { return p.getBoolean("openRow", true); }
     void openRow(boolean v) { p.edit().putBoolean("openRow", v).apply(); }
 
+    /** De muziekspeler op het startscherm, zolang er muziek speelt. */
+    boolean musicPlayer() { return p.getBoolean("musicPlayer", true); }
+    void musicPlayer(boolean v) { p.edit().putBoolean("musicPlayer", v).apply(); }
+
     /** Om de zoveel minuten een andere achtergrond? */
     boolean rotate() { return p.getBoolean("rotate", false); }
     void rotate(boolean v) { p.edit().putBoolean("rotate", v).apply(); }

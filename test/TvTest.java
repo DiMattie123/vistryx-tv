@@ -1261,8 +1261,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 11"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-12"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-12")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 12"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-13"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-13")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -2005,6 +2005,58 @@ public class TvTest {
             ac.newIntent(new Intent()); settle(); assertEquals("[zacht5]", heard.toString());
             key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Zacht"); choose("Uit"); heard.clear(); key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("[]", heard.toString());
         } finally { Sounds.speaker = was; }
+    }
+
+    void plays(int content) {
+        android.media.AudioManager m = ctx.getSystemService(android.media.AudioManager.class);
+        shadowOf(m).setActivePlaybackConfigurationsFor(content < 0 ? new ArrayList<android.media.AudioAttributes>() : Arrays.asList(
+            new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(content).build()), true); run(400);
+    }
+    View music(String tag) { return a.getWindow().getDecorView().findViewWithTag("music:" + tag); }
+
+    @Test public void musicPlayerWithoutAccess() {
+        start(); android.media.AudioManager m = ctx.getSystemService(android.media.AudioManager.class); String home = focus();
+        assertFalse(a.musicForTest().shown); key(KeyEvent.KEYCODE_DPAD_UP); assertFalse(String.valueOf(focused2().getTag()).startsWith("music:")); key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(home, focus());
+        plays(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION); assertFalse("eigen geluid", a.musicForTest().shown);
+        plays(android.media.AudioAttributes.CONTENT_TYPE_MOVIE); assertFalse("film", a.musicForTest().shown);
+        plays(android.media.AudioAttributes.CONTENT_TYPE_MUSIC); assertTrue(a.musicForTest().playing); assertTrue(music("play").isShown()); assertEquals("focus blijft", home, focus()); shot("89-muziek");
+        key(KeyEvent.KEYCODE_DPAD_UP); assertEquals("music:play", focused2().getTag()); assertEquals("Pauzeren", String.valueOf(focused2().getContentDescription())); shot("90-muziek-focus");
+        shadowOf(m).clearDispatchedMediaKeyEvents();
+        key(A); assertEquals(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, shadowOf(m).getDispatchedMediaKeyEvents().get(0).getKeyCode());
+        plays(-1); assertTrue(a.musicForTest().shown); assertEquals("Afspelen", String.valueOf(music("play").getContentDescription())); assertEquals("music:play", focused2().getTag());
+        key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("geen app bekend", "music:back", focused2().getTag());
+        key(KeyEvent.KEYCODE_DPAD_RIGHT); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("music:next", focused2().getTag());
+        a.rebuild(); settle(); assertEquals("music:next", focused2().getTag());
+        run(11 * 60000); assertFalse(a.musicForTest().shown); assertEquals(home, focus());
+        // Uitzetten in de instellingen
+        plays(android.media.AudioAttributes.CONTENT_TYPE_MUSIC); assertTrue(music("play").isShown());
+        key(KeyEvent.KEYCODE_BUTTON_START); if (focus().equals(home)) key(KeyEvent.KEYCODE_BUTTON_START); /* de eerste wekt het rustscherm */ choose("Geluid"); shot("91-muziek-instelling"); choose("Muziekspeler op het startscherm: aan"); assertEquals("Muziekspeler op het startscherm: uit", focus()); a.closeOverlay(); settle();
+        assertNull(music("play")); key(KeyEvent.KEYCODE_DPAD_UP); assertTrue(String.valueOf(focused2().getTag()).startsWith("tab:"));
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Muziekspeler op het startscherm: uit"); choose("Titel en hoes van de muziek: Uit. Hiervoor is een toestemming nodig"); shot("92-muziek-toegang");
+        choose("Toegang geven in Android"); assertTrue(started().getAction().contains("NOTIFICATION_LISTENER"));
+        a.closeOverlay(); settle(); assertTrue(music("play").isShown());
+    }
+
+    @Test public void musicPlayerWithTitles() {
+        android.app.NotificationManager n = ctx.getSystemService(android.app.NotificationManager.class);
+        android.media.session.MediaSessionManager ms = ctx.getSystemService(android.media.session.MediaSessionManager.class);
+        shadowOf(n).setNotificationListenerAccessGranted(MusicAccess.name(ctx), true);
+        if (android.os.Build.VERSION.SDK_INT < 27) android.provider.Settings.Secure.putString(ctx.getContentResolver(), "enabled_notification_listeners", MusicAccess.name(ctx).flattenToString());
+        start(); assertTrue(MusicAccess.granted(ctx)); String home = focus();
+        android.media.session.MediaController c = new android.media.session.MediaController(ctx, new android.media.session.MediaSession(ctx, "x").getSessionToken());
+        shadowOf(c).setPackageName("t.disney");
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(0xFFCC5533);
+        shadowOf(c).setMetadata(new android.media.MediaMetadata.Builder().putString("android.media.metadata.TITLE", "Een heel lang liedje dat niet op één regel past").putString("android.media.metadata.ARTIST", "De Band")
+            .putLong("android.media.metadata.DURATION", 200000).putBitmap("android.media.metadata.ALBUM_ART", b).build());
+        android.media.session.PlaybackState.Builder st = new android.media.session.PlaybackState.Builder();
+        shadowOf(c).setPlaybackState(st.setState(3, 50000, 0).build());
+        shadowOf(ms).addController(c); run(400);
+        Music m = a.musicForTest(); assertTrue(m.playing); assertEquals("De Band", m.artist); assertNotNull(m.cover); assertEquals(.25f, m.progress(), .05f); assertEquals(home, focus()); shot("93-muziek-titel");
+        key(KeyEvent.KEYCODE_DPAD_UP); assertEquals("music:play", focused2().getTag()); key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("music:open", focused2().getTag()); shot("94-muziek-hoes");
+        shadowOf(c).setPlaybackState(st.setState(2, 60000, 0).build()); a.musicForTest().start(); run(400); assertTrue(m.shown); assertFalse(m.playing); assertEquals("De Band", m.artist); assertEquals("music:open", focused2().getTag());
+        key(A); assertEquals("t.disney", started().getComponent().getPackageName()); away();
+        // De app is dicht: niets meer om te hervatten.
+        shadowOf(ms).clearControllers(); a.musicForTest().start(); run(400); assertFalse(m.shown); assertFalse(String.valueOf(focused2().getTag()).startsWith("music:"));
     }
 
     @Test public void ambientSound() {

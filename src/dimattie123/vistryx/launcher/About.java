@@ -41,6 +41,7 @@ final class About {
             Can.sdk >= 31 ? t("Bluetooth: om een controller, muis of toetsenbord te zoeken en te koppelen.")
                     : t("Bluetooth en locatie: om een controller, muis of toetsenbord te zoeken. Op dit toestel hoort bluetooth zoeken bij de locatie. VISTRYX TV vraagt je plaats nooit op."),
             t("Apps verwijderen: enkel als jij dat kiest, en Android vraagt het je nog eens."),
+            t("Toegang tot meldingen: enkel als jij die geeft, om de titel, de artiest en de hoes van spelende muziek te tonen. Android geeft dat niet apart. VISTRYX TV leest je meldingen niet en bewaart of verstuurt niets. Zonder die toegang werken de knoppen van de muziekspeler ook."),
             t("Trillen: voor je controller."),
             t("Wat je instelt, blijft op je toestel. Android kan je instellingen meenemen in je eigen back-up.")));
         if (!Can.keys()) l.add(1, t("Inhoud van apps lezen: op dit toestel kan de dienst enkel klikken en typen in andere apps door te lezen welke knoppen en velden er op het scherm staan. Die inhoud dient om de app te bedienen, er wordt niets van bewaard of verstuurd."));
