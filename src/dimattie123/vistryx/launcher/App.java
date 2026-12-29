@@ -184,6 +184,23 @@ final class App {
         return a;
     }
 
+    /** Dezelfde tegel op een andere maat, met een eigen exemplaar van het icoon: dit loopt naast het tekenen. Null als dat niet lukt. */
+    Bitmap larger(Context c, int w, int h) {
+        try {
+            App a = new App();
+            a.id = id;
+            a.style = style;
+            PackageManager pm = c.getPackageManager();
+            a.icon = pm.getActivityIcon(component);
+            if (a.auto(c, w, h)) return a.card;
+            a.render(w, h, pm.getActivityBanner(component));
+            return a.card;
+        } catch (PackageManager.NameNotFoundException | RuntimeException | OutOfMemoryError e) {
+            android.util.Log.w("Vistryx", "Geen grotere tegel: " + id, e);
+            return null;
+        }
+    }
+
     @SuppressWarnings("deprecation")
     static int kind(String key, ApplicationInfo ai) {
         for (String m : MEDIA_NAMES) {

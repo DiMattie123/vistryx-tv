@@ -35,6 +35,9 @@ final class ZoomView extends View {
         setClickable(true); // geen klikken naar wat eronder ligt
     }
 
+    /** Meteen het eindbeeld: de zwevende kaart lag erover. */
+    void full() { t = 1; setVisibility(VISIBLE); invalidate(); }
+
     void open(Runnable end) { run(1, OPEN_MS, end); }
 
     /** Krimpt terug naar de tegel, of vervaagt als die er niet meer is. */

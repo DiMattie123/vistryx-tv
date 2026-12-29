@@ -10,5 +10,6 @@ public class PreviewActivity extends TvActivity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         super.onCreate(b);
     }
-    @Override boolean isPreview() { return true; }
+    /** Enkel voor de tests: zich gedragen als het echte tv-scherm. */ static boolean asTv;
+    @Override boolean isPreview() { return !asTv; }
 }

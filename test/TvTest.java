@@ -1585,7 +1585,7 @@ public class TvTest {
         public boolean tap(float x, float y) { taps.add((int) x + "," + (int) y); if (closes) at.clear(); else if (taps.size() == works) for (Rect r : at.values()) r.set(0, 0, 1920, 1080); return true; }
         public boolean noted(String w) { return notes.contains(w); }
         public void note(String w) { notes.add(w); }
-        int appeared, finished; public void appeared() { appeared++; } public void finished() { finished++; }
+        int appeared, finished; public void appeared() { appeared++; } public void finished(boolean l) { finished++; large = l; } boolean large;
     }
 
     @Test public void smallAppsGoFullScreen() {
@@ -1634,28 +1634,41 @@ public class TvTest {
     /** Het kleine venster zit achter onze openingsanimatie, die tikken doorlaat en weggaat zodra de app groot is. */
     @Test @Config(shadows = ShDex.class) public void openingAnimation() {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; ctx.getSharedPreferences("dex", 0).edit().clear().commit(); app("Klein", "t.klein", -1, 0); int W = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
-        Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); Drawable d = new Letter("K", 0xFF1DB954, true);
-        DexHomeService.cover("Klein", d, 0xFF1DB954, false); assertNull("zonder app geen animatie", s.openingForTest());
-        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", d, 0xFF1DB954, false);
-        if (!Can.newDex()) { assertNull("ouder DeX opent al groot", s.openingForTest()); s.onDestroy(); dex = -1; return; }
-        OpeningView v = s.openingForTest(); assertNotNull(v); assertEquals("Klein wordt geopend", v.getContentDescription()); int fl = ((android.view.WindowManager.LayoutParams) v.getLayoutParams()).flags; assertTrue("tikken gaan erdoor", (fl & android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0 && (fl & android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0);
-        run(300); assertSame("wacht op een trage app", v, s.openingForTest()); event(s, W, "t.klein", "t.klein.Main"); assertEquals("meteen getikt", 1, shadowOf(s).getGesturesDispatched().size()); assertNotNull(s.openingForTest());
-        s.at.set(0, 0, 1920, 1080); run(600); assertNull("weg zodra de app groot is", s.openingForTest());
-        // lukt het niet, dan hooguit twee tellen over het venster, ook als de app intussen een ander scherm toont
-        s.at.set(441, 200, 1479, 902); DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", null, 0xFF1DB954, false); event(s, W, "t.klein", "t.klein.Main"); run(1000); assertNotNull(s.openingForTest()); run(1100); assertNull(s.openingForTest());
-        // geen app, terug naar ons scherm, en een nieuwe opening tijdens de vorige
-        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", d, 0xFF1DB954, true); run(5400); assertNull(s.openingForTest());
-        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Klein", d, 0xFF1DB954, true); DexHomeService.uncover(); run(400); assertNull(s.openingForTest());
-        DexHomeService.expectApp("t.klein"); DexHomeService.cover("Een", d, 0, false); DexHomeService.expectApp("t.klein"); DexHomeService.cover("Twee", d, 0, false); run(1000); assertEquals("Twee wordt geopend", s.openingForTest().getContentDescription());
-        s.onDestroy(); assertNull(s.openingForTest()); DexHomeService.uncover(); dex = -1;
+        OpeningView.moving = false;
+        Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); App a = tile("Klein", 0xFF1DB954, 320, 180); android.graphics.RectF from = new android.graphics.RectF(80, 518, 406, 704);
+        try {
+            if (!Can.newDex()) { assertFalse("ouder DeX opent al groot", DexHomeService.cover(a, from)); assertNull(s.openingForTest()); return; }
+            assertTrue(DexHomeService.cover(a, from)); OpeningView v = s.openingForTest(); assertNotNull(v); assertEquals("Klein wordt geopend", v.getContentDescription()); int fl = ((android.view.WindowManager.LayoutParams) v.getLayoutParams()).flags; assertTrue("tikken gaan erdoor", (fl & android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0 && (fl & android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0);
+            run(300); DexHomeService.expectApp("t.klein"); assertSame("de app openen laat de kaart staan", v, s.openingForTest());
+            run(1500); assertSame("wacht op een trage app", v, s.openingForTest()); event(s, W, "t.klein", "t.klein.Main"); run(400); assertEquals("getikt", 1, shadowOf(s).getGesturesDispatched().size()); assertSame(v, s.openingForTest());
+            s.at.set(0, 0, 1920, 1080); run(1200); assertNull("weg zodra de app groot is", s.openingForTest());
+            // lukt het niet, dan hooguit twee tellen over het venster
+            s.at.set(441, 200, 1479, 902); DexHomeService.cover(a, null); DexHomeService.expectApp("t.klein"); event(s, W, "t.klein", "t.klein.Main"); run(1500); assertNotNull(s.openingForTest()); run(1000); assertNull(s.openingForTest());
+            // geen app, terug naar ons scherm, en een nieuwe opening tijdens de vorige
+            DexHomeService.cover(a, from); DexHomeService.expectApp("t.klein"); run(4800); assertNotNull(s.openingForTest()); run(600); assertNull(s.openingForTest());
+            DexHomeService.cover(a, from); DexHomeService.uncover(); run(400); assertNull(s.openingForTest());
+            DexHomeService.cover(tile("Een", 0, 320, 180), from); run(100); DexHomeService.cover(tile("Twee", 0, 320, 180), from); run(1000); assertEquals("Twee wordt geopend", s.openingForTest().getContentDescription());
+        } finally { s.onDestroy(); assertNull(s.openingForTest()); DexHomeService.uncover(); OpeningView.moving = true; dex = -1; }
     }
+    /** Van de druk op de tegel tot de app: de kaart ligt over ons scherm, de app opent pas als alles bedekt is, en terug klopt het beeld weer. */
+    @Test @Config(shadows = ShDex.class) public void openingFromTheTile() throws Exception {
+        if (!Can.newDex()) return;
+        start(); dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = true; Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(3000); OpeningView.moving = false;
+        try {
+            assertEquals("Disney+", focus()); started(); PreviewActivity.asTv = true; ev(0, A, 0); ev(1, A, 0); OpeningView v = s.openingForTest(); assertNotNull(v); assertNotNull(a.zoomForTest()); assertEquals(View.INVISIBLE, a.zoomForTest().getVisibility()); assertNull(started()); run(300); assertNull("nog niet bedekt", started());
+            run(200); assertNotNull("app geopend", started()); assertEquals(View.VISIBLE, a.zoomForTest().getVisibility()); Thread.sleep(400); run(200); draw(v, 5, 0); assertNotNull("scherpe tegel", v.detailForTest()); assertEquals(v.cardWidth(), v.detailForTest().getWidth());
+            run(3000); assertNull("app kwam niet: terug", a.zoomForTest()); assertNull(s.openingForTest()); assertEquals("Disney+", focus());
+        } finally { PreviewActivity.asTv = false; OpeningView.moving = true; s.onDestroy(); dex = -1; }
+    }
+    static App tile(String name, int color, int w, int h) { App a = new App(); a.id = "t.klein/t.klein.Main"; a.label = name; a.color = color; a.card = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(a.card); c.drawColor(color | 0xFF000000); Drawable d = new Letter(name.substring(0, 1), 0xFFFFFFFF, false); d.setBounds(w / 3, h / 5, w * 2 / 3, h * 4 / 5); d.draw(c); return a; }
 
-    /** Beelden om na te kijken. */
+    /** Beelden om na te kijken: vlucht, wachten, en opengaan boven een (hier groene) app. */
     @Test public void openingLooks() throws Exception {
-        String[] names = {"Disney+", "Een heel lange naam van een app die nooit op een regel van het scherm past, ook niet als je ze heel klein zou schrijven, dus ze stopt"}; int[] colors = {0xFF113CCF, 0xFFFF5500};
-        for (int i = 0; i < 2; i++) { OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Taal.t("{0} wordt geopend", names[i]), new Letter(names[i].substring(0, 1), 0xFFFFFFFF, false), colors[i], 2, 1920); v.layout(0, 0, 1920, 1080);
-            for (int t : new int[] {0, 250, 700}) { run(t == 0 ? 0 : t == 250 ? 250 : 450); Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); v.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream("/tmp/shots/opening-" + i + "-" + t + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } } }
+        OpeningView.moving = false; String[] names = {"Disney+", "Een heel lange naam van een app die nooit op een regel van het scherm past, ook niet als je ze heel klein zou schrijven, dus ze stopt"}; int[] colors = {0xFF113CCF, 0xFFFF5500};
+        try { for (int i = 0; i < 2; i++) { App a = tile(names[i], colors[i], 326, 186); OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Taal.t("{0} wordt geopend", names[i]), a.card, a.color, i == 0 ? new android.graphics.RectF(80, 518, 406, 704) : null, 2, 1920, 1080); v.layout(0, 0, 1920, 1080); int before = 0;
+            for (int t : new int[] {80, 280, 410, 1100, 1300, 1450, 1600}) { run(t - before); before = t; if (t == 410) v.detail(tile(names[i], colors[i], 680, 388).card); if (t == 1100) { draw(v, i, t); v.leave(i == 0, new Runnable() { public void run() {} }); continue; } draw(v, i, t); } } } finally { OpeningView.moving = true; }
     }
+    static void draw(View v, int i, int t) throws Exception { Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF2E7D32); v.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream("/tmp/shots/opening-" + i + "-" + t + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
 
     /** Alleen het recht waar het nodig is: Android 13 tot 15 leest geen vensters. */
     @Test public void readsWindowsOnlyWhereNeeded() throws Exception {

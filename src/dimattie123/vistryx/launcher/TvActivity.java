@@ -1127,11 +1127,21 @@ public class TvActivity extends Activity {
         zoom.setZ(30);
         root.addView(zoom, new FrameLayout.LayoutParams(-1, -1));
         sound();
-        zoom.open(new Runnable() {
+        Runnable go = new Runnable() {
             @Override public void run() {
                 if (launch(a)) handler.postDelayed(notAway, 2500); else returned();
             }
-        });
+        };
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        android.graphics.RectF onScreen = new android.graphics.RectF(from);
+        onScreen.offset(at[0], at[1]);
+        if (isPreview() || Can.sim || !DexHomeService.cover(a, onScreen)) { zoom.open(go); return; }
+        // Onder de zwevende kaart; voor de weg terug begint het beeld weer hier.
+        zoom.setVisibility(View.INVISIBLE);
+        final ZoomView z = zoom;
+        handler.postDelayed(new Runnable() { @Override public void run() { if (zoom == z) z.full(); } }, OpeningView.DARK);
+        handler.postDelayed(go, OpeningView.DARK);
     }
 
     /** De app kwam niet vooraan. */
@@ -1198,7 +1208,6 @@ public class TvActivity extends Activity {
         if (start(i, true) && !Can.sim) {
             Running.opened(this, store, a.component.getPackageName());
             dirty = true;
-            if (zoom != null) DexHomeService.cover(a.label, a.icon, a.color, false);
             return true;
         }
         return false;

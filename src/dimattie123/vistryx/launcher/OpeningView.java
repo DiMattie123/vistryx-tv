@@ -1,82 +1,165 @@
 // Gemaakt door DiMattie123 · © 2026
 package dimattie123.vistryx.launcher;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.View;
+import android.view.animation.PathInterpolator;
 
 /**
- * Ligt over een app zolang ze op het nieuwe DeX nog in een klein venster staat. Begint precies waar ZoomView eindigt (de
- * tegel die uitgroeide tot het hele scherm), toont dan welke app opent, en vervaagt zodra de app groot is.
+ * De zwevende kaart: ligt over een app zolang ze op het nieuwe DeX nog in een klein venster staat. De tegel vliegt naar het
+ * midden, een glans loopt erover, en zodra de app groot is, gaat de kaart open tot het hele scherm en zie je de app erin.
  */
 final class OpeningView extends View {
-    static final int GONE_MS = 260;
-    /** Zo lang duurt een ronde van de lichtboog, en zo laat komt de tekst: opent een app meteen, dan flitst er niets voorbij. */
-    private static final int ROUND = 1100, TEXT = 180, FADE = 220;
+    /** Eerst licht de tegel kort op bij de klik, dan vertrekt ze. Vanaf DARK is alles erachter bedekt en mag de app openen. */
+    static final int PRESS = 160, DARK = PRESS + 300;
+    static final int OPEN_MS = 420, FADE_MS = 200;
+    private static final int FLY = 380, TEXT = 420, TEXT_MS = 240, SHINE = 1300, SHARP = 160;
+    /** De tests zetten dit uit, anders loopt hun klok mee met elk beeld. */
+    static boolean moving = true;
 
-    private final Drawable icon;
-    private final float u;
-    private final int color, base;
+    private final float u, wide, high;
+    private final int color, dark;
+    private final boolean still;
     private final CharSequence text;
-    private final Paint back = new Paint(), ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF from, card = new RectF();
+    private final Paint back = new Paint(), glow = new Paint(), shine = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tile = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), sharp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final TextPaint words = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final long start = SystemClock.uptimeMillis();
-    private boolean leaving;
+    private final Matrix place = new Matrix();
+    private final Path hole = new Path();
+    private final PathInterpolator ease = new PathInterpolator(.65f, 0, .35f, 1);
+    private final int bw, bh;
+    private Bitmap detail;
+    private long start, leave, detailAt;
+    private boolean large;
+    private Runnable end;
 
-    OpeningView(Context c, String text, Drawable icon, int color, float u, int width) {
+    /** Zonder from (geopend vanaf de gsm) komt de kaart zacht op in het midden. */
+    OpeningView(Context c, String text, Bitmap small, int color, RectF from, float u, int width, int height) {
         super(c);
-        this.icon = icon;
         this.u = u;
         this.color = color;
-        base = App.mix(color, 0xFF0E1116, .72f);
-        words.setTextSize(19 * u);
+        dark = App.mix(color, 0xFF07080D, .8f);
+        bw = small.getWidth();
+        bh = small.getHeight();
+        wide = 340 * u;
+        high = wide * bh / bw;
+        still = from == null;
+        float x = width / 2f, y = height / 2f;
+        this.from = still ? new RectF(x - wide * .42f, y - high * .42f, x + wide * .42f, y + high * .42f) : new RectF(from);
+        tile.setShader(new BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        back.setShader(new RadialGradient(x, y, width * .58f, App.mix(color, 0xFF0A0C14, .74f), dark, Shader.TileMode.CLAMP));
+        glow.setShader(new RadialGradient(0, 0, 1, new int[] {(0x66 << 24) | (color & 0xFFFFFF), (0x26 << 24) | (color & 0xFFFFFF), color & 0xFFFFFF}, new float[] {.5f, .7f, 1}, Shader.TileMode.CLAMP));
+        words.setTextSize(20 * u);
         words.setColor(0xFFFFFFFF);
         words.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         words.setTextAlign(Paint.Align.CENTER);
         this.text = TextUtils.ellipsize(text, words, width * .7f, TextUtils.TruncateAt.END);
         setContentDescription(text);
-        ring.setStyle(Paint.Style.STROKE);
-        ring.setStrokeCap(Paint.Cap.ROUND);
-        ring.setStrokeWidth(2.5f * u);
+        start = SystemClock.uptimeMillis();
     }
 
-    /** De app is groot: wij lossen op en laten haar zien. */
-    void leave(Runnable end) {
-        if (leaving) return;
-        leaving = true;
-        animate().alpha(0).scaleX(1.04f).scaleY(1.04f).setDuration(ValueAnimator.areAnimatorsEnabled() ? GONE_MS : 0).withEndAction(end).start();
+    Bitmap detailForTest() { return detail; }
+    int cardWidth() { return Math.round(wide); }
+
+    /** Dezelfde tegel op ware grootte; tot die klaar is, rekken we de kleine uit. */
+    void detail(Bitmap b) {
+        detail = b;
+        sharp.setShader(new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        detailAt = SystemClock.uptimeMillis();
+        invalidate();
+    }
+
+    /** Is de app groot, dan gaat de kaart open; anders vervagen we gewoon. */
+    void leave(boolean large, Runnable end) {
+        if (leave != 0) return;
+        this.large = large;
+        this.end = end;
+        leave = SystemClock.uptimeMillis();
+        postDelayed(end, large ? OPEN_MS : FADE_MS);
+        invalidate();
+    }
+
+    void stop() { if (end != null) removeCallbacks(end); }
+
+    private static float mix(float a, float b, float t) { return a + (b - a) * t; }
+    private static float part(long ms, int from, int during) { return Math.max(0, Math.min(1, (ms - from) / (float) during)); }
+
+    private void draw(Canvas c, Paint p, int w, int h, float r, float alpha) {
+        if (alpha <= 0) return;
+        place.setScale(card.width() / w, card.height() / h);
+        place.postTranslate(card.left, card.top);
+        p.getShader().setLocalMatrix(place);
+        p.setAlpha(Math.round(255 * alpha));
+        c.drawRoundRect(card, r, r, p);
     }
 
     @Override protected void onDraw(Canvas c) {
-        long ms = SystemClock.uptimeMillis() - start;
-        float show = Math.max(0, Math.min(1, (ms - TEXT) / (float) FADE)), x = getWidth() / 2f, y = getHeight() / 2f, s = 96 * u;
-        c.drawColor(base);
-        if (show > 0) {
-            // Een zachte gloed in de kleur van de app, die rustig ademt.
-            float breath = .5f - .5f * (float) Math.cos(ms * 2 * Math.PI / (2 * ROUND)), r = s * (1.9f + .3f * breath);
-            back.setShader(new RadialGradient(x, y, r, (Math.round(110 * show) << 24) | (App.mix(color, 0xFFFFFFFF, .25f) & 0xFFFFFF), color & 0xFFFFFF, Shader.TileMode.CLAMP));
-            c.drawCircle(x, y, r, back);
-            float turn = ms % ROUND / (float) ROUND * 360, half = s * .78f;
-            ring.setColor(Math.round(38 * show) << 24 | 0xFFFFFF);
-            c.drawCircle(x, y, half, ring);
-            ring.setColor(Math.round(230 * show) << 24 | 0xFFFFFF);
-            c.drawArc(x - half, y - half, x + half, y + half, turn - 90, 60 + 50 * breath, false, ring);
-            words.setAlpha(Math.round(255 * show));
-            c.drawText(text, 0, text.length(), x, y + s * 1.32f + 8 * u * (1 - show), words);
+        long now = SystemClock.uptimeMillis(), ms = now - start - PRESS;
+        float w = getWidth(), h = getHeight(), fly = ease.getInterpolation(part(ms, 0, FLY));
+        float gone = leave == 0 ? 0 : Math.min(1, (now - leave) / (float) (large ? OPEN_MS : FADE_MS));
+        float open = large ? ease.getInterpolation(gone) : 0, all = large ? 1 : 1 - gone;
+        float in = still ? part(ms, 0, 180) : 1;
+
+        float x = mix(from.centerX(), w / 2, fly), y = mix(from.centerY(), h / 2 - 15 * u, fly) + 3 * u * (float) Math.sin(ms / 420.) * part(ms, FLY, 300) * (1 - open);
+        float cw = mix(from.width(), wide, fly), ch = mix(from.height(), high, fly);
+        card.set(mix(x - cw / 2, 0, open), mix(y - ch / 2, 0, open), mix(x + cw / 2, w, open), mix(y + ch / 2, h, open));
+        float r = mix(mix(8, 17, fly) * u, 0, open);
+
+        c.save();
+        if (open > 0) { // door het gat zie je de app
+            hole.rewind();
+            hole.addRoundRect(card, r, r, Path.Direction.CW);
+            c.clipOutPath(hole);
         }
-        if (icon != null) {
-            icon.setBounds(Math.round(x - s / 2), Math.round(y - s / 2), Math.round(x + s / 2), Math.round(y + s / 2));
-            icon.draw(c);
+        back.setAlpha(Math.round(255 * part(ms, 0, DARK - PRESS) * (1 - open) * all));
+        c.drawPaint(back);
+        c.restore();
+
+        float light = fly * (1 - Math.min(1, open * 2)) * all;
+        if (light > 0) {
+            c.save();
+            c.translate(card.centerX(), card.centerY() + 10 * u);
+            c.scale(card.width() * .74f, card.height() * .95f);
+            glow.setAlpha(Math.round(255 * light));
+            c.drawCircle(0, 0, 1, glow);
+            c.restore();
         }
-        postInvalidateOnAnimation();
+
+        float see = (1 - Math.min(1, open * 1.6f)) * all * in, crisp = detail == null ? 0 : part(now - detailAt, 0, SHARP);
+        if (crisp < 1) draw(c, tile, bw, bh, r, see);
+        if (crisp > 0) draw(c, sharp, detail.getWidth(), detail.getHeight(), r, see * crisp);
+        if (ms > TEXT && see > 0 && open == 0) {
+            float s = (ms - TEXT) % SHINE / (float) SHINE, band = 85 * u, at = card.left - 2 * band + (card.width() + 4 * band) * s;
+            shine.setShader(new LinearGradient(at - band, card.top, at + band, card.top + 60 * u, new int[] {0x00FFFFFF, 0x52FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+            shine.setAlpha(Math.round(255 * see));
+            c.drawRoundRect(card, r, r, shine);
+        }
+
+        if (ms < 0 && !still) {
+            words.setAlpha(Math.round(50 * (float) Math.sin(Math.PI * (ms + PRESS) / PRESS)));
+            c.drawRoundRect(card, r, r, words);
+        }
+
+        float say = part(ms, TEXT, TEXT_MS) * (1 - Math.min(1, open * 3)) * all;
+        if (say > 0) {
+            words.setAlpha(Math.round(255 * say));
+            c.drawText(text, 0, text.length(), w / 2, h / 2 - 15 * u + high / 2 + 46 * u + 6 * u * (1 - part(ms, TEXT, TEXT_MS)), words);
+        }
+        if (moving) postInvalidateOnAnimation();
     }
 }

@@ -30,8 +30,8 @@ final class AppWindow {
         void note(String what);
         /** Er staat nu een venster van de app. */
         void appeared();
-        /** We zijn klaar met deze app, hoe het ook afliep. */
-        void finished();
+        /** We zijn klaar met deze app. Bedekt ze nu het hele scherm? */
+        void finished(boolean large);
     }
 
     private static final int LOOK = 200, SOON = 100, CHANGE = 1500, CLOSED = 2500, PATIENCE = 20000, TAPS = 2, HIDDEN = 3, SLOW = 3000, NONE = Integer.MIN_VALUE;
@@ -52,7 +52,7 @@ final class AppWindow {
 
     /** We openen nu deze app; null als we niet weten welke app het wordt. */
     void expect(String app) {
-        stop();
+        reset();
         want = app;
         waiting = true;
         since = SystemClock.uptimeMillis();
@@ -62,6 +62,11 @@ final class AppWindow {
     boolean waiting() { return waiting; }
 
     void stop() {
+        reset();
+        screen.finished(false);
+    }
+
+    private void reset() {
         waiting = false;
         window = NONE;
         taps = 0;
@@ -71,7 +76,6 @@ final class AppWindow {
         told = false;
         pkg = null;
         handler.removeCallbacks(look);
-        screen.finished();
     }
 
     /** Er kwam een scherm van een gewone app vooraan. Een app kan met een ander scherm beginnen, dus we volgen het laatste. */
@@ -107,8 +111,11 @@ final class AppWindow {
 
     private String key() { return Dex.NO_BUTTON + ":" + pkg; }
 
-    private void done(String how) {
-        stop();
+    private void done(String how) { done(how, false); }
+
+    private void done(String how, boolean large) {
+        reset();
+        screen.finished(large);
         Report.app(how);
     }
 
@@ -134,7 +141,7 @@ final class AppWindow {
                 Report.log("waiting for the window, " + (r == null ? "not listed" : r.isEmpty() ? "covered" : "moving") + ": " + screen.describe());
             }
             if (!steady) { handler.postDelayed(this, LOOK); return; }
-            if (r.contains(all)) { done(taps > 0 ? "small window, now covers the whole screen" : "covers the whole screen"); return; }
+            if (r.contains(all)) { done(taps > 0 ? "small window, now covers the whole screen" : "covers the whole screen", true); return; }
             if (tapped > 0 && now - tapped < CHANGE) { handler.postDelayed(this, SOON); return; }
             String size = "window " + r.width() + "x" + r.height() + " at " + r.left + "," + r.top;
             if (taps == TAPS) { done("still a small window after " + TAPS + " taps, " + size); return; }
