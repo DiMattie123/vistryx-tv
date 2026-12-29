@@ -2007,58 +2007,6 @@ public class TvTest {
         } finally { Sounds.speaker = was; }
     }
 
-    void plays(int content) {
-        android.media.AudioManager m = ctx.getSystemService(android.media.AudioManager.class);
-        shadowOf(m).setActivePlaybackConfigurationsFor(content < 0 ? new ArrayList<android.media.AudioAttributes>() : Arrays.asList(
-            new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(content).build()), true); run(400);
-    }
-    View music(String tag) { return a.getWindow().getDecorView().findViewWithTag("music:" + tag); }
-
-    @Test public void musicPlayerWithoutAccess() {
-        start(); android.media.AudioManager m = ctx.getSystemService(android.media.AudioManager.class); String home = focus();
-        assertFalse(a.musicForTest().shown); key(KeyEvent.KEYCODE_DPAD_UP); assertFalse(String.valueOf(focused2().getTag()).startsWith("music:")); key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(home, focus());
-        plays(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION); assertFalse("eigen geluid", a.musicForTest().shown);
-        plays(android.media.AudioAttributes.CONTENT_TYPE_MOVIE); assertFalse("film", a.musicForTest().shown);
-        plays(android.media.AudioAttributes.CONTENT_TYPE_MUSIC); assertTrue(a.musicForTest().playing); assertTrue(music("play").isShown()); assertEquals("focus blijft", home, focus()); shot("89-muziek");
-        key(KeyEvent.KEYCODE_DPAD_UP); assertEquals("music:play", focused2().getTag()); assertEquals("Pauzeren", String.valueOf(focused2().getContentDescription())); shot("90-muziek-focus");
-        shadowOf(m).clearDispatchedMediaKeyEvents();
-        key(A); assertEquals(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, shadowOf(m).getDispatchedMediaKeyEvents().get(0).getKeyCode());
-        plays(-1); assertTrue(a.musicForTest().shown); assertEquals("Afspelen", String.valueOf(music("play").getContentDescription())); assertEquals("music:play", focused2().getTag());
-        key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("geen app bekend", "music:back", focused2().getTag());
-        key(KeyEvent.KEYCODE_DPAD_RIGHT); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("music:next", focused2().getTag());
-        a.rebuild(); settle(); assertEquals("music:next", focused2().getTag());
-        run(11 * 60000); assertFalse(a.musicForTest().shown); assertEquals(home, focus());
-        // Uitzetten in de instellingen
-        plays(android.media.AudioAttributes.CONTENT_TYPE_MUSIC); assertTrue(music("play").isShown());
-        key(KeyEvent.KEYCODE_BUTTON_START); if (focus().equals(home)) key(KeyEvent.KEYCODE_BUTTON_START); /* de eerste wekt het rustscherm */ choose("Geluid"); shot("91-muziek-instelling"); choose("Muziekspeler op het startscherm: aan"); assertEquals("Muziekspeler op het startscherm: uit", focus()); a.closeOverlay(); settle();
-        assertNull(music("play")); key(KeyEvent.KEYCODE_DPAD_UP); assertTrue(String.valueOf(focused2().getTag()).startsWith("tab:"));
-        key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Muziekspeler op het startscherm: uit"); choose("Titel en hoes van de muziek: Uit. Hiervoor is een toestemming nodig"); shot("92-muziek-toegang");
-        choose("Toegang geven in Android"); assertTrue(started().getAction().contains("NOTIFICATION_LISTENER"));
-        a.closeOverlay(); settle(); assertTrue(music("play").isShown());
-    }
-
-    @Test public void musicPlayerWithTitles() {
-        android.app.NotificationManager n = ctx.getSystemService(android.app.NotificationManager.class);
-        android.media.session.MediaSessionManager ms = ctx.getSystemService(android.media.session.MediaSessionManager.class);
-        shadowOf(n).setNotificationListenerAccessGranted(MusicAccess.name(ctx), true);
-        if (android.os.Build.VERSION.SDK_INT < 27) android.provider.Settings.Secure.putString(ctx.getContentResolver(), "enabled_notification_listeners", MusicAccess.name(ctx).flattenToString());
-        start(); assertTrue(MusicAccess.granted(ctx)); String home = focus();
-        android.media.session.MediaController c = new android.media.session.MediaController(ctx, new android.media.session.MediaSession(ctx, "x").getSessionToken());
-        shadowOf(c).setPackageName("t.disney");
-        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(0xFFCC5533);
-        shadowOf(c).setMetadata(new android.media.MediaMetadata.Builder().putString("android.media.metadata.TITLE", "Een heel lang liedje dat niet op één regel past").putString("android.media.metadata.ARTIST", "De Band")
-            .putLong("android.media.metadata.DURATION", 200000).putBitmap("android.media.metadata.ALBUM_ART", b).build());
-        android.media.session.PlaybackState.Builder st = new android.media.session.PlaybackState.Builder();
-        shadowOf(c).setPlaybackState(st.setState(3, 50000, 0).build());
-        shadowOf(ms).addController(c); run(400);
-        Music m = a.musicForTest(); assertTrue(m.playing); assertEquals("De Band", m.artist); assertNotNull(m.cover); assertEquals(.25f, m.progress(), .05f); assertEquals(home, focus()); shot("93-muziek-titel");
-        key(KeyEvent.KEYCODE_DPAD_UP); assertEquals("music:play", focused2().getTag()); key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("music:open", focused2().getTag()); shot("94-muziek-hoes");
-        shadowOf(c).setPlaybackState(st.setState(2, 60000, 0).build()); a.musicForTest().start(); run(400); assertTrue(m.shown); assertFalse(m.playing); assertEquals("De Band", m.artist); assertEquals("music:open", focused2().getTag());
-        key(A); assertEquals("t.disney", started().getComponent().getPackageName()); away();
-        // De app is dicht: niets meer om te hervatten.
-        shadowOf(ms).clearControllers(); a.musicForTest().start(); run(400); assertFalse(m.shown); assertFalse(String.valueOf(focused2().getTag()).startsWith("music:"));
-    }
-
     @Test public void ambientSound() {
         start();
         android.media.AudioManager m = a.getSystemService(android.media.AudioManager.class);
@@ -2124,6 +2072,19 @@ public class TvTest {
         List<String> t = new ArrayList<>(); texts(d, t); assertTrue(t.toString(), t.contains("Welkom bij de testversie van VISTRYX TV") && t.contains(About.test()) && t.contains(About.disclaimer())); shot("n1-welkom");
         choose("Wat VISTRYX TV mag"); t.clear(); texts(d, t); for (String r : About.rights()) assertTrue(r, t.contains(r)); shot("n2-rechten"); choose("Terug"); assertTrue(focus(), focus().startsWith("Verder"));
         key(A); if (a.overlayForTest()) a.closeOverlay(); settle(); assertTrue(new Store(ctx).noticeSeen()); away(); run(3000); assertFalse(a.overlayForTest());
+    }
+
+    /** De dienst is een keuze: uitleg met de waarschuwing voor bank-apps, dan pas de stappen, en je kan altijd terug. */
+    @Test public void serviceIsAChoice() {
+        Store st = new Store(ctx); st.noticeSeen(false); start(); run(3000); View d = a.getWindow().getDecorView(); assertTrue(focus(), focus().startsWith("Verder"));
+        choose("Extra functies bekijken"); List<String> t = new ArrayList<>(); texts(d, t); assertTrue(t.toString(), t.contains(About.choice()) && t.contains(About.bank())); shot("n3-keuze"); assertEquals("Zonder de dienst verdergaan", focus());
+        key(A); assertFalse(a.overlayForTest()); assertFalse(st.serviceWanted()); assertNull(started()); away(); run(3000); assertFalse(a.overlayForTest());
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Samsung DeX"); choose("Dienst van VISTRYX TV: Staat uit"); choose("De dienst aanzetten"); assertTrue(st.serviceWanted()); assertFalse("nog niet gelopen", st.serviceSeen()); shot("n4-stappen");
+        go("Zonder de dienst verdergaan"); key(A); assertFalse(st.serviceWanted()); a.closeOverlay(); start(); run(3000); assertFalse("niet meer vragen", a.overlayForTest());
+        android.provider.Settings.Secure.putString(ctx.getContentResolver(), "enabled_accessibility_services", new android.content.ComponentName(ctx, DexHomeService.class).flattenToString());
+        st.serviceWanted(true); String s = setup(); assertTrue(s, s.contains("bank-app") && s.contains("Dienst uitzetten"));
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Samsung DeX"); choose("Dienst van VISTRYX TV: Staat aan"); shot("n5-aan"); choose("Dienst uitzetten"); assertTrue("loopt niet: het scherm van Android", started().getAction().contains("ACCESSIBILITY"));
+        DexHomeService x = service(); choose("Dienst uitzetten"); assertFalse(st.serviceWanted()); x.onDestroy();
     }
 
     /** De voorganger DeX TV en oude testversies hebben een andere pakketnaam; hun dienst mag niet tegelijk aan staan. */

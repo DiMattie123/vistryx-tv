@@ -73,10 +73,9 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
                 .setOnAudioFocusChangeListener(this, handler).build();
     }
 
-    /** Geen "muziek": zo ziet de muziekspeler op het startscherm (Music.java) dat dit ons eigen geluid is. */
     private static AudioAttributes attributes() {
         return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     }
 
     /** Speelt dit bestand, of vloeit uit bij null. De sterkte gaat van 1 tot 10. */

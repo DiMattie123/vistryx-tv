@@ -147,6 +147,10 @@ final class Store {
     void noticeSeen(boolean v) { p.edit().putBoolean("noticeSeen", v).apply(); }
 
     /** Heeft de dienst ooit gedraaid? Dan zette een update ze uit, en niet de gebruiker die ze nog moet leren kennen. */
+    /** Koos je voor de dienst? Tot je iets kiest, geldt wat je vroeger deed. */
+    boolean serviceWanted() { return p.getBoolean("serviceWanted", serviceSeen()); }
+    void serviceWanted(boolean v) { p.edit().putBoolean("serviceWanted", v).apply(); }
+
     boolean serviceSeen() { return p.getBoolean("serviceSeen", false); }
     void serviceSeen(boolean v) { p.edit().putBoolean("serviceSeen", v).apply(); }
 
@@ -167,10 +171,6 @@ final class Store {
     /** De rij "Nog open" op het startscherm; het groene bolletje op de tegels blijft altijd. */
     boolean openRow() { return p.getBoolean("openRow", true); }
     void openRow(boolean v) { p.edit().putBoolean("openRow", v).apply(); }
-
-    /** De muziekspeler op het startscherm, zolang er muziek speelt. */
-    boolean musicPlayer() { return p.getBoolean("musicPlayer", true); }
-    void musicPlayer(boolean v) { p.edit().putBoolean("musicPlayer", v).apply(); }
 
     /** Om de zoveel minuten een andere achtergrond? */
     boolean rotate() { return p.getBoolean("rotate", false); }

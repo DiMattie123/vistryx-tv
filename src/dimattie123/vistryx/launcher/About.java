@@ -30,6 +30,17 @@ final class About {
         return t("Dit is een testversie, gemaakt door DiMattie123. Er kunnen fouten in zitten en je gebruikt ze op eigen risico. Verwijderen kan altijd, zoals elke app.");
     }
 
+    /** Staat bij elke plek waar je de dienst aanzet. We weten niet waar een bank precies op let, dus beloven we niets. */
+    static String bank() {
+        return t("Staat er een bank-app op dit toestel? Die kan zichzelf blokkeren door deze app, zeker als de dienst aanstaat. Ook met de dienst uit kan je bank een app van buiten de Play Store weigeren. Vraag het bij twijfel eerst aan je bank. Kreeg je al een melding, verwijder VISTRYX TV dan van dit toestel.");
+    }
+
+    /** Wat je krijgt en mist: de dienst is een keuze. */
+    static String choice() {
+        return t("De dienst is een keuze. Zet je ze aan, dan opent VISTRYX TV vanzelf met DeX, gaan apps naar volledig scherm, sluit je apps met één druk, werkt je controller ook in andere apps en kan je gsm als afstandsbediening dienen.") + "\n\n"
+                + t("Laat je ze uit, dan werken het startscherm, je apps, zoeken, de achtergronden en de instellingen gewoon. Je opent VISTRYX TV dan zelf met het app-icoon.");
+    }
+
     static String disclaimer() {
         return t("VISTRYX TV is een onafhankelijk project en is niet gemaakt, goedgekeurd of gesponsord door Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.");
     }
@@ -41,7 +52,6 @@ final class About {
             Can.sdk >= 31 ? t("Bluetooth: om een controller, muis of toetsenbord te zoeken en te koppelen.")
                     : t("Bluetooth en locatie: om een controller, muis of toetsenbord te zoeken. Op dit toestel hoort bluetooth zoeken bij de locatie. VISTRYX TV vraagt je plaats nooit op."),
             t("Apps verwijderen: enkel als jij dat kiest, en Android vraagt het je nog eens."),
-            t("Toegang tot meldingen: enkel als jij die geeft, om de titel, de artiest en de hoes van spelende muziek te tonen. Android geeft dat niet apart. VISTRYX TV leest je meldingen niet en bewaart of verstuurt niets. Zonder die toegang werken de knoppen van de muziekspeler ook."),
             t("Trillen: voor je controller."),
             t("Wat je instelt, blijft op je toestel. Android kan je instellingen meenemen in je eigen back-up.")));
         if (!Can.keys()) l.add(1, t("Inhoud van apps lezen: op dit toestel kan de dienst enkel klikken en typen in andere apps door te lezen welke knoppen en velden er op het scherm staan. Die inhoud dient om de app te bedienen, er wordt niets van bewaard of verstuurd."));

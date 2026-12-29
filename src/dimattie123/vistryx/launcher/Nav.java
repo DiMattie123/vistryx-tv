@@ -15,8 +15,6 @@ final class Nav {
         /** Vaste kolommen: bij omhoog of omlaag dezelfde kolom houden. */
         final boolean columns;
         int last;
-        /** Een extraatje boven de rijen: je komt er enkel als je er zelf heen gaat. */
-        boolean extra;
         Lane(boolean columns) { this.columns = columns; }
     }
 
@@ -60,7 +58,7 @@ final class Nav {
     /** Eerste view onder de bovenbalk, anders de bovenbalk zelf. */
     View first() {
         for (int i = 1; i < lanes.size(); i++) {
-            if (!lanes.get(i).views.isEmpty() && !lanes.get(i).extra) return lanes.get(i).views.get(0);
+            if (!lanes.get(i).views.isEmpty()) return lanes.get(i).views.get(0);
         }
         return lanes.isEmpty() || lanes.get(0).views.isEmpty() ? null : lanes.get(0).views.get(0);
     }

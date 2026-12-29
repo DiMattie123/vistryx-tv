@@ -139,14 +139,43 @@ final class SettingsMenu {
     /** Toont de stappen, met de keuze op de stap die nu nodig is; na een bezoek aan Android kijken we opnieuw. */
     void service(final Runnable back) {
         boolean on = SetupActivity.serviceOn(a);
+        if (!on && !store.serviceWanted()) { choice(back); return; }
         TvActivity.Panel p = a.panel(on ? t("De dienst van VISTRYX TV staat aan") : t("De dienst van VISTRYX TV staat uit"), back);
-        p.note(on ? t("Alles is in orde.") : t("Dat gebeurt na elke update. Zonder de dienst opent VISTRYX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Volg deze stappen in volgorde:"));
+        p.note(on ? About.bank() : t("Volg deze stappen in volgorde. Na elke update van VISTRYX TV vraagt Android dit opnieuw."));
         int now = on ? 0 : a.serviceSteps(p);
         p.item(on ? t("Klaar") : t("Later"), new Runnable() {
             @Override public void run() { if (back == null) a.closeOverlay(); else back.run(); }
         });
+        if (on) p.item(t("Dienst uitzetten"), t("VISTRYX TV werkt dan verder zonder de extra functies"), new Runnable() {
+            @Override public void run() {
+                if (!DexHomeService.turnOff()) { a.start(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), true); return; }
+                without(back);
+            }
+        });
+        else p.item(t("Zonder de dienst verdergaan"), t("VISTRYX TV vraagt er dan niet meer naar"), new Runnable() { @Override public void run() { without(back); } });
         p.show(now);
         page = new Runnable() { @Override public void run() { service(back); } };
+    }
+
+    private void without(Runnable back) {
+        store.serviceWanted(false);
+        a.say(t("VISTRYX TV werkt verder zonder de dienst"));
+        if (back == null) a.closeOverlay(); else back.run();
+    }
+
+    /** Eerst uitleggen wat je kiest, met de waarschuwing voor bank-apps, en dan pas de stappen. */
+    private void choice(final Runnable back) {
+        TvActivity.Panel p = a.panel(t("Extra functies met de dienst"), back);
+        p.note(About.choice());
+        p.note(About.bank());
+        p.item(t("Zonder de dienst verdergaan"), null, new Runnable() {
+            @Override public void run() { if (back == null) a.closeOverlay(); else back.run(); }
+        });
+        p.item(t("De dienst aanzetten"), t("Toont de stappen in Android"), new Runnable() {
+            @Override public void run() { store.serviceWanted(true); service(back); }
+        });
+        p.show(0);
+        page = null;
     }
 
     /** Enkel Samsung kan de taakbalk regelen, dus leggen we de weg uit en openen we hun instellingen. */
@@ -554,28 +583,8 @@ final class SettingsMenu {
             for (Ambient.Kind k : styles) if (k.file.equals(store.sounds())) name = t(k.name);
             p.item(t("Geluidseffecten"), name, new Runnable() { @Override public void run() { effects(-1, a.panelFocus()); } });
         }
-        final boolean music = store.musicPlayer();
-        p.check(t("Muziekspeler op het startscherm"), t("Verschijnt zodra er muziek speelt"), music, new Runnable() {
-            @Override public void run() { int at = a.panelFocus(); store.musicPlayer(!music); a.followMusic(true); a.changed(); sound(at); }
-        });
-        if (music) p.item(t("Titel en hoes van de muziek"), MusicAccess.granted(a) ? t("Aan") : t("Uit. Hiervoor is een toestemming nodig"), new Runnable() {
-            @Override public void run() { musicTitles(a.panelFocus()); }
-        });
         p.item(t("Meer geluidsinstellingen"), t("Opent Android"), android(Settings.ACTION_SOUND_SETTINGS));
         p.show(focus);
-    }
-
-    /** Uitleg voor je naar Android gaat: daar klinkt de toestemming veel ruimer dan wat we ermee doen. */
-    private void musicTitles(final int from) {
-        TvActivity.Panel p = a.panel(t("Titel en hoes van de muziek"), new Runnable() { @Override public void run() { sound(from); } });
-        p.note(t("Android geeft de titel, de artiest en de hoes enkel aan apps met toegang tot meldingen. VISTRYX TV gebruikt die toegang alleen voor de muziekspeler, leest je meldingen niet en bewaart of verstuurt niets.\n\nZonder die toegang werken de knoppen van de speler ook."));
-        p.item(MusicAccess.granted(a) ? t("Toegang uitzetten in Android") : t("Toegang geven in Android"), t("Zet VISTRYX TV Test aan of uit bij toegang tot meldingen"), new Runnable() {
-            @Override public void run() {
-                if (!a.start(MusicAccess.page(a, true), false) && !a.start(MusicAccess.page(a, false), false)) a.start(new Intent(Settings.ACTION_SETTINGS), true);
-            }
-        });
-        p.show(0);
-        page = null;
     }
 
     /** Kies je een geluid, dan hoor je het meteen. */

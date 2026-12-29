@@ -138,11 +138,6 @@ public class TvActivity extends Activity {
     }
 
     private Ambient ambient;
-    private Music music;
-    /** De muziekspeler van de huidige pagina; null buiten het startscherm of als je hem uitzette. */
-    private MusicView player;
-    private Nav.Lane playerLane;
-    private final Runnable musicChanged = new Runnable() { @Override public void run() { showMusic(); } };
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             String now = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date());
@@ -188,7 +183,6 @@ public class TvActivity extends Activity {
         pad = new Pad(padListener);
         menu = new SettingsMenu(this, store);
         ambient = new Ambient(this);
-        music = new Music(this, handler, musicChanged);
         Sounds.prepare(this, store);
         updates = new Updates(this, handler, new Updates.Listener() {
             @Override public void changed(String pkg, float progress) {
@@ -260,12 +254,19 @@ public class TvActivity extends Activity {
         Panel p = panel(t("Welkom bij de testversie van VISTRYX TV"), null);
         p.note(About.test());
         p.note(About.disclaimer());
-        p.item(service ? t("Verder, en de dienst aanzetten") : t("Verder"), new Runnable() {
+        p.item(t("Verder"), service ? t("Het startscherm werkt meteen") : null, new Runnable() {
             @Override public void run() {
                 store.noticeSeen(true);
                 closeOverlay();
                 askedService = true;
-                if (service) menu.service(null);
+            }
+        });
+        if (service) p.item(t("Extra functies bekijken"), t("Vanzelf openen, volledig scherm, gsm als afstandsbediening"), new Runnable() {
+            @Override public void run() {
+                store.noticeSeen(true);
+                closeOverlay();
+                askedService = true;
+                menu.service(null);
             }
         });
         p.item(t("Wat VISTRYX TV mag, en waarom"), new Runnable() {
@@ -274,13 +275,13 @@ public class TvActivity extends Activity {
         p.show(0);
     }
 
-    /** Na een update staat de dienst uit. Vraag het dan één keer per keer dat VISTRYX TV opent. */
+    /** Na een update staat de dienst uit. Koos je er eerder voor, vraag het dan één keer per keer dat VISTRYX TV opent. */
     private final Runnable askService = new Runnable() {
         @Override public void run() {
             handler.removeCallbacks(this);
             if (!focused || splash != null || overlay != null) return;
             if (!store.noticeSeen()) { notice(); return; }
-            if (askedService || !store.serviceSeen()
+            if (askedService || !store.serviceWanted()
                     || !SetupActivity.hasService(TvActivity.this) || SetupActivity.serviceOn(TvActivity.this)) return;
             askedService = true;
             menu.service(null);
@@ -411,7 +412,6 @@ public class TvActivity extends Activity {
             handler.postDelayed(measured, 3000);
         }
         tick.run();
-        followMusic(true); // ook na het geven van toegang
         Running.listener = runningChanged;
         if (apps != null && !Running.list(this, store).equals(running)) dirty = true;
         if (dirty && overlay == null) { dirty = false; rebuild(); }
@@ -443,7 +443,6 @@ public class TvActivity extends Activity {
     protected void onStop() {
         super.onStop();
         updates.stop();
-        followMusic(false);
         unregisterReceiver(power);
         // De app bedekt ons volledig: ons laatste beeld blijft staan voor de weg terug.
         handler.removeCallbacks(windowed);
@@ -691,7 +690,7 @@ public class TvActivity extends Activity {
         int y = scroll.getScrollY();
         fill();
         View to = tag == null ? null : page.findViewWithTag(tag);
-        if (to == null || nav.laneOf(to) < 0) to = nav.first();
+        if (to == null) to = nav.first();
         if (to != null) to.requestFocus();
         final int fy = y;
         scroll.post(new Runnable() {
@@ -718,8 +717,6 @@ public class TvActivity extends Activity {
         running = Running.list(this, store);
         nav = new Nav();
         heroTitle = heroSub = queryView = null;
-        player = null;
-        playerLane = null;
         results = null;
         resultLane = webLane = null;
         page.addView(topBar());
@@ -792,68 +789,9 @@ public class TvActivity extends Activity {
         heroSub.setPadding(0, px(6), 0, 0);
         l.addView(heroTitle);
         l.addView(heroSub);
-        FrameLayout box = new FrameLayout(this);
-        box.addView(l, new FrameLayout.LayoutParams(-1, -1));
-        box.setLayoutParams(new LinearLayout.LayoutParams(-1, px(178)));
-        // Deze baan bestaat altijd, ook leeg: zo blijven de rijen eronder op dezelfde plaats in de telling.
-        playerLane = nav.lane(false);
-        playerLane.extra = true;
-        if (store.musicPlayer()) {
-            player = new MusicView(this, u);
-            FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(px(MusicView.WIDTH), px(MusicView.HEIGHT), Gravity.BOTTOM | Gravity.END);
-            p.setMargins(0, 0, px(40), px(12));
-            box.addView(player, p);
-            wire(player.cover, playerLane, "music:open", new Runnable() { @Override public void run() { App a = musicApp(); if (a != null) open(a); } });
-            wire(player.back, playerLane, "music:back", musicKey(Buttons.TRACK_BACK));
-            wire(player.play, playerLane, "music:play", musicKey(Buttons.PLAY));
-            wire(player.next, playerLane, "music:next", musicKey(Buttons.TRACK_NEXT));
-        }
+        l.setLayoutParams(new LinearLayout.LayoutParams(-1, px(178)));
         updateHero(null);
-        showMusic();
-        return box;
-    }
-
-    // ---------------------------------------------------------------- muziekspeler
-
-    private Runnable musicKey(final int action) { return new Runnable() { @Override public void run() { music.press(action); } }; }
-
-    /** Enkel volgen wat er speelt zolang je het scherm ziet en de speler aanstaat. */
-    void followMusic(boolean on) {
-        if (on && store.musicPlayer()) music.start(); else music.stop();
-    }
-
-    Music musicForTest() { return music; }
-
-    private App musicApp() {
-        if (music.pkg != null && apps != null) for (App a : apps) if (a.component.getPackageName().equals(music.pkg)) return a;
-        return null;
-    }
-
-    private void showMusic() {
-        if (player == null) return;
-        List<View> v = playerLane.views;
-        App a = musicApp();
-        View f = focused();
-        boolean inside = v.contains(f);
-        int at = v.isEmpty() ? -1 : playerLane.last;
-        View was = at < 0 || at >= v.size() ? player.play : v.get(at);
-        v.clear();
-        if (music.shown) {
-            player.show(music, a == null ? null : a.label);
-            player.cover.setFocusable(a != null);
-            if (a != null) v.add(player.cover);
-            v.add(player.back); v.add(player.play); v.add(player.next);
-            playerLane.last = Math.max(0, v.indexOf(v.contains(was) ? was : player.play));
-        }
-        View first = nav.first();
-        if (beforeOverlay != null && !v.contains(beforeOverlay) && within(beforeOverlay, player)) beforeOverlay = first;
-        if (inside && !v.contains(f) && first != null) (music.shown ? player.play : first).requestFocus();
-        player.setVisibility(music.shown ? View.VISIBLE : View.GONE);
-    }
-
-    private static boolean within(View v, View parent) {
-        for (Object p = v; p instanceof View; p = ((View) p).getParent()) if (p == parent) return true;
-        return false;
+        return l;
     }
 
     /** Hint volgens wat je het laatst gebruikte. */
@@ -2273,7 +2211,7 @@ public class TvActivity extends Activity {
         int lane = nav.laneOf(v);
         if (lane < 0) return;
         int y = 0;
-        if (tab == HOME && lane > 2) y = top(v) - px(150);
+        if (tab == HOME && lane > 1) y = top(v) - px(150);
         else if ((tab == APPS || tab == GAMES) && lane > 2) y = top(v) - px(170);
         else if (tab == SEARCH && lane > KEYS.length) y = top(v) - px(300);
         y = Math.max(0, y);

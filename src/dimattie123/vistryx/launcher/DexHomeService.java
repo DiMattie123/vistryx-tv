@@ -53,6 +53,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private static final int HIDE_CURSOR = 6000, CLICK_TO_FIELD = 1500, HOLD = 600;
     private static DexHomeService instance;
 
+    /** Je kiest voor VISTRYX TV zonder de dienst. Geeft false als ze niet loopt; dan kan het enkel in Android zelf. */
+    static boolean turnOff() {
+        if (Can.sim) { Can.simService = false; return true; }
+        if (instance == null) return false;
+        instance.disableSelf();
+        return true;
+    }
+
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Store store;
     /** Zo lang moet het bureaublad vooraan blijven, en zo lang laten we een pas geopende app met rust. */
@@ -208,6 +217,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         instance = this;
         boolean before = store.serviceSeen();
         store.serviceSeen(true);
+        store.serviceWanted(true); // aangezet is gekozen, ook als je dat rechtstreeks in Android deed
         tabletDex = Dex.onTablet(this);
         if (before) Dex.restore(this);
         int d = targetDisplay();

@@ -177,8 +177,7 @@ public final class Report extends Activity {
 
     static synchronized String text(Context c) {
         StringBuilder b = new StringBuilder("VISTRYX TV report\n");
-        b.append("app ").append(About.version(c)).append(", service ").append(SetupActivity.serviceOn(c) ? "on" : "off")
-                .append(", music player ").append(!new Store(c).musicPlayer() ? "off" : MusicAccess.granted(c) ? "on, with titles" : "on, no titles").append('\n');
+        b.append("app ").append(About.version(c)).append(", service ").append(SetupActivity.serviceOn(c) ? "on" : "off").append('\n');
         b.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT)
                 .append("), SEP ").append(hidden(null, "android.os.Build$VERSION", "SEM_PLATFORM_INT")).append('\n');
         android.content.res.Configuration f = c.getResources().getConfiguration();

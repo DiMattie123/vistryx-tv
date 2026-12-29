@@ -188,8 +188,19 @@ public class SetupActivity extends Activity {
 
     /** Alles over de toegankelijkheidsdienst. */
     private void service(boolean on) {
+        text(t("Extra functies met de dienst"), 20, 0xFFFFFFFF, 28);
+        text(About.choice(), 16, 0xFFB4B9C2, 6);
+        text(About.bank(), 16, 0xFFFFFFFF, 14);
         if (on) {
             text(t("✓  De dienst van VISTRYX TV staat aan"), 20, 0xFF81C995, 28);
+            button(t("Dienst uitzetten"), new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (!DexHomeService.turnOff()) { startActivity(accessibility()); return; }
+                    store.serviceWanted(false);
+                    // Android heeft even nodig om de dienst uit te zetten.
+                    v.postDelayed(new Runnable() { @Override public void run() { if (!isDestroyed()) fill(); } }, 500);
+                }
+            });
             button(t("Toegankelijkheid openen"), accessibility());
         } else {
             steps();
