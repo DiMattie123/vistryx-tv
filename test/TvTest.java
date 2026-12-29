@@ -171,6 +171,14 @@ public class TvTest {
     }
     void away() { ac.pause(); ac.windowFocusChanged(false); run(500); ac.resume(); ac.windowFocusChanged(true); settle(); }
 
+    /** De rij kan uit, het bolletje en het sluiten vanaf de tegel blijven. */
+    @Test public void openRowCanGo() {
+        start(); View d = a.getWindow().getDecorView(); new Store(ctx).openRow(true); Running.opened(ctx, new Store(ctx), "t.disney"); Running.changed(); settle(); assertNotNull(d.findViewWithTag("Nog open|t.disney/.Main"));
+        key(KeyEvent.KEYCODE_BUTTON_START); choose("Apps"); choose("Rij \"Nog open\" tonen: aan"); assertEquals("Rij \"Nog open\" tonen: uit", focus()); shot("87-rij-uit"); key(B); key(B); key(B); settle();
+        assertNull(d.findViewWithTag("Nog open|t.disney/.Main")); assertEquals("Disney+, nog open", String.valueOf(focused2().getContentDescription())); shot("88-bolletje"); key(KeyEvent.KEYCODE_MENU); choose("App sluiten"); assertNotNull("zonder dienst: de pagina van Android", started()); new Store(ctx).openRow(true);
+    }
+    View focused2() { return a.getWindow().getDecorView().findFocus(); }
+
     @Test public void openAppsStayAndClose() throws Exception {
         start(); View d = a.getWindow().getDecorView();
         key(KeyEvent.KEYCODE_ENTER); Intent i = started(); assertTrue((i.getFlags() & Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED) != 0); away();
@@ -1253,8 +1261,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 10"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-11"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-11")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 11"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-11"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-12")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1620,7 +1628,7 @@ public class TvTest {
     }
 
     /** Langs de dienst zelf: openen vanuit ons scherm, de melding van Android, en de tik op de juiste plaats. */
-    public static class Placed extends Fake { Rect at = new Rect(441, 200, 1479, 902); int asked; @Override Rect placeOf(int w) { asked = w; return new Rect(at); } }
+    public static class Placed extends Fake { Rect at = new Rect(441, 200, 1479, 902); int asked; boolean may; android.view.accessibility.AccessibilityNodeInfo top; @Override Nodes nodes() { return top == null ? super.nodes() : new2; } final Nodes new2 = new Nodes(this) { @Override android.view.accessibility.AccessibilityNodeInfo root() { return top; } }; @Override boolean reads() { return may; } @Override Rect placeOf(int w) { asked = w; return at == null ? null : new Rect(at); } }
     @Test @Config(shadows = ShDex.class) public void serviceEnlargesApps() {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; ctx.getSharedPreferences("dex", 0).edit().clear().commit(); app("Klein", "t.klein", -1, 0);
         Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000);
@@ -1660,6 +1668,80 @@ public class TvTest {
             run(3000); assertNull("app kwam niet: terug", a.zoomForTest()); assertNull(s.openingForTest()); assertEquals("Disney+", focus());
         } finally { PreviewActivity.asTv = false; OpeningView.moving = true; s.onDestroy(); dex = -1; }
     }
+    /** Komt het startscherm terug zonder dat jij erheen ging, dan is de app dicht: na Terug, of na een kruisje dat we niet hoorden. */
+    @Test @Config(shadows = ShDex.class) public void appsThatLeaveAreClosed() {
+        dex = 5; TvActivity.focused = false; Store st = new Store(ctx); st.auto(false); DexHomeService s = service(); app("Kodi", "t.kodi", -1, 0); app("Disney+", "t.disney", -1, 0);
+        run(5000); toFront(s, "t.kodi"); Running.opened(ctx, st, "t.kodi"); assertEquals(Arrays.asList("t.kodi"), Running.list(ctx, st)); run(5000); toOurs(s); run(400); assertEquals("nog even wachten", 1, Running.list(ctx, st).size()); run(1000); assertTrue("zelf gesloten", Running.list(ctx, st).isEmpty());
+        for (int k : new int[] {KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.KEYCODE_HOME}) { run(5000); toFront(s, "t.kodi"); Running.opened(ctx, st, "t.kodi"); run(5000); s.onKeyEvent(new KeyEvent(0, k)); s.onKeyEvent(new KeyEvent(1, k)); toOurs(s); run(2000); assertEquals("jij ging weg", Arrays.asList("t.kodi"), Running.list(ctx, st)); }
+        run(5000); toFront(s, "t.kodi"); Running.opened(ctx, st, "t.kodi"); run(5000); clicked(s, AccessibilityEvent.TYPE_VIEW_CLICKED, "com.android.systemui", "Minimize"); toOurs(s); run(2000); assertEquals("geminimaliseerd", 1, Running.list(ctx, st).size());
+        run(5000); toFront(s, "t.kodi"); Running.opened(ctx, st, "t.kodi"); run(5000); toFront(s, "t.disney"); Running.opened(ctx, st, "t.disney"); run(2000); assertEquals("een andere app ervoor", Arrays.asList("t.disney", "t.kodi"), Running.list(ctx, st));
+        run(5000); s.onKeyEvent(new KeyEvent(0, KeyEvent.KEYCODE_BACK)); s.onKeyEvent(new KeyEvent(1, KeyEvent.KEYCODE_BACK)); toFront(s, "t.kodi"); Running.opened(ctx, st, "t.kodi"); run(2000); assertEquals("Terug naar de vorige app", Arrays.asList("t.kodi"), Running.list(ctx, st));
+        run(5000); toOurs(s); run(300); toFront(s, "t.kodi"); Running.opened(ctx, st, "t.kodi"); run(2000); assertEquals("meteen weer terug", Arrays.asList("t.kodi"), Running.list(ctx, st));
+        run(5000); TvActivity.lastLaunch = android.os.SystemClock.uptimeMillis(); toOurs(s); run(2000); assertEquals("net geopend", 1, Running.list(ctx, st).size()); TvActivity.lastLaunch = -10000;
+        for (String x : new String[] {"fermer", "cerrar", App.plain("Schließen"), "kodi schließen", "beenden"}) assertTrue(x, Closing.close(x));
+        s.onDestroy(); dex = -1;
+    }
+    void toOurs(DexHomeService s) { AccessibilityEvent e = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED); e.setPackageName(ctx.getPackageName()); e.setClassName(TvActivity.class.getName()); on(e, 5); s.onAccessibilityEvent(e); run(100); }
+
+    static class Closes implements CloseApp.Screen {
+        Rect at; boolean works = true, stops, stopped; int button = CloseApp.NONE; Boolean end; List<String> did = new ArrayList<String>();
+        public boolean start(boolean p) { did.add(p ? "pagina" : "app"); return true; } public Rect place(int w) { return at == null ? null : new Rect(at); } public Rect size() { return new Rect(0, 0, 1920, 1080); } public float density() { return 1; }
+        public boolean tap(float x, float y) { did.add((int) x + "," + (int) y); if (works) at = null; return true; } public boolean stopped() { return stopped; }
+        public int press(boolean c) { if (button == CloseApp.PRESSED) { did.add(c ? "bevestigd" : "stop"); if (c) stopped = true; } return button; } public void finished(boolean c) { end = c; }
+    }
+    /** De app sluiten: met het kruisje van haar venster, of op de pagina van Android. Nooit tikken als we niet zeker zijn waar. */
+    @Test public void closesApps() {
+        android.os.Handler h = new android.os.Handler(Looper.getMainLooper()); Closes s = new Closes(); CloseApp c = new CloseApp(s, h);
+        s.at = new Rect(441, 200, 1479, 902); assertTrue(c.start("x.y", false)); assertTrue(c.busy()); run(1000); assertEquals("wacht op het venster", Arrays.asList("app"), s.did); c.opened("andere", 4); run(1000); assertEquals(1, s.did.size()); c.opened("x.y", 5); run(1500); assertEquals(Arrays.asList("app", "1449,220"), s.did); assertEquals(true, s.end); assertFalse(c.busy());
+        s = new Closes(); c = new CloseApp(s, h); s.at = new Rect(0, 0, 1920, 1080); c.start("x.y", false); c.opened("x.y", 5); run(4000); assertEquals("geen titelbalk: niet tikken", Arrays.asList("app"), s.did); assertEquals(false, s.end);
+        s = new Closes(); c = new CloseApp(s, h); s.at = new Rect(441, 200, 1479, 902); s.works = false; c.start("x.y", false); c.opened("x.y", 5); run(6000); assertEquals("een enkele tik", 2, s.did.size()); assertEquals(false, s.end);
+        s = new Closes(); c = new CloseApp(s, h); s.at = new Rect(); c.start("x.y", false); c.opened("x.y", 5); run(9000); assertEquals("bedekt", 1, s.did.size()); assertEquals(false, s.end);
+        s = new Closes(); c = new CloseApp(s, h); c.start("x.y", true); run(1000); assertEquals(Arrays.asList("pagina"), s.did); s.button = CloseApp.PRESSED; run(1000); assertEquals(Arrays.asList("pagina", "stop", "bevestigd"), s.did); assertEquals(true, s.end);
+        s = new Closes(); c = new CloseApp(s, h); s.button = CloseApp.OFF; c.start("x.y", true); run(700); assertNull("de knop kan nog aangaan", s.end); run(1500); assertEquals(true, s.end);
+        s = new Closes(); c = new CloseApp(s, h); c.start("x.y", true); run(9000); assertEquals(false, s.end);
+    }
+    /** Langs de dienst: enkel waar ze vensters mag lezen; anders opent de pagina van Android. */
+    @Test @Config(shadows = ShDex.class) public void serviceClosesApps() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; app("Klein", "t.klein", -1, 0); Store st = new Store(ctx);
+        Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); App a = tile("Klein", 0xFF1DB954, 320, 180); a.component = new ComponentName("t.klein", "t.klein.Main");
+        assertFalse("mag niet lezen", DexHomeService.close(a, null)); assertNull(s.openingForTest());
+        if (Can.newDex()) {
+            s.may = true; OpeningView.moving = false; Running.opened(ctx, st, "t.klein"); started();
+            try {
+                assertTrue(DexHomeService.close(a, null)); assertEquals("Klein wordt gesloten", s.openingForTest().getContentDescription()); assertTrue("al bezig, niets extra", DexHomeService.close(a, null)); run(600); assertEquals("t.klein", shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getPackageName());
+                event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.klein", "t.klein.Main"); run(500); assertEquals(1, shadowOf(s).getGesturesDispatched().size()); android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(0).description().getStroke(0).getPath().computeBounds(at, true); assertEquals(1449, at.left, .1f); assertEquals(220, at.top, .1f);
+                s.at = null; run(1500); assertFalse(Running.list(ctx, st).contains("t.klein")); assertEquals("terug naar ons scherm", TvActivity.class.getName(), shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getClassName()); run(1500); assertNull(s.openingForTest());
+            } finally { OpeningView.moving = true; }
+        }
+        else {
+            // S9 en tablet: Instellingen opent achter de kaart en de dienst tikt op Gedwongen stoppen.
+            s.may = true; OpeningView.moving = false; Running.opened(ctx, st, "t.klein"); started(); final List<String> did = new ArrayList<String>(); s.top = page("com.android.settings", 1, did, "Klein", "Force stop");
+            try {
+                assertTrue(DexHomeService.close(a, null)); if (s.openingForTest() != null) assertEquals("Klein wordt gesloten", s.openingForTest().getContentDescription()); else assertTrue(android.os.Build.VERSION.SDK_INT < 30);
+                run(1000); assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf((android.app.Application) ctx).getNextStartedActivity().getAction()); assertEquals(Arrays.asList("Force stop"), did); s.top = page("com.android.settings", 2, did, "Force stop?", "Cancel", "OK"); run(500); assertEquals(Arrays.asList("Force stop", "OK"), did);
+                assertTrue("pas dicht als Android het zegt", Running.list(ctx, st).contains("t.klein")); stop("t.klein", true); run(500); stop("t.klein", false); assertFalse(Running.list(ctx, st).contains("t.klein")); assertEquals(TvActivity.class.getName(), shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getClassName()); run(1500); assertNull(s.openingForTest());
+            } finally { OpeningView.moving = true; }
+        }
+        s.onDestroy(); dex = -1;
+    }
+    /** De pagina App-info: enkel in Instellingen, enkel bij de juiste app, en daarna enkel de bevestiging. */
+    @Test @Config(shadows = ShDex.class) public void pressesForceStop() {
+        dex = android.os.Build.VERSION.SDK_INT >= 30 ? ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi") : 0; final android.view.accessibility.AccessibilityNodeInfo[] top = new android.view.accessibility.AccessibilityNodeInfo[1];
+        Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected(); Nodes n = new Nodes(s) { @Override android.view.accessibility.AccessibilityNodeInfo root() { return top[0]; } };
+        final List<String> did = new ArrayList<String>(); String set = "com.android.settings";
+        assertEquals(CloseApp.NONE, n.forceStop("Kodi", false)); top[0] = page("t.kodi", 1, did, "Kodi", "Force stop"); assertEquals("niet in Instellingen", CloseApp.NONE, n.forceStop("Kodi", false));
+        top[0] = page(set, 1, did, "Spotify", "Force stop"); assertEquals("andere app", CloseApp.NONE, n.forceStop("Kodi", false)); top[0] = page(set, 1, did, "Kodi", "Verwijderen"); assertEquals(CloseApp.NONE, n.forceStop("Kodi", false)); assertTrue(did.isEmpty());
+        for (String x : new String[] {"Force stop", "Gedwongen stoppen", "Forcer l'arrêt", "Beenden erzwingen"}) { did.clear(); top[0] = page(set, 1, did, "Kodi", x); assertEquals(CloseApp.PRESSED, n.forceStop("Kodi", false)); assertEquals(Arrays.asList(x), did); assertEquals("vraag nog niet te zien", CloseApp.NONE, n.forceStop("Kodi", true)); }
+        did.clear(); top[0] = page(set, 2, did, "Force stop?", "Annuleren", "OK"); assertEquals(CloseApp.PRESSED, n.forceStop("Kodi", true)); assertEquals(Arrays.asList("OK"), did); s.onDestroy(); dex = -1;
+    }
+    /** Een scherm met teksten; op alles behalve de eerste kan je tikken. */
+    static android.view.accessibility.AccessibilityNodeInfo page(String pkg, int window, final List<String> did, String... texts) {
+        android.view.accessibility.AccessibilityNodeInfo r = node(pkg); org.robolectric.util.ReflectionHelpers.setField(r, "mWindowId", window);
+        for (int i = 0; i < texts.length; i++) { final String x = texts[i]; android.view.accessibility.AccessibilityNodeInfo n = node(pkg); n.setText(x); n.setEnabled(true); if (i > 0) { n.setClickable(true); n.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); }
+            org.robolectric.util.ReflectionHelpers.setField(n, "mSealed", false); shadowOf(n).setOnPerformActionListener(new org.robolectric.shadows.ShadowAccessibilityNodeInfo.OnPerformActionListener() { public boolean onPerformAccessibilityAction(int a, android.os.Bundle b) { did.add(x); return true; } }); shadowOf(r).addChild(n); }
+        org.robolectric.util.ReflectionHelpers.setField(r, "mSealed", true);
+        return r;
+    }
     static App tile(String name, int color, int w, int h) { App a = new App(); a.id = "t.klein/t.klein.Main"; a.label = name; a.color = color; a.card = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(a.card); c.drawColor(color | 0xFF000000); Drawable d = new Letter(name.substring(0, 1), 0xFFFFFFFF, false); d.setBounds(w / 3, h / 5, w * 2 / 3, h * 4 / 5); d.draw(c); return a; }
 
     /** Beelden om na te kijken: vlucht, wachten, en opengaan boven een (hier groene) app. */
@@ -1670,11 +1752,11 @@ public class TvTest {
     }
     static void draw(View v, int i, int t) throws Exception { Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF2E7D32); v.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream("/tmp/shots/opening-" + i + "-" + t + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
 
-    /** Alleen het recht waar het nodig is: Android 13 tot 15 leest geen vensters. */
+    /** Overal het leesrecht, met de uitleg die bij dat toestel hoort. */
     @Test public void readsWindowsOnlyWhereNeeded() throws Exception {
         android.content.res.XmlResourceParser x = ctx.getResources().getXml(R.xml.service); while (x.next() != org.xmlpull.v1.XmlPullParser.START_TAG) {}
         String ns = "http://schemas.android.com/apk/res/android"; int sdk = android.os.Build.VERSION.SDK_INT;
-        assertEquals(sdk < 33 || sdk >= 36, x.getAttributeBooleanValue(ns, "canRetrieveWindowContent", false)); assertEquals(sdk >= 36 ? R.string.service_desc_new : sdk >= 33 ? R.string.service_desc : R.string.service_desc_old, x.getAttributeResourceValue(ns, "description", 0));
+        assertTrue(x.getAttributeBooleanValue(ns, "canRetrieveWindowContent", false)); assertEquals(sdk >= 36 ? R.string.service_desc_new : sdk >= 33 ? R.string.service_desc : R.string.service_desc_old, x.getAttributeResourceValue(ns, "description", 0));
         assertEquals(sdk >= 36, Arrays.toString(About.rights()).contains("Plaats van vensters"));
     }
 

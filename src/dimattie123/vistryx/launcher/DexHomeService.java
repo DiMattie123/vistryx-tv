@@ -148,6 +148,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store.paused(false);
         store.dexSession("");
         session = "";
+        // Van wat op de tv stond, weten we na het loskoppelen niet meer of het nog open is.
+        Running.clear(store);
+        closer.stop();
+        toClose = null;
         Dex.stopped();
     }
 
@@ -198,7 +202,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         Report.watch(this);
         dimattie123.vistryx.link.Taal.start(this);
         store = new Store(this);
-        closing = new Closing(this, store);
+        closing = new Closing(this, store) {
+            @Override boolean there(int window) { return seesWindows() && placeOf(window) != null; }
+        };
         instance = this;
         boolean before = store.serviceSeen();
         store.serviceSeen(true);
@@ -318,7 +324,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             dropScreen();
         } else if (TvActivity.focused) {
             if (!session.isEmpty() && TvActivity.shownOn == targetDisplay()) store.dexSession(session);
-            closing.front(getPackageName());
+            closing.front(getPackageName(), true);
             closeKeyboard();
         }
         boolean mouse = mouseHere();
@@ -368,19 +374,22 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         } else if (desktop && target != Display.DEFAULT_DISPLAY && !p.equals("com.sec.android.app.desktoplauncher")) {
             return;
         }
+        closer.opened(p, e.getWindowId());
         if (Can.newDex()) {
             if (desktop || TvActivity.class.getName().contentEquals(e.getClassName())) appWindow.left();
             else appWindow.opened(p, e.getWindowId(), getPackageManager().getLaunchIntentForPackage(p) != null);
         }
         if (!p.equals(front)) {
             front = p;
-            closing.front(p);
+            // Eerst van de vorige app afscheid nemen, dan pas haar venster vergeten.
+            closing.front(p, desktop || p.equals(getPackageName()));
             // Zonder eigen icoon is het een stuk van het systeem.
             if (!desktop && getPackageManager().getLaunchIntentForPackage(p) != null) Running.opened(this, store, p);
             game = isGame(this, p);
             closeKeyboard();
             update();
         }
+        closing.window(e.getWindowId());
         if (!Can.keys()) fieldMoved(true);
         handler.removeCallbacks(openOverDesktop);
         long now = SystemClock.uptimeMillis();
@@ -467,6 +476,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (!down) return false;
         if (targetDisplay() < 0) return false;
         if (k == KeyEvent.KEYCODE_F4 && e.isAltPressed() && !front.isEmpty()) closing.expect(front);
+        if (!TvActivity.focused && (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_B || k == KeyEvent.KEYCODE_ESCAPE)) closing.back();
         int done = pressed(e, k);
         if (done < 0) return false;
         consumed.put(k, done);
@@ -514,6 +524,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 break;
             case Buttons.BACK:
                 if (k == KeyEvent.KEYCODE_BUTTON_B) return -1;
+                closing.back();
                 performGlobalAction(GLOBAL_ACTION_BACK);
                 break;
             case Buttons.KEYBOARD:
@@ -886,23 +897,29 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public Rect place(int window) { return placeOf(window); }
         @Override public Rect behind(String app) { return behindMessage(app); }
         @Override public String describe() { return describeWindows(); }
-        @Override public Rect size() {
-            android.graphics.Point p = new android.graphics.Point();
-            Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
-            if (d != null) d.getRealSize(p);
-            return new Rect(0, 0, p.x, p.y);
-        }
-        @Override public float density() {
-            Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
-            return d == null ? 1 : createDisplayContext(d).getResources().getDisplayMetrics().density;
-        }
-        // Ligt onze laag met de muispijl er, dan moet die eerst opzij.
-        @Override public boolean tap(float x, float y) { return guarding && screenId == targetDisplay() ? gesture(x, y, x, y, 50, null) : tapOn(targetDisplay(), x, y); }
+        @Override public Rect size() { return tvSize(); }
+        @Override public float density() { return tvDensity(); }
+        @Override public boolean tap(float x, float y) { return tapTv(x, y); }
         @Override public boolean noted(String what) { return Dex.noted(DexHomeService.this, what); }
         @Override public void note(String what) { Dex.note(DexHomeService.this, what); }
         @Override public void appeared() { uncoverIn(COVER); }
         @Override public void finished(boolean large) { openedLarge = large; uncoverIn(large ? SETTLED : 0); }
     }, handler);
+
+    private Rect tvSize() {
+        android.graphics.Point p = new android.graphics.Point();
+        Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
+        if (d != null) d.getRealSize(p);
+        return new Rect(0, 0, p.x, p.y);
+    }
+
+    private float tvDensity() {
+        Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
+        return d == null ? 1 : createDisplayContext(d).getResources().getDisplayMetrics().density;
+    }
+
+    /** Ligt onze laag met de muispijl er, dan moet die eerst opzij. */
+    private boolean tapTv(float x, float y) { return guarding && screenId == targetDisplay() ? gesture(x, y, x, y, 50, null) : tapOn(targetDisplay(), x, y); }
 
     /** We openen nu een app. Geeft false als de dienst ze niet groot kan maken. */
     static boolean expectApp(String pkg) {
@@ -922,15 +939,17 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     static boolean cover(App a, android.graphics.RectF from) { return instance != null && instance.showOpening(a, from); }
 
-    private boolean showOpening(final App a, android.graphics.RectF from) {
+    private boolean showOpening(App a, android.graphics.RectF from) { return Can.newDex() && showCard(a, from, t("{0} wordt geopend", a.label), NOTHING); }
+
+    private boolean showCard(final App a, android.graphics.RectF from, String text, int longest) {
         removeOpening();
-        if (!Can.newDex() || targetDisplay() <= Display.DEFAULT_DISPLAY || !android.animation.ValueAnimator.areAnimatorsEnabled() || !screen()) return false;
-        final OpeningView v = new OpeningView(screen, t("{0} wordt geopend", a.label), a.card, a.color, from, u, width, height);
+        if (targetDisplay() <= Display.DEFAULT_DISPLAY || !android.animation.ValueAnimator.areAnimatorsEnabled() || !screen()) return false;
+        final OpeningView v = new OpeningView(screen, text, a.card, a.color, from, u, width, height);
         try { add(v, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)); }
         catch (RuntimeException e) { Log.w("Vistryx", "Kon de openingsanimatie niet tonen", e); return false; }
         opening = v;
         openedLarge = false;
-        handler.postDelayed(uncover, NOTHING);
+        handler.postDelayed(uncover, longest);
         final int w = v.cardWidth(), h = Math.round(w * (float) a.card.getHeight() / a.card.getWidth());
         if (a.card.getWidth() < w) new Thread(new Runnable() {
             @Override public void run() {
@@ -964,6 +983,79 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         opening.stop();
         remove(opening);
         opening = null;
+    }
+
+    // ---------------------------------------------------------------- een app sluiten
+
+    private App toClose;
+    private final CloseApp closer = new CloseApp(new CloseApp.Screen() {
+        @Override public boolean start(boolean page) {
+            TvActivity.lastLaunch = SystemClock.uptimeMillis();
+            appWindow.stop();
+            Intent i = page ? page(toClose) : App.intent(toClose.component, true);
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.fullscreen(DexHomeService.this, targetDisplay())); return true; }
+            catch (RuntimeException e) { Log.w("Vistryx", "Kon de app niet sluiten", e); return false; }
+        }
+        @Override public Rect place(int window) { return placeOf(window); }
+        @Override public Rect size() { return tvSize(); }
+        @Override public float density() { return tvDensity(); }
+        @Override public boolean tap(float x, float y) { return tapTv(x, y); }
+        @Override public boolean stopped() { return Running.stopped(DexHomeService.this, toClose.component.getPackageName()); }
+        @Override public int press(boolean confirm) { return nodes().forceStop(toClose.label, confirm); }
+        @Override public void finished(boolean closed) { closeDone(closed); }
+    }, handler);
+
+    /** De pagina van Android over deze app, met de knop Gedwongen stoppen. */
+    static Intent page(App a) {
+        return new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", a.component.getPackageName(), null)).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    }
+
+    boolean reads() {
+        AccessibilityServiceInfo i = getServiceInfo();
+        return i != null && (i.getCapabilities() & AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT) != 0;
+    }
+
+    /** Mogen we weten welke vensters er staan? Op Android 8 tot 10 vragen we dat niet. */
+    private boolean seesWindows() {
+        AccessibilityServiceInfo i = Can.sdk < 30 ? null : getServiceInfo();
+        return i != null && reads() && (i.flags & AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS) != 0;
+    }
+
+    /** Sluit deze app achter de zwevende kaart. Geeft false als de dienst dat op dit toestel niet mag of kan. */
+    static boolean close(App a, android.graphics.RectF from) { return instance != null && instance.closeNow(a, from); }
+
+    private boolean closeNow(App a, android.graphics.RectF from) {
+        if (targetDisplay() < 0 || !reads()) return false;
+        if (toClose != null) return true; // al bezig
+        toClose = a;
+        showCard(a, from, t("{0} wordt gesloten", a.label), 9000);
+        final String pkg = a.component.getPackageName();
+        final App now = a;
+        handler.postDelayed(new Runnable() {
+            @Override public void run() { if (toClose == now && !closer.start(pkg, !Can.newDex())) closeDone(false); }
+        }, opening == null ? 0 : OpeningView.DARK);
+        return true;
+    }
+
+    private void closeDone(boolean closed) {
+        App a = toClose;
+        toClose = null;
+        openedLarge = false;
+        int target = targetDisplay();
+        if (a == null || target < 0) { uncoverIn(0); return; }
+        if (closed) {
+            closing.expect(null);
+            Running.forget(store, a.component.getPackageName());
+            Running.changed();
+            Dex.openTv(this, target);
+            uncoverIn(400);
+            tell(t("{0} is gesloten", a.label));
+            return;
+        }
+        // Dan kan je het zelf op de pagina van Android.
+        try { startActivity(page(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.fullscreen(this, target)); } catch (RuntimeException e) { Log.w("Vistryx", "Geen App-info", e); }
+        uncoverIn(400);
+        tell(t("Tik op Gedwongen stoppen om {0} te sluiten.", a.label));
     }
 
     OpeningView openingForTest() { return opening; }
@@ -1699,7 +1791,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             TvActivity tv = ourScreen();
             if (tv != null) key(tv, PHONE_KEYS[i]);
             else if (keyboard != null) keyboardAct(PHONE_KEYS[i]);
-            else if (PHONE_ACTIONS[i] == GLOBAL_ACTION_BACK) performGlobalAction(GLOBAL_ACTION_BACK);
+            else if (PHONE_ACTIONS[i] == GLOBAL_ACTION_BACK) { closing.back(); performGlobalAction(GLOBAL_ACTION_BACK); }
             else if (i < WAYS.length) arrowInApp(i);
             else if (i == 4) { if (Can.keys()) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER); else nodes().press(false); }
             else if (!Can.keys()) nodes().press(true);

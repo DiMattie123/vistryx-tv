@@ -854,7 +854,7 @@ public class TvActivity extends Activity {
         }
         row(t("Jouw apps"), byIds(fav, hidden));
         List<App> open = new ArrayList<App>();
-        for (String pkg : running) for (App a : apps) {
+        if (store.openRow()) for (String pkg : running) for (App a : apps) {
             if (a.component.getPackageName().equals(pkg) && !hidden.contains(a.id)) open.add(a);
         }
         row(t("Nog open"), open);
@@ -1213,6 +1213,16 @@ public class TvActivity extends Activity {
         return false;
     }
 
+    /** Sluit de app zoals je dat zelf zou doen, zie CloseApp. Kan de dienst het hier niet, dan opent de pagina waar jij het kan. */
+    private void closeApp(App a) {
+        if (Can.sim) { say(t("Simulatie: hier sluit {0}", a.label)); Running.forget(store, a.component.getPackageName()); rebuild(); return; }
+        android.graphics.RectF from = tileOf(a);
+        if (from != null) { int[] at = new int[2]; root.getLocationOnScreen(at); from = new android.graphics.RectF(from); from.offset(at[0], at[1]); }
+        hideCursor();
+        if (!isPreview() && DexHomeService.close(a, from)) return;
+        if (start(DexHomeService.page(a), true)) Toast.makeText(this, t("Tik op Gedwongen stoppen om {0} te sluiten.", a.label), Toast.LENGTH_LONG).show();
+    }
+
     /** Label van de tegel waarvoor het menu openstaat: de rij en de app. */
     private String menuTag = "";
 
@@ -1223,8 +1233,9 @@ public class TvActivity extends Activity {
         final boolean movable = menuTag.startsWith((fav ? t("Jouw apps") : t(ROWS[store.kind(a)])) + "|");
         Panel p = new Panel(a.label, null);
         final boolean open = running.contains(a.component.getPackageName());
-        final int extra = open ? 1 : 0;
+        final int extra = open ? 2 : 0;
         p.item(open ? t("Verdergaan") : t("Openen"), new Runnable() { @Override public void run() { closeOverlay(); open(a); } });
+        if (open) p.item(t("App sluiten"), new Runnable() { @Override public void run() { closeOverlay(); closeApp(a); } });
         if (open) p.item(t("Uit Nog open halen"), new Runnable() {
             @Override public void run() { Running.forget(store, a.component.getPackageName()); closeOverlay(); rebuild(); }
         });
@@ -1308,7 +1319,7 @@ public class TvActivity extends Activity {
         rebuild();
         View v = tag == null ? null : page.findViewWithTag(tag);
         if (row == 0 && v != null) v.requestFocus();
-        menu(a, (d < 0 ? 2 : 3) + (running.contains(a.component.getPackageName()) ? 1 : 0));
+        menu(a, (d < 0 ? 2 : 3) + (running.contains(a.component.getPackageName()) ? 2 : 0));
     }
 
     /** Het pictogram staat vlak naast het tandwiel, dus vragen we het eerst; de keuze staat veilig op Annuleren. */

@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Andere apps bedienen op Android 8 tot 12, langs de knoppen en velden die een app zelf aan hulpdiensten aanduidt.
- * Nieuwere toestellen hebben dit niet nodig, en daar vraagt VISTRYX TV dat recht dan ook niet (zie xml-v33/service.xml).
+ * Nieuwere toestellen gebruiken hiervan enkel forceStop, om een app te sluiten.
  */
 class Nodes {
     private static final int DEEP = 60;
@@ -30,7 +30,7 @@ class Nodes {
     }
 
     /** De app vooraan op het DeX-scherm. */
-    private AccessibilityNodeInfo root() {
+    AccessibilityNodeInfo root() {
         if (Can.sdk >= 30 && display >= 0) {
             SparseArray<List<AccessibilityWindowInfo>> all = service.getWindowsOnAllDisplays();
             List<AccessibilityWindowInfo> here = all == null ? null : all.get(display);
@@ -96,6 +96,70 @@ class Nodes {
     boolean click(float x, float y, boolean hold) {
         AccessibilityNodeInfo n = at(root(), Math.round(x), Math.round(y), 0);
         return n != null && act(n, hold ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK);
+    }
+
+    private int stopPage;
+
+    /**
+     * Tikt op Gedwongen stoppen bij App-info, of met confirm op de bevestiging. Enkel in Instellingen zelf, en de eerste keer enkel
+     * als de naam van de app op die pagina staat, zodat we nooit een andere app stoppen. Zie CloseApp voor wat dit teruggeeft.
+     */
+    int forceStop(String label, boolean confirm) {
+        AccessibilityNodeInfo r = root();
+        if (r == null || r.getPackageName() == null) return CloseApp.NONE;
+        String settings = settings();
+        if (!r.getPackageName().toString().equals(settings)) return CloseApp.NONE;
+        List<String> names = names(settings, new String[] {"force_stop"}, STOP);
+        if (!confirm) {
+            if (find(r, java.util.Collections.singletonList(App.plain(label)), 0) == null) return CloseApp.NONE;
+            AccessibilityNodeInfo n = find(r, names, 0);
+            if (n == null) return CloseApp.NONE;
+            stopPage = r.getWindowId();
+            if (!n.isEnabled()) return CloseApp.OFF;
+            return act(n, AccessibilityNodeInfo.ACTION_CLICK) ? CloseApp.PRESSED : CloseApp.NONE;
+        }
+        if (r.getWindowId() == stopPage) return CloseApp.NONE;
+        List<AccessibilityNodeInfo> ok = r.findAccessibilityNodeInfosByViewId("android:id/button1");
+        AccessibilityNodeInfo n = ok == null || ok.isEmpty() ? null : ok.get(0);
+        if (n == null) { names.addAll(names(settings, new String[] {"dlg_ok", "okay"}, new String[] {"OK", service.getString(android.R.string.ok)})); n = button(r, names, 0); }
+        return n != null && act(n, AccessibilityNodeInfo.ACTION_CLICK) ? CloseApp.PRESSED : CloseApp.NONE;
+    }
+
+    private static final String[] STOP = {"Force stop", "Gedwongen stoppen", "Forcer l'arrêt", "Forzar detención", "Forzar cierre", "Beenden erzwingen", "Stopp erzwingen"};
+
+    private String settings() {
+        android.content.pm.ResolveInfo i = service.getPackageManager().resolveActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS), 0);
+        return i == null ? "com.android.settings" : i.activityInfo.packageName;
+    }
+
+    /** Hoe Instellingen deze knop op dit toestel noemt, in de taal van het toestel; anders de namen die we kennen. */
+    private List<String> names(String pkg, String[] ids, String[] known) {
+        List<String> l = new java.util.ArrayList<String>();
+        try {
+            android.content.res.Resources r = service.getPackageManager().getResourcesForApplication(pkg);
+            for (String id : ids) { int n = r.getIdentifier(id, "string", pkg); if (n != 0) l.add(App.plain(r.getString(n))); }
+        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException e) { /* dan de bekende namen */ }
+        for (String k : known) l.add(App.plain(k));
+        return l;
+    }
+
+    private static boolean says(AccessibilityNodeInfo n, List<String> names) {
+        return n.getText() != null && names.contains(App.plain(n.getText().toString())) || n.getContentDescription() != null && names.contains(App.plain(n.getContentDescription().toString()));
+    }
+
+    private static AccessibilityNodeInfo find(AccessibilityNodeInfo n, List<String> names, int deep) {
+        if (n == null || deep > DEEP) return null;
+        if (says(n, names)) return n;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo f = find(n.getChild(i), names, deep + 1); if (f != null) return f; }
+        return null;
+    }
+
+    /** Zoals find, maar enkel iets waarop je kan tikken: de titel van de vraag heet soms net als de knop. */
+    private static AccessibilityNodeInfo button(AccessibilityNodeInfo n, List<String> names, int deep) {
+        if (n == null || deep > DEEP) return null;
+        if (n.isClickable() && says(n, names)) return n;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo f = button(n.getChild(i), names, deep + 1); if (f != null) return f; }
+        return null;
     }
 
     /** Een stap verder of terug in de lijst onder de muis. */

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vanaf Android 16 opent DeX apps in een venster. Om te weten waar dat staat, moet een dienst dit recht hebben; tekst of knoppen van apps leest hij niet. -->
+<!-- Vanaf Android 16 opent DeX apps in een venster. Om te weten waar dat staat, moet een dienst dit recht hebben; tekst of knoppen in apps leest hij niet. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewFocused"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestFilterKeyEvents|flagInputMethodEditor|flagRetrieveInteractiveWindows"
+    android:accessibilityFlags="flagRequestFilterKeyEvents|flagInputMethodEditor|flagRetrieveInteractiveWindows|flagReportViewIds"
     android:canPerformGestures="true"
     android:canRequestFilterKeyEvents="true"
     android:canRetrieveWindowContent="true"

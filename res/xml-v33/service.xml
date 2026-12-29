@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13 tot 15: hier leest de dienst niet wat er in apps staat. -->
+<!-- Android 13 tot 15. Het leesrecht dient enkel om een app te sluiten (zie CloseApp): dan zoekt de dienst Gedwongen stoppen in Instellingen. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewFocused"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRequestFilterKeyEvents|flagInputMethodEditor"
+    android:accessibilityFlags="flagRequestFilterKeyEvents|flagInputMethodEditor|flagRetrieveInteractiveWindows|flagReportViewIds"
     android:canPerformGestures="true"
     android:canRequestFilterKeyEvents="true"
-    android:canRetrieveWindowContent="false"
+    android:canRetrieveWindowContent="true"
     android:description="@string/service_desc"
     android:notificationTimeout="100"
     android:settingsActivity="dimattie123.vistryx.launcher.SetupActivity" />

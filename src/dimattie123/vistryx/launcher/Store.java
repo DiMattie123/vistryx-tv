@@ -164,6 +164,10 @@ final class Store {
     boolean liveBackground() { return p.getBoolean("live", true); }
     void liveBackground(boolean v) { p.edit().putBoolean("live", v).apply(); }
 
+    /** De rij "Nog open" op het startscherm; het groene bolletje op de tegels blijft altijd. */
+    boolean openRow() { return p.getBoolean("openRow", true); }
+    void openRow(boolean v) { p.edit().putBoolean("openRow", v).apply(); }
+
     /** Om de zoveel minuten een andere achtergrond? */
     boolean rotate() { return p.getBoolean("rotate", false); }
     void rotate(boolean v) { p.edit().putBoolean("rotate", v).apply(); }

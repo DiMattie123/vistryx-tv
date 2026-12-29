@@ -32,6 +32,8 @@ final class Running {
         s.number(BOOT, boot(c));
     }
 
+    static void clear(Store s) { s.save(KEY, new ArrayList<String>()); }
+
     static void forget(Store s, String pkg) {
         List<String> l = s.list(KEY);
         l.remove(pkg);

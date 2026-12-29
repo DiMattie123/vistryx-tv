@@ -790,6 +790,10 @@ final class SettingsMenu {
         p.item(t("Tv-schermen van apps"), tv == 0 ? t("Geen app met een apart tv-scherm") : tv == 1 ? t("1 app") : tv + t(" apps"), new Runnable() {
             @Override public void run() { tvScreens(0); }
         });
+        final boolean row = store.openRow();
+        p.check(t("Rij \"Nog open\" tonen"), t("Het groene bolletje op open apps blijft altijd"), row, new Runnable() {
+            @Override public void run() { int at = a.panelFocus(); store.openRow(!row); a.changed(); apps(at); }
+        });
         p.item(t("Alle apps beheren"), t("Opent Android"), android(Settings.ACTION_APPLICATION_SETTINGS));
         p.item(t("Opslag"), storage(), android(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
         p.show(focus);
