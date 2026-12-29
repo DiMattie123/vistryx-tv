@@ -131,6 +131,12 @@ public final class Report extends Activity {
         log(b.toString());
     }
 
+    /** Een ander beeldsignaal maakt een tv even zwart. */
+    static void changed(Context c, int id) {
+        Display d = c.getSystemService(DisplayManager.class).getDisplay(id);
+        if (d != null) log("display changed: " + display(c, d) + " mode=" + d.getMode().getModeId());
+    }
+
     /** Hoe groot ons tv-scherm werkelijk is en welke balken er nog staan. */
     @SuppressWarnings("deprecation")
     static void window(Activity a) {

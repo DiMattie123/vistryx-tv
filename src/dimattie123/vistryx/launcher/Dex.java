@@ -23,7 +23,7 @@ final class Dex {
     static final String EXIT = "android.app.action.EXIT_KNOX_DESKTOP_MODE";
 
     // Samsung toont bij het starten van DeX eerst zijn eigen animatie. Hoe lang die duurt, laat het niet weten.
-    private static final int STARTING = 12000, SAMSUNG = 4000, SETTLE = 1500;
+    private static final int STARTING = 12000, SAMSUNG = 4000, SETTLE = 1500, QUICK = 1000;
     private static long firstSignal = -STARTING, lastSignal = -STARTING;
     /** Onze opstartanimatie moet nog spelen voor deze start van DeX. */
     static boolean introDue;
@@ -31,8 +31,12 @@ final class Dex {
     static boolean windowed;
     /** We openden onszelf al eens opnieuw op de maat van het scherm; nooit vaker, anders blijven we bezig. */
     static boolean grown;
-    /** We tikten al eens dubbel op onze titelbalk; nog eens zou het venster weer klein maken. */
-    static boolean tapped;
+    /** Dit toestel antwoordt niet als we om het volledige scherm vragen. */
+    static final String SILENT = "silent";
+    /** Waar we de knop voor volledig scherm verwachten, staat op dit toestel de knop om te sluiten. */
+    static final String NO_BUTTON = "nobutton";
+    static boolean noted(Context c, String what) { return prefs(c).getBoolean(what, false); }
+    static void note(Context c, String what) { prefs(c).edit().putBoolean(what, true).apply(); }
 
     /** CATEGORY_SECONDARY_HOME bestaat vanaf Android 10. */
     static final String[] HOMES = {Intent.CATEGORY_HOME, "android.intent.category.SECONDARY_HOME"};
@@ -48,7 +52,7 @@ final class Dex {
     /** Zo telt snel uittrekken en opnieuw insteken als een nieuwe start. */
     static void stopped() {
         firstSignal = lastSignal = SystemClock.uptimeMillis() - STARTING;
-        introDue = windowed = grown = tapped = false;
+        introDue = windowed = grown = false;
         learned = -1;
     }
 
@@ -74,7 +78,9 @@ final class Dex {
     /** Hoeveel milliseconden we nog wachten tot Samsungs eigen animatie weg is. */
     static long introDelay() {
         if (!starting()) return 0;
-        return Math.max(0, Math.max(firstSignal + SAMSUNG, lastSignal + SETTLE) - SystemClock.uptimeMillis());
+        // Het nieuwe DeX heeft zo'n animatie niet: het bureaublad staat er meteen.
+        long ready = Can.newDex() ? firstSignal + QUICK : Math.max(firstSignal + SAMSUNG, lastSignal + SETTLE);
+        return Math.max(0, ready - SystemClock.uptimeMillis());
     }
 
     /** Draait deze activity in DeX, of op een extern scherm? */

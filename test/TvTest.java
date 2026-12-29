@@ -1253,8 +1253,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 6"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-7"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-7")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 7"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-8"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-8")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1458,6 +1458,10 @@ public class TvTest {
         s.onDisplayAdded(2);                                                   // DeX start
         ActivityController<TvActivity> c = Robolectric.buildActivity(TvActivity.class).setup(); a = c.get();
         c.windowFocusChanged(true);
+        if (Can.newDex()) {                                                    // daar is geen animatie van Samsung om op te wachten, en de focus kan uitblijven
+            c.windowFocusChanged(false); assertNotNull(a.splashForTest()); run(500); assertFalse(a.splashForTest().begunForTest()); run(1300); assertTrue(a.splashForTest() == null || a.splashForTest().begunForTest());
+            run(3000); c.pause(); c.stop(); c.destroy(); ShDex.on = false; dex = -1; a = null; return;
+        }
         assertNotNull(a.splashForTest()); run(1000); assertFalse(a.splashForTest().begunForTest());
         TvActivity.shownOn = 2; run(2000); assertNull(started());              // al open: niet nog eens openen
         desktop(s, "com.sec.android.app.desktoplauncher.Main", 2); assertNull(started());
@@ -1490,11 +1494,12 @@ public class TvTest {
 
     /** Een tv-scherm dat in een venster opent, zoals op een S26. deny: zo vaak weigert Android eerst. */
     public static class Windowed extends TvActivity {
-        static int asks, deny, taps; static boolean in, silent, covers, canTap; static OutcomeKeeper late;
+        static int asks, deny, taps, works, bar = 40; static boolean in, silent, covers, canTap; static OutcomeKeeper late;
         interface OutcomeKeeper { void now(); }
         @Override boolean coversScreen() { return covers; }
         @Override String sizeForReport() { return "window 1038x702"; }
-        @Override boolean tapTitle() { taps++; return canTap; }
+        @Override int titleBar() { return bar; }
+        @Override boolean tapFullScreen() { if (!canTap) return false; taps++; if (taps == works) in = false; return true; }
         @Override public boolean isInMultiWindowMode() { return in; }
         @Override public void requestFullscreenMode(int r, final android.os.OutcomeReceiver<Void, Throwable> c) {
             asks++;
@@ -1530,41 +1535,42 @@ public class TvTest {
         c.pause(); c.stop(); c.destroy(); Windowed.in = Dex.windowed = Dex.grown = false; ShDex.on = false; dex = -1; a = null;
     }
 
-    /** Zoals in het rapport van een S26 met Android 17: het venster wordt pas later klein en op ons verzoek komt nooit antwoord. */
+    /** Zoals in de rapporten van een S26 met Android 17: op ons verzoek komt nooit antwoord, de knop in de titelbalk werkt wel. */
     @Test @Config(shadows = ShDex.class) public void wholeScreenWithoutAnswer() {
         if (!Can.newDex()) return;
-        org.robolectric.shadows.ShadowApplication sh = org.robolectric.Shadows.shadowOf((android.app.Application) ctx.getApplicationContext());
-        for (int way = 0; way < 5; way++) {
-            ShDex.on = true; dex = 2; new Store(ctx).intro(1); Dex.stopped(); Windowed.asks = Windowed.deny = Windowed.taps = 0; Windowed.in = false; Windowed.silent = Windowed.canTap = true; Windowed.covers = false; Dex.introDue = true;
-            ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); a = c.get(); c.windowFocusChanged(true);
-            run(900); assertEquals("nog geen venster", 0, Windowed.asks); if (way == 4) { run(9000); assertEquals(0, Windowed.asks); assertTrue(Report.text(ctx).contains("full screen: yes, from the start")); }
-            else {
-                Windowed.in = true; run(300); assertEquals("het venster werd later klein", 1, Windowed.asks);
-                if (way == 0) { Windowed.in = false; Windowed.late.now(); run(800); assertTrue(Report.text(ctx).contains("own full screen: yes")); assertNull(sh.getNextStartedActivity()); }
-                else {
-                    run(1300); assertEquals("geen antwoord: nog een keer", 2, Windowed.asks); assertNull(sh.getNextStartedActivity());
-                    run(1300); assertEquals(2, Windowed.asks); Intent i = sh.getNextStartedActivity(); assertNotNull("dan zo groot als het scherm", i); assertEquals(TvActivity.class.getName(), i.getComponent().getClassName()); assertTrue(Dex.windowed);
-                    Windowed.late.now(); assertEquals(0, Windowed.taps);                                           // een laat antwoord verandert niets
-                    if (way == 1) Windowed.covers = true; run(1300);
-                    if (way == 1) { assertEquals("niet tikken: dat maakt het weer klein", 0, Windowed.taps); assertTrue(Report.text(ctx).contains("own full screen: window as large as the screen")); }
-                    else {
-                        assertEquals("dan de titelbalk", 1, Windowed.taps); if (way == 2) Windowed.in = false; run(1300);
-                        String t = Report.text(ctx); if (way == 2) { assertTrue(t, t.contains("own full screen: yes")); assertFalse("andere apps weer gewoon", Dex.windowed); } else assertTrue(t, t.contains("own full screen: still a window, window 1038x702"));
-                        if (way == 3) { c.pause(); c.resume(); c.windowFocusChanged(true); run(6000); assertEquals("nooit twee keer", 1, Windowed.taps); assertNull(sh.getNextStartedActivity()); }
-                    }
-                }
-                run(3000); assertTrue("de animatie wacht niet eindeloos", a.splashForTest() == null || a.splashForTest().begunForTest());
+        org.robolectric.shadows.ShadowApplication sh = org.robolectric.Shadows.shadowOf((android.app.Application) ctx.getApplicationContext()); ctx.getSharedPreferences("dex", 0).edit().clear().commit();
+        String[] ways = {"knop", "meteen knop", "tweede tik", "geen dienst", "niets lukt", "venster komt later", "van in het begin", "antwoord"};
+        for (int w = 0; w < ways.length; w++) {
+            String way = ways[w]; ShDex.on = true; dex = 2; new Store(ctx).intro(1); Dex.stopped(); Windowed.asks = Windowed.deny = Windowed.taps = 0; Windowed.works = w == 2 ? 2 : w == 4 ? 99 : 1; Windowed.in = w < 5 || w == 7; Windowed.silent = true; Windowed.canTap = w != 3; Windowed.covers = false; Dex.started();
+            if (w == 7) ctx.getSharedPreferences("dex", 0).edit().clear().commit();
+            ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); a = c.get(); // nooit focus: die bleef op de gsm
+            if (w == 0) { run(400); assertEquals(way, 1, Windowed.asks); assertEquals(0, Windowed.taps); run(700); assertEquals(1, Windowed.taps); assertFalse(Windowed.in); assertTrue(Dex.noted(ctx, Dex.SILENT)); }
+            if (w == 1) { run(200); assertFalse(a.splashForTest().begunForTest()); run(200); assertEquals("de volgende keer meteen", 1, Windowed.taps); assertEquals(0, Windowed.asks); run(900); assertTrue("snel aan de animatie", a.splashForTest() == null || a.splashForTest().begunForTest()); }
+            if (w == 2) { run(3000); assertEquals(2, Windowed.taps); assertEquals(0, Windowed.asks); }
+            if (w == 3 || w == 4) {
+                run(4000); assertEquals(way, w == 3 ? 0 : 2, Windowed.taps); assertEquals(1, Windowed.asks); Intent i = sh.getNextStartedActivity(); assertNotNull("dan zo groot als het scherm", i); assertEquals(TvActivity.class.getName(), i.getComponent().getClassName()); assertTrue(Dex.windowed);
+                c.pause(); if (w == 3) Windowed.covers = true; c.resume(); run(1500); String t = Report.text(ctx); // Android pauzeert ons even bij het opnieuw openen
+                assertTrue(t, t.contains(w == 3 ? "own full screen: window as large as the screen" : "own full screen: still a window, window 1038x702")); assertNull("maar een keer", sh.getNextStartedActivity());
             }
-            c.pause(); c.stop(); c.destroy(); while (sh.getNextStartedActivity() != null) { }
+            if (w == 5) { run(900); assertEquals(0, Windowed.taps); Windowed.in = true; run(700); assertEquals(1, Windowed.taps); assertFalse(Windowed.in); }
+            if (w == 6) { run(7000); assertEquals(0, Windowed.asks + Windowed.taps); assertTrue(Report.text(ctx).contains("own full screen: yes, from the start")); }
+            if (w == 7) { run(400); Windowed.in = false; Windowed.late.now(); run(300); assertEquals(0, Windowed.taps); assertFalse(Dex.noted(ctx, Dex.SILENT)); }
+            run(300); if (w < 3 || w == 5 || w == 7) { assertTrue(way + Report.text(ctx), Report.text(ctx).contains("own full screen: yes")); assertFalse(Dex.windowed); assertNull(sh.getNextStartedActivity()); }
+            run(3000); assertTrue(way + ": de animatie wacht niet eindeloos", a.splashForTest() == null || a.splashForTest().begunForTest());
+            c.pause(); c.stop(); c.destroy(); while (sh.getNextStartedActivity() != null) { } assertFalse(Dex.noted(ctx, Dex.NO_BUTTON));
         }
+        // sluit de tik ons venster, dan stond daar een andere knop: nooit meer doen
+        Dex.stopped(); Windowed.in = true; Windowed.works = 99; Windowed.taps = Windowed.asks = 0; Dex.note(ctx, Dex.SILENT); ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); run(500); assertEquals(1, Windowed.taps);
+        c.pause(); c.stop(); c.destroy(); assertTrue(Dex.noted(ctx, Dex.NO_BUTTON)); c = Robolectric.buildActivity(Windowed.class).setup(); run(3000); assertEquals(1, Windowed.taps); assertEquals(1, Windowed.asks); c.pause(); c.stop(); c.destroy();
+        ctx.getSharedPreferences("dex", 0).edit().clear().commit(); while (sh.getNextStartedActivity() != null) { }
         Windowed.in = Windowed.silent = Windowed.canTap = Windowed.covers = false; Dex.stopped(); ShDex.on = false; dex = -1; a = null;
     }
 
-    @Test @Config(shadows = ShDex.class) public void doubleTapOnTitleBar() {
+    @Test @Config(shadows = ShDex.class) public void tapsAnywhereOnAScreen() {
         if (Can.sdk < 30) return;
-        assertFalse(DexHomeService.doubleTap(2, 5, 5)); Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected();
-        assertTrue(DexHomeService.doubleTap(2, 960, 140)); android.accessibilityservice.GestureDescription g = shadowOf(s).getGesturesDispatched().get(0).description();
-        assertEquals(2, g.getDisplayId()); assertEquals(2, g.getStrokeCount()); assertTrue(g.getStroke(1).getStartTime() - g.getStroke(0).getDuration() < 300); s.onDestroy();
+        assertFalse(DexHomeService.tapOn(2, 5, 5)); Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected();
+        assertTrue(DexHomeService.tapOn(2, 1404, 140)); android.accessibilityservice.GestureDescription g = shadowOf(s).getGesturesDispatched().get(0).description();
+        android.graphics.RectF at = new android.graphics.RectF(); g.getStroke(0).getPath().computeBounds(at, true); assertEquals(1404, at.left, .1f); assertEquals(140, at.top, .1f); assertEquals(2, g.getDisplayId()); assertEquals(1, g.getStrokeCount()); s.onDestroy();
     }
 
     @Test public void appsAskForTheWholeScreen() {

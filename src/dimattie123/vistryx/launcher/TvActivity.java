@@ -295,8 +295,11 @@ public class TvActivity extends Activity {
         cover();
         covered = SystemClock.uptimeMillis();
         handler.postDelayed(introAnyway, 9000);
-        if (focused) introWhenReady.run();
+        if (ready()) introWhenReady.run();
     }
+
+    /** Op het nieuwe DeX blijft de focus soms op het toestel zelf, en dan komt ze hier pas als je iets aanraakt. */
+    private boolean ready() { return focused || front && Can.newDex(); }
 
     private long covered;
 
@@ -305,7 +308,7 @@ public class TvActivity extends Activity {
     private boolean fullAsked;
 
     private void askFull() {
-        if (fullAsked || !focused || isPreview() || Can.sim || !Can.newDex() || Build.VERSION.SDK_INT < 34) return;
+        if (fullAsked || !front || isPreview() || Can.sim || !Can.newDex() || Build.VERSION.SDK_INT < 34) return;
         fullAsked = true;
         if (full == null) full = new FullScreen(this, handler);
         full.ask();
@@ -324,23 +327,29 @@ public class TvActivity extends Activity {
     }
 
     @android.annotation.TargetApi(30)
-    private int titleBar() {
+    int titleBar() {
         WindowInsets i = root.getRootWindowInsets();
         return i == null ? 0 : i.getInsetsIgnoringVisibility(WindowInsets.Type.captionBar()).top;
     }
 
-    /** Dubbel tikken in het midden van onze titelbalk, ver van haar knoppen. */
+    /**
+     * Samsungs titelbalk op het nieuwe DeX, gemeten op een S26: 40 hoog, met van rechts af de knoppen sluiten (op 30),
+     * volledig scherm (op 75), vergroten en verkleinen, telkens 44 uit elkaar.
+     */
+    static final float BAR = 40, FULL_BUTTON = 75;
+
+    /** Tikt op Samsungs eigen knop voor volledig scherm. Geeft false als dat hier niet kan. */
     @android.annotation.TargetApi(30)
-    boolean tapTitle() {
+    boolean tapFullScreen() {
         android.graphics.Rect r = getWindowManager().getCurrentWindowMetrics().getBounds();
         int h = titleBar();
-        return h > 0 && focused && DexHomeService.doubleTap(Dex.display(this).getDisplayId(), r.exactCenterX(), r.top + h / 2f);
+        return h > 0 && front && DexHomeService.tapOn(Dex.display(this).getDisplayId(), r.right - FULL_BUTTON * h / BAR, r.top + h / 2f);
     }
 
     private final Runnable introWhenReady = new Runnable() {
         @Override public void run() {
             handler.removeCallbacks(this);
-            if (splash == null || !focused) return;
+            if (splash == null || !ready()) return;
             long wait = Dex.introDelay();
             // Eerst de tegels, anders hapert de animatie terwijl ze opgebouwd worden.
             if (wait <= 0 && apps == null && SystemClock.uptimeMillis() - covered < 1500) wait = 50;
@@ -370,6 +379,7 @@ public class TvActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (full != null && !isChangingConfigurations()) full.closed();
         unregisterReceiver(packages);
         menu.destroy();
         live.release();
@@ -402,6 +412,9 @@ public class TvActivity extends Activity {
         current = this;
         if (resumed) { lastResumed = SystemClock.uptimeMillis(); shownOn = Dex.display(this).getDisplayId(); }
         front = true;
+        // Openen we onszelf opnieuw, dan pauzeert Android ons even zonder dat de focus weggaat of terugkomt.
+        if (hasWindowFocus()) focused = true;
+        askFull();
         if (!dimattie123.vistryx.link.Taal.chosen(this)) { if (!asking) askLanguage(); }
         else if (asking) rebuildLanguage(); // intussen op een ander scherm of op de gsm gekozen
         else introIfDue();

@@ -874,14 +874,14 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, ms)).build(), cb, handler);
     }
 
+    /** Een tik op om het even welke plaats van een scherm, ook buiten onze eigen vensters. */
     @android.annotation.TargetApi(30)
-    static boolean doubleTap(int display, float x, float y) {
+    static boolean tapOn(int display, float x, float y) {
         if (instance == null) return false;
         Path p = new Path();
         p.moveTo(x, y);
         return instance.dispatchGesture(new GestureDescription.Builder().setDisplayId(display)
-                .addStroke(new GestureDescription.StrokeDescription(p, 0, 50))
-                .addStroke(new GestureDescription.StrokeDescription(p, 150, 50)).build(), null, null);
+                .addStroke(new GestureDescription.StrokeDescription(p, 0, 50)).build(), null, null);
     }
 
     private GestureDescription.Builder where(GestureDescription.Builder b) { return Can.sdk >= 30 ? b.setDisplayId(screenId) : b; }
@@ -1557,6 +1557,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         update();
     }
     @Override public void onDisplayChanged(int id) {
+        if (id != Display.DEFAULT_DISPLAY) Report.changed(this, id);
         // Eerst gespiegeld en dan pas DeX: het scherm blijft soms hetzelfde.
         if (id != screenId && id != Display.DEFAULT_DISPLAY && Dex.externalDisplay(this) == id) noticeStart(id);
         if (id != screenId) return;

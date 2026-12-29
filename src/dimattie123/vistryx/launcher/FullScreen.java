@@ -11,25 +11,31 @@ import android.os.SystemClock;
  * Het nieuwe DeX opent ons in een venster, ook als we bij het openen om het volledige scherm vragen. Sinds Android 14
  * mag een app dat ook vragen zodra ze vooraan staat; dat doen we hier. Apart, want oudere toestellen kennen deze klassen niet.
  *
- * Op een S26 (Android 17) kwam daar nooit antwoord op, of het venster werd pas klein nadat wij gekeken hadden. Daarom kijken
- * we een tijdje mee, wachten we niet eindeloos op een antwoord, en proberen we daarna iets anders: vragen, een venster zo
- * groot als het scherm, en als laatste dubbel tikken op de titelbalk, zoals je zelf een venster vergroot.
+ * Een S26 (Android 17) antwoordt daar nooit op. Dan tikt onze dienst op Samsungs eigen knop voor volledig scherm in onze
+ * titelbalk, net zoals je dat zelf zou doen. Lukt ook dat niet, dan openen we ons opnieuw, zo groot als het scherm.
  */
 @TargetApi(34)
 final class FullScreen {
+    private static final int REQUEST = 0, BUTTON = 1, GROW = 2;
+    private static final int[][] WAYS = {{REQUEST, BUTTON, BUTTON, GROW}, {BUTTON, BUTTON, REQUEST, GROW}};
     private static final int[] AGAIN = {300, 800, 1500};
     /** Zo lang wacht de opstartanimatie hooguit. */
-    private static final int PATIENCE = 6000;
+    private static final int PATIENCE = 5000;
     /** Zo lang na het openen kan het venster nog klein worden. */
     private static final int WATCH = 6000, LOOK = 250;
     /** Zo lang wachten we op een antwoord, en tot een ander venster zijn maat heeft. */
-    private static final int ANSWER = 1200, SETTLE = 700, CHANGE = 1200;
+    private static final int ANSWER = 600, CHANGE = 1200, OPENING = 300;
+    /** Sluit ons venster zo kort na de tik, dan stond daar een andere knop. */
+    private static final int CLOSED = 2500;
 
     private final TvActivity a;
     private final Handler handler;
-    private int tries, silent;
-    private long since, asked;
-    private boolean busy, small;
+    private int[] ways;
+    private int step, tries;
+    private long since, asked, until, tapped = -CLOSED;
+    private boolean busy, small, growing;
+    /** Het verzoek waarop we nu wachten; een laat antwoord op een vorig telt niet meer. */
+    private Object answer;
 
     FullScreen(TvActivity a, Handler h) { this.a = a; handler = h; }
 
@@ -37,8 +43,9 @@ final class FullScreen {
     void ask() {
         if (busy) return;
         busy = true;
-        small = false;
-        tries = silent = 0;
+        small = growing = false;
+        step = tries = 0;
+        ways = WAYS[Dex.noted(a, Dex.SILENT) ? 1 : 0];
         since = SystemClock.uptimeMillis();
         look.run();
     }
@@ -46,16 +53,29 @@ final class FullScreen {
     /** Zijn we echt bezig? Enkel meekijken houdt niets op. */
     boolean busy() { return busy && small && SystemClock.uptimeMillis() - asked < PATIENCE; }
 
+    /** Niet meer vooraan. Openen we onszelf opnieuw, dan hoort dat erbij. */
     void stop() {
+        if (busy && growing) return;
         if (busy && small) Report.full("stopped, no longer in front");
         end();
     }
 
+    /** Het venster ging dicht. */
+    void closed() {
+        if (SystemClock.uptimeMillis() - tapped < CLOSED) {
+            Dex.note(a, Dex.NO_BUTTON);
+            Report.full("the tap closed the window, never tapping again");
+        }
+        end();
+    }
+
     private void end() {
-        busy = false;
+        busy = growing = false;
+        answer = null;
         handler.removeCallbacks(look);
+        handler.removeCallbacks(next);
         handler.removeCallbacks(request);
-        handler.removeCallbacks(check);
+        handler.removeCallbacks(settle);
         handler.removeCallbacks(noAnswer);
     }
 
@@ -71,16 +91,59 @@ final class FullScreen {
             if (a.isInMultiWindowMode()) {
                 small = true;
                 asked = SystemClock.uptimeMillis();
-                request.run();
+                // Android laat het venster nog openschuiven.
+                handler.postDelayed(next, OPENING);
             } else if (SystemClock.uptimeMillis() - since < WATCH) handler.postDelayed(this, LOOK);
             else done("yes, from the start");
         }
     };
 
-    private final Runnable request = new Runnable() {
+    private final Runnable next = new Runnable() {
         @Override public void run() {
             if (!busy) return;
-            if (!a.isInMultiWindowMode()) { check.run(); return; }
+            if (whole()) return;
+            if (step == ways.length) { done("still a window, " + a.sizeForReport()); return; }
+            int way = ways[step++];
+            if (way == REQUEST) request.run();
+            else if (way == BUTTON) {
+                if (a.titleBar() == 0 && SystemClock.uptimeMillis() - asked < CHANGE) { step--; handler.postDelayed(this, 100); return; }
+                if (Dex.noted(a, Dex.NO_BUTTON) || !a.tapFullScreen()) { run(); return; }
+                tapped = SystemClock.uptimeMillis();
+                Report.log("full screen: tapped the button in the title bar, " + a.sizeForReport());
+                settle(CHANGE);
+            } else {
+                if (Dex.grown) { run(); return; }
+                Dex.grown = Dex.windowed = growing = true;
+                Report.log("full screen: asking for a window as large as the screen, " + a.sizeForReport());
+                Dex.openTv(a, Dex.display(a).getDisplayId());
+                settle(CHANGE);
+            }
+        }
+    };
+
+    private boolean whole() {
+        if (!a.isInMultiWindowMode()) { Dex.windowed = false; done("yes"); return true; }
+        if (a.coversScreen()) { done("window as large as the screen"); return true; }
+        return false;
+    }
+
+    private void settle(int ms) {
+        until = SystemClock.uptimeMillis() + ms;
+        handler.postDelayed(settle, 100);
+    }
+
+    /** Kijkt of het venster intussen groot werd, en probeert anders de volgende manier. */
+    private final Runnable settle = new Runnable() {
+        @Override public void run() {
+            if (!busy || whole()) return;
+            if (SystemClock.uptimeMillis() < until) handler.postDelayed(this, 100);
+            else { growing = false; next.run(); }
+        }
+    };
+
+    private final Runnable request = new Runnable() {
+        @Override public void run() {
+            if (!busy || whole()) return;
             Report.log("full screen: asking, " + a.sizeForReport());
             final Object me = answer = new Object();
             handler.postDelayed(noAnswer, ANSWER);
@@ -93,18 +156,14 @@ final class FullScreen {
         }
     };
 
-    /** Het verzoek waarop we nu wachten; een laat antwoord op een vorig telt niet meer. */
-    private Object answer;
-
     private void answered(Object to, Throwable e) {
         if (!busy || to != answer) return;
         answer = null;
         handler.removeCallbacks(noAnswer);
         Report.full(e == null ? "allowed" : "refused, " + e.getMessage());
-        // Na het antwoord verandert het venster nog van grootte.
-        if (e == null) handler.postDelayed(check, SETTLE);
+        if (e == null) settle(CHANGE); // na het antwoord verandert het venster nog van grootte
         else if (tries < AGAIN.length) handler.postDelayed(request, AGAIN[tries++]);
-        else check.run();
+        else next.run();
     }
 
     private final Runnable noAnswer = new Runnable() {
@@ -112,30 +171,8 @@ final class FullScreen {
             if (!busy) return;
             answer = null;
             Report.full("no answer");
-            if (a.isInMultiWindowMode() && silent++ == 0) request.run(); else check.run();
-        }
-    };
-
-    /** Gelukt? Anders de volgende manier; elke manier hooguit een keer per start van DeX. */
-    private final Runnable check = new Runnable() {
-        @Override public void run() {
-            if (!busy) return;
-            if (!a.isInMultiWindowMode()) { Dex.windowed = false; done("yes"); return; }
-            if (a.coversScreen()) { done("window as large as the screen"); return; }
-            if (!Dex.grown) {
-                Dex.grown = Dex.windowed = true;
-                Report.log("full screen: asking for a window as large as the screen, " + a.sizeForReport());
-                Dex.openTv(a, Dex.display(a).getDisplayId());
-                handler.postDelayed(this, CHANGE);
-                return;
-            }
-            if (!Dex.tapped && a.tapTitle()) {
-                Dex.tapped = true;
-                Report.log("full screen: double tap on the title bar, " + a.sizeForReport());
-                handler.postDelayed(this, CHANGE);
-                return;
-            }
-            done("still a window, " + a.sizeForReport());
+            if (a.isInMultiWindowMode()) Dex.note(a, Dex.SILENT); // de volgende keer meteen de knop
+            next.run();
         }
     };
 }
