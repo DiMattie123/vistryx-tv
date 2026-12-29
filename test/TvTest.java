@@ -353,6 +353,29 @@ public class TvTest {
         for (int act : new int[] {MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE}) next.dispatchGenericMotionEvent(MotionEvent.obtain(0, 10, act, 1, new MotionEvent.PointerProperties[] {pp}, new MotionEvent.PointerCoords[] {pc}, 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_MOUSE, 0));
         settle(); assertTrue(next.isFocused());
     }
+    boolean arrowGone() { return android.view.PointerIcon.getSystemIcon(ctx, android.view.PointerIcon.TYPE_NULL).equals(((View) org.robolectric.util.ReflectionHelpers.getField(a, "root")).getPointerIcon()); }
+    /** De pijl van een usb-muis verdwijnt bij de eerste druk op de controller en komt terug zodra de muis beweegt. */
+    @Test public void padHidesMouseArrow() {
+        start(); assertFalse(arrowGone());
+        a.dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_MOVE, 300, 200)); a.dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_MOVE, 340, 220)); settle(); assertFalse(arrowGone());
+        key(KeyEvent.KEYCODE_BUTTON_R1); assertTrue(arrowGone()); key(KeyEvent.KEYCODE_BUTTON_L1); assertTrue(arrowGone());
+        a.dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_MOVE, 340, 220)); assertTrue("stilstaande muis", arrowGone());
+        a.dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_MOVE, 380, 240)); assertFalse(arrowGone());
+        key(KeyEvent.KEYCODE_BUTTON_R1); assertTrue(arrowGone()); a.rebuildLanguage(); settle(); assertTrue("ook na opnieuw opbouwen", arrowGone());
+        key(KeyEvent.KEYCODE_DPAD_RIGHT); a.dispatchGenericMotionEvent(usb(MotionEvent.ACTION_HOVER_MOVE, 420, 260)); assertFalse(arrowGone());
+    }
+    /** De taal staat helemaal bovenaan het instelscherm; kiezen verandert de tekst daar meteen, en ook het tv-scherm. */
+    @Test public void languageOnSetup() {
+        start(); TvActivity.current = a; SetupActivity x = Robolectric.buildActivity(SetupActivity.class).setup().get();
+        for (int n : new int[] {1, 4, 2, 3, 0}) {
+            List<String> l = new ArrayList<>(); texts(x.getWindow().getDecorView(), l); assertTrue(l.toString(), l.get(0).startsWith("\uD83C\uDF10")); assertTrue(l.get(0), l.get(0).endsWith(dimattie123.vistryx.link.Taal.NAMES[dimattie123.vistryx.link.Taal.index()]));
+            press(starts(x.getWindow().getDecorView(), "\uD83C\uDF10")); settle(); android.app.AlertDialog d = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertTrue(d.isShowing()); assertEquals(5, d.getListView().getCount());
+            d.getListView().performItemClick(null, n, n); settle(); assertFalse(d.isShowing()); assertEquals(n, dimattie123.vistryx.link.Taal.index());
+            l.clear(); texts(x.getWindow().getDecorView(), l); assertTrue(l.toString(), l.contains(dimattie123.vistryx.link.Taal.t("VISTRYX TV instellen"))); assertEquals(l.toString(), n == 0, l.contains("Bediening"));
+            l.clear(); texts(a.getWindow().getDecorView(), l); assertTrue(l.toString(), l.toString().contains(dimattie123.vistryx.link.Taal.t("Voor jou")));
+        }
+        TvActivity.current = null;
+    }
     @Test public void rightClickMenu() {
         start();
         View v = a.getWindow().getDecorView().findFocus().focusSearch(View.FOCUS_RIGHT);

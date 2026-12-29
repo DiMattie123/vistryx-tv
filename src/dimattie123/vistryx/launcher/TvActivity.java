@@ -97,6 +97,8 @@ public class TvActivity extends Activity {
 
     private static final int PAD = 0, KEYBOARD = 1, MOUSE = 2;
     private int input = PAD;
+    /** Je drukte op de controller en bewoog daarna geen muis: dan staat er nergens een pijl. */
+    private boolean padOnly;
     private App heroApp;
     private Pad pad;
     private Splash splash;
@@ -581,6 +583,7 @@ public class TvActivity extends Activity {
         if (zoom != null) endZoom();
         resting = false;
         root = new FrameLayout(this);
+        arrow();
         backdrop = new Backdrop(this, u);
         if (live != null) live.release();
         if (star != null) star.run(false);
@@ -746,6 +749,10 @@ public class TvActivity extends Activity {
 
     /** Hint volgens wat je het laatst gebruikte. */
     private void input(int kind) {
+        if (padOnly != (kind == PAD)) {
+            padOnly = kind == PAD;
+            arrow();
+        }
         if (input == kind) return;
         input = kind;
         if (kind != PAD) hideCursor();
@@ -1442,7 +1449,7 @@ public class TvActivity extends Activity {
         fade(scroll, 1);
         if (overlay != null) fade(overlay, 1);
         fade(restClock, 0);
-        root.setPointerIcon(null);
+        arrow();
         watch();
         return true;
     }
@@ -2161,7 +2168,7 @@ public class TvActivity extends Activity {
                 wakeStick = moved;
                 return true;
             }
-            input(PAD);
+            if (moved) input(PAD); // een trillende joystick mag de muispijl niet wegnemen
             pad.stickIsMouse = store.joystickMouse();
             pad.configure(store);
             Rumble.from(e);
@@ -2178,6 +2185,7 @@ public class TvActivity extends Activity {
                 mouseY = e.getRawY();
                 if (known) {
                     mouse = true;
+                    padOnly = false;
                     root.setPointerIcon(null);
                     DexHomeService.usbMouseAt(mouseX, mouseY);
                     input(MOUSE);
@@ -2231,16 +2239,21 @@ public class TvActivity extends Activity {
             root.addView(cursor, new FrameLayout.LayoutParams(-2, -2));
         }
         // Eén pijl tegelijk: die van een usb-muis komt terug zodra ze beweegt.
-        root.setPointerIcon(android.view.PointerIcon.getSystemIcon(this, android.view.PointerIcon.TYPE_NULL));
         cursor.bringToFront();
         cursor.setVisibility(View.VISIBLE);
+        arrow();
         cursor.at(cx, cy);
     }
 
     void hideCursor() {
         if (cursor == null) return;
         cursor.setVisibility(View.GONE);
-        root.setPointerIcon(null);
+        arrow();
+    }
+
+    /** De pijl van Android zelf (usb-muis): weg in rust, naast onze eigen pijl en zodra je de controller gebruikt. */
+    private void arrow() {
+        root.setPointerIcon(resting || padOnly || cursorShown() ? android.view.PointerIcon.getSystemIcon(this, android.view.PointerIcon.TYPE_NULL) : null);
     }
 
     private boolean cursorShown() { return cursor != null && cursor.getVisibility() == View.VISIBLE; }

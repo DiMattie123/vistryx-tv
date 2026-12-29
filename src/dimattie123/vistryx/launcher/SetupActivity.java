@@ -4,9 +4,11 @@ package dimattie123.vistryx.launcher;
 import static dimattie123.vistryx.link.Taal.t;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.AppOpsManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,6 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import dimattie123.vistryx.link.Taal;
 
 /** Eenmalig instellen, op de tablet of in DeX. */
 public class SetupActivity extends Activity {
@@ -29,7 +32,7 @@ public class SetupActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        dimattie123.vistryx.link.Taal.start(this);
+        Taal.start(this);
         store = new Store(this);
         ScrollView s = new ScrollView(this);
         s.setFillViewport(true);
@@ -46,7 +49,7 @@ public class SetupActivity extends Activity {
         s.addView(box);
         setContentView(s);
         dimattie123.vistryx.link.AskLanguage.show(this, new Runnable() {
-            @Override public void run() { DexHomeService.refresh(); TvActivity.languageChanged(); fill(); }
+            @Override public void run() { languageChanged(); }
         });
     }
 
@@ -86,7 +89,8 @@ public class SetupActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().getInsetsController().setSystemBarsAppearance(th.light ? 24 : 0, 24);
         else ((View) box.getParent()).setSystemUiVisibility(th.light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
         boolean on = serviceOn(this);
-        text(t("VISTRYX TV instellen"), 28, 0xFFFFFFFF, 0);
+        language();
+        text(t("VISTRYX TV instellen"), 28, 0xFFFFFFFF, 20);
         text(t("Het tv-scherm verschijnt enkel in Samsung DeX. Het gewone startscherm van je toestel verandert niet."), 16, 0xFFB4B9C2, 8);
 
         text(About.test(), 16, 0xFFB4B9C2, 8);
@@ -245,16 +249,34 @@ public class SetupActivity extends Activity {
         box.addView(t);
     }
 
+    /** Helemaal bovenaan, met een wereldbol en het Engels erbij: zo vind je ze ook als je de taal niet kan lezen. */
+    private void language() {
+        String s = t("Taal van de app");
+        button("\uD83C\uDF10  " + s + (Taal.index() == 1 ? "" : " (Language)") + ": " + Taal.NAMES[Taal.index()], new View.OnClickListener() {
+            @Override public void onClick(View v) { askLanguage(); }
+        });
+    }
+
+    private void askLanguage() {
+        new AlertDialog.Builder(this).setTitle(t("Taal van de app")).setSingleChoiceItems(Taal.NAMES, Taal.index(), new DialogInterface.OnClickListener() {
+            @Override public void onClick(DialogInterface d, int n) {
+                d.dismiss();
+                if (n == Taal.index()) return;
+                Taal.set(SetupActivity.this, Taal.CODES[n]);
+                languageChanged();
+            }
+        }).setNegativeButton(t("Annuleren"), null).show();
+    }
+
+    /** Ook naar een verbonden gsm en het tv-scherm. */
+    private void languageChanged() {
+        DexHomeService.refresh();
+        TvActivity.languageChanged();
+        fill();
+    }
+
     private void button(String s, final Intent i) {
-        Button b = new Button(this);
-        b.setText(s);
-        b.setAllCaps(false);
-        b.setTextSize(16);
-        if (th.light) {
-            b.setTextColor(0xFFFFFFFF);
-            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(th.focus));
-        }
-        b.setOnClickListener(new View.OnClickListener() {
+        button(s, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Can.sim && (i.getComponent() == null || i.getComponent().getClassName().equals(Report.class.getName()))) {
                     android.widget.Toast.makeText(SetupActivity.this, t("Simulatie: hier opent {0}", t("een scherm van Android")), android.widget.Toast.LENGTH_LONG).show();
@@ -265,6 +287,18 @@ public class SetupActivity extends Activity {
                 }
             }
         });
+    }
+
+    private void button(String s, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(s);
+        b.setAllCaps(false);
+        b.setTextSize(16);
+        if (th.light) {
+            b.setTextColor(0xFFFFFFFF);
+            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(th.focus));
+        }
+        b.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.topMargin = dp(10);
         box.addView(b, lp);
