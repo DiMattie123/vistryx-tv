@@ -310,12 +310,12 @@ public class TvActivity extends Activity {
 
     private long covered;
 
-    /** Enkel op het nieuwe DeX; daarvoor volstaat hoe we openen. */
+    /** Op het oude DeX volstaat meestal hoe we openen; staat er toch een venster met titelbalk, dan vragen we het vanaf Android 14 nog eens. */
     private FullScreen full;
     private boolean fullAsked;
 
     private void askFull() {
-        if (fullAsked || !front || isPreview() || Can.sim || !Can.newDex() || Build.VERSION.SDK_INT < 34) return;
+        if (fullAsked || !front || isPreview() || Can.sim || Build.VERSION.SDK_INT < 34) return;
         fullAsked = true;
         if (full == null) full = new FullScreen(this, handler);
         full.ask();
@@ -327,10 +327,16 @@ public class TvActivity extends Activity {
         return getWindowManager().getCurrentWindowMetrics().getBounds().contains(getWindowManager().getMaximumWindowMetrics().getBounds());
     }
 
+    /** Het oude DeX laat soms een strook vrij voor een balk, ook op volledig scherm: dan is ons beeld lager dan het venster. */
+    @android.annotation.TargetApi(30)
+    boolean cut() {
+        return !Can.newDex() && root != null && root.getHeight() > 0 && getWindowManager().getCurrentWindowMetrics().getBounds().height() - root.getHeight() > 8;
+    }
+
     @android.annotation.TargetApi(30)
     String sizeForReport() {
         android.graphics.Rect r = getWindowManager().getCurrentWindowMetrics().getBounds();
-        return "window " + r.width() + "x" + r.height() + " at " + r.left + "," + r.top + ", title bar " + titleBar();
+        return "window " + r.width() + "x" + r.height() + " at " + r.left + "," + r.top + ", title bar " + titleBar() + ", picture " + root.getWidth() + "x" + root.getHeight();
     }
 
     @android.annotation.TargetApi(30)
@@ -540,7 +546,7 @@ public class TvActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
-    private void hideBars() {
+    void hideBars() {
         if (Build.VERSION.SDK_INT < 30) {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                     | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);

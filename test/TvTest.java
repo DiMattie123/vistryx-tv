@@ -785,6 +785,8 @@ public class TvTest {
         assertEquals(-1, Dex.externalDisplay(ctx)); assertNull(started());              // enkel een scherm erbij kan ook spiegelen zijn
         front(s, H, H + ".Main", 0); assertEquals(-1, Dex.externalDisplay(ctx)); assertNull(started()); // startscherm van het toestel
         front(s, "t.kodi", "t.kodi.Main", ext); assertEquals(-1, Dex.externalDisplay(ctx)); assertNull(started()); // een gewone app
+        org.robolectric.shadows.ShadowDisplay sd = shadowOf(ctx.getSystemService(android.hardware.display.DisplayManager.class).getDisplay(ext)); // kabel los: het scherm staat uit
+        sd.setState(android.view.Display.STATE_OFF); front(s, H, H + ".Main", ext); assertEquals("geen DeX op een scherm dat uit staat", -1, Dex.externalDisplay(ctx)); assertNull(started()); sd.setState(android.view.Display.STATE_ON);
         front(s, H, H + ".Main", ext); assertEquals(ext, Dex.externalDisplay(ctx)); assertTrue(Dex.learned());
         assertEquals(TvActivity.class.getName(), started().getComponent().getClassName());
         KeyEvent g = new KeyEvent(0, KeyEvent.KEYCODE_BUTTON_MODE); assertTrue(s.onKeyEvent(g)); assertTrue(s.onKeyEvent(up(KeyEvent.KEYCODE_BUTTON_MODE))); assertNotNull(started());
@@ -1502,9 +1504,10 @@ public class TvTest {
 
     /** Een tv-scherm dat in een venster opent, zoals op een S26. deny: zo vaak weigert Android eerst. */
     public static class Windowed extends TvActivity {
-        static int asks, deny, taps, works, bar = 40; static boolean in, silent, covers, canTap; static OutcomeKeeper late;
+        static int asks, deny, taps, works, bar = 40; static boolean in, silent, covers, canTap, cut; static OutcomeKeeper late;
         interface OutcomeKeeper { void now(); }
         @Override boolean coversScreen() { return covers; }
+        @Override boolean cut() { return cut && !Can.newDex(); }
         @Override String sizeForReport() { return "window 1038x702"; }
         @Override int titleBar() { return bar; }
         @Override boolean tapFullScreen() { if (!canTap) return false; taps++; if (taps == works) in = false; return true; }
@@ -1520,7 +1523,10 @@ public class TvTest {
         ShDex.on = true; dex = 2; new Store(ctx).intro(1); Dex.stopped(); Dex.windowed = Dex.grown = false; Windowed.silent = Windowed.covers = Windowed.canTap = false; Windowed.taps = 0; Windowed.asks = 0; Windowed.deny = 1; Windowed.in = true; Dex.introDue = true;
         ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); a = c.get();
         c.windowFocusChanged(true);
-        if (!Can.newDex()) { run(3000); assertEquals("het oude DeX opent ons al goed", 0, Windowed.asks); }
+        if (!Can.newDex()) { // meestal opent het ons al goed; hier niet
+            run(300); assertEquals(0, Windowed.asks); assertFalse("eerst volledig scherm, dan de animatie", a.splashForTest().begunForTest());
+            run(2500); assertEquals(Can.sdk >= 34 ? 2 : 0, Windowed.asks); assertEquals(Can.sdk < 34, Windowed.in); assertNull("niet opnieuw openen", started());
+        }
         else {
             assertEquals(1, Windowed.asks); assertTrue(Windowed.in); assertFalse(a.splashForTest().begunForTest());
             run(400); assertEquals("nog eens na een weigering", 2, Windowed.asks); assertFalse(Windowed.in);
@@ -1542,6 +1548,36 @@ public class TvTest {
             c.restart(); c.resume();
         }
         c.pause(); c.stop(); c.destroy(); Windowed.in = Dex.windowed = Dex.grown = false; ShDex.on = false; dex = -1; a = null;
+    }
+
+    /** Zoals op een Tab S7 FE met Android 14: volledig scherm, maar bovenaan een strook van 36 zwart. */
+    @Test @Config(shadows = ShDex.class) public void blackStripOnOldDex() {
+        if (Can.newDex() || Can.sdk < 34) return;
+        for (int w = 0; w < 4; w++) { // 0 nooit, 1 weg na het verbergen, 2 komt pas later, 3 blijft
+            ShDex.on = true; dex = 2; new Store(ctx).intro(1); Dex.stopped(); Dex.started(); Windowed.asks = Windowed.taps = 0; Windowed.in = Windowed.silent = Windowed.covers = Windowed.canTap = false; Windowed.cut = w == 1 || w == 3; while (started() != null) { }
+            ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); a = c.get(); c.windowFocusChanged(true); run(500);
+            if (w == 1) { assertFalse(a.splashForTest().begunForTest()); Windowed.cut = false; run(400); assertNull(started()); }
+            if (w == 2) { Windowed.cut = true; run(800); Windowed.cut = false; run(400); assertNull(started()); }
+            if (w == 3) {
+                run(1500); Intent i = started(); assertNotNull("dan nog eens openen", i); assertEquals(TvActivity.class.getName(), i.getComponent().getClassName()); c.pause(); c.newIntent(i); c.resume(); run(9000);
+                assertNull("maar een keer", started()); assertTrue(Report.text(ctx).contains("own full screen: still a window")); assertTrue(a.splashForTest() == null || a.splashForTest().begunForTest());
+            } else { run(7000); assertNull(started()); assertTrue(w + Report.text(ctx), Report.text(ctx).contains("own full screen: yes")); }
+            assertEquals(0, Windowed.asks + Windowed.taps);
+            c.pause(); c.stop(); c.destroy();
+        }
+        Windowed.cut = Dex.windowed = Dex.grown = ShDex.on = false; dex = -1; a = null;
+    }
+
+    /** De Remote klaarzetten op het toestel zelf, voor DeX start. */
+    @Test public void remoteBeforeDex() {
+        new Store(ctx).remote(false); SetupActivity s = Robolectric.buildActivity(SetupActivity.class).setup().visible().get(); View d = s.getWindow().getDecorView();
+        android.widget.Switch w = (android.widget.Switch) starts(d, "Mijn gsm gebruiken zodra DeX start"); assertNotNull(w); assertFalse(w.isChecked()); assertNull(starts(d, "Nog één stap"));
+        w.performClick(); run(300); assertTrue(new Store(ctx).remote()); assertNotNull("de dienst staat uit", starts(d, "Nog één stap")); assertNull(starts(d, "✓  Klaar. Start DeX")); starts(d, "Naar de dienst").performClick(); run(500);
+        android.provider.Settings.Secure.putString(ctx.getContentResolver(), "enabled_accessibility_services", new android.content.ComponentName(ctx, DexHomeService.class).flattenToString());
+        s = Robolectric.buildActivity(SetupActivity.class).setup().visible().get(); d = s.getWindow().getDecorView(); w = (android.widget.Switch) starts(d, "Mijn gsm gebruiken zodra DeX start"); assertTrue(w.isChecked());
+        assertNotNull(starts(d, "✓  Klaar. Start DeX")); assertNull(starts(d, "Nog één stap"));
+        w.performClick(); run(300); assertFalse(new Store(ctx).remote()); assertNull(starts(d, "✓  Klaar. Start DeX"));
+        android.provider.Settings.Secure.putString(ctx.getContentResolver(), "enabled_accessibility_services", "");
     }
 
     /** Zoals in de rapporten van een S26 met Android 17: op ons verzoek komt nooit antwoord, de knop in de titelbalk werkt wel. */

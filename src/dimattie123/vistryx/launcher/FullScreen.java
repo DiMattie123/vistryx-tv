@@ -16,8 +16,13 @@ import android.os.SystemClock;
  */
 @TargetApi(34)
 final class FullScreen {
-    private static final int REQUEST = 0, BUTTON = 1, GROW = 2;
+    private static final int REQUEST = 0, BUTTON = 1, GROW = 2, BARS = 3;
     private static final int[][] WAYS = {{REQUEST, BUTTON, BUTTON, GROW}, {BUTTON, BUTTON, REQUEST, GROW}};
+    /**
+     * Het oude DeX: daar staan de knoppen van de titelbalk elders, dus tikken we er nooit op. Op een Tab S7 FE (Android 14)
+     * bleef bij de eerste opening na de start van DeX bovenaan een strook van 36 zwart; een volgende opening was wel goed.
+     */
+    private static final int[] OLD = {BARS, REQUEST, GROW};
     private static final int[] AGAIN = {300, 800, 1500};
     /** Zo lang wacht de opstartanimatie hooguit. */
     private static final int PATIENCE = 5000;
@@ -47,7 +52,7 @@ final class FullScreen {
         busy = true;
         small = growing = false;
         step = tries = 0;
-        ways = WAYS[Dex.noted(a, Dex.SILENT) ? 1 : 0];
+        ways = !Can.newDex() ? OLD : WAYS[Dex.noted(a, Dex.SILENT) ? 1 : 0];
         since = SystemClock.uptimeMillis();
         look.run();
     }
@@ -83,6 +88,7 @@ final class FullScreen {
 
     private void done(String how) {
         end();
+        a.hideBars(); // een titelbalk die na het openen nog verscheen
         Report.full(how);
         Report.window(a);
     }
@@ -90,7 +96,8 @@ final class FullScreen {
     private final Runnable look = new Runnable() {
         @Override public void run() {
             if (!busy) return;
-            if (a.isInMultiWindowMode()) {
+            if (a.isInMultiWindowMode() || a.cut()) {
+                if (!Can.newDex()) Report.log("full screen: not yet, multi-window " + a.isInMultiWindowMode() + ", " + a.sizeForReport());
                 small = true;
                 asked = SystemClock.uptimeMillis();
                 // Android laat het venster nog openschuiven.
@@ -106,7 +113,13 @@ final class FullScreen {
             if (whole()) return;
             if (step == ways.length) { done("still a window, " + a.sizeForReport()); return; }
             int way = ways[step++];
-            if (way == REQUEST) request.run();
+            if (way == BARS) {
+                a.hideBars();
+                settle(CHANGE);
+            } else if (way == REQUEST) {
+                // Zonder venster valt er niets te vragen.
+                if (!Can.newDex() && !a.isInMultiWindowMode()) run(); else request.run();
+            }
             else if (way == BUTTON) {
                 if (a.titleBar() == 0 && SystemClock.uptimeMillis() - asked < BAR) { step--; handler.postDelayed(this, 100); return; }
                 if (Dex.noted(a, Dex.NO_BUTTON) || !a.tapFullScreen()) { run(); return; }
@@ -124,6 +137,7 @@ final class FullScreen {
     };
 
     private boolean whole() {
+        if (a.cut()) return false;
         if (!a.isInMultiWindowMode()) { Dex.windowed = false; done("yes"); return true; }
         if (a.coversScreen()) { done("window as large as the screen"); return true; }
         return false;
@@ -173,7 +187,7 @@ final class FullScreen {
             if (!busy) return;
             answer = null;
             Report.full("no answer");
-            if (a.isInMultiWindowMode()) Dex.note(a, Dex.SILENT); // de volgende keer meteen de knop
+            if (Can.newDex() && a.isInMultiWindowMode()) Dex.note(a, Dex.SILENT); // de volgende keer meteen de knop
             next.run();
         }
     };

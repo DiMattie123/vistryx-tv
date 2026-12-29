@@ -167,6 +167,9 @@ final class Dex {
     /** Hier staat een bureaublad of ons tv-scherm. Geeft true als dat scherm nieuw voor ons is. */
     static boolean learn(Context c, int display) {
         if (display <= Display.DEFAULT_DISPLAY || externalDisplay(c) >= 0) return false;
+        // Na het uittrekken van de kabel houdt een Tab S7 FE het bureaublad nog aan op een scherm dat uit staat.
+        Display d = c.getSystemService(DisplayManager.class).getDisplay(display);
+        if (d != null && d.getState() == Display.STATE_OFF) return false;
         learned = display;
         prefs(c).edit().putString("learned", key(c, display)).apply();
         return true;

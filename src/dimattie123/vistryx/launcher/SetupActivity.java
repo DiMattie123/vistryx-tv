@@ -96,6 +96,8 @@ public class SetupActivity extends Activity {
         text(About.test(), 16, 0xFFB4B9C2, 8);
         if (otherOn(this)) text(t("Let op: DeX TV of TV Launcher staat ook aan bij Toegankelijkheid. Zet een van de twee diensten uit, anders openen ze allebei en reageren ze allebei op je controller."), 16, 0xFFFFFFFF, 14);
 
+        if (hasService(this)) phone(on);
+
         text(t("Wat VISTRYX TV mag, en waarom"), 20, 0xFFFFFFFF, 28);
         for (String s : About.rights()) text(s, 16, 0xFFB4B9C2, 8);
 
@@ -186,9 +188,36 @@ public class SetupActivity extends Activity {
         text(how, 16, 0xFFB4B9C2, 4);
     }
 
+    /** Al aan te zetten voor DeX start: anders heb je daar eerst een muis of controller nodig om de gsm toe te laten. */
+    private void phone(boolean service) {
+        text(t("Gsm als afstandsbediening"), 20, 0xFFFFFFFF, 28);
+        text(t("Zet dit hier al aan, dan heb je in DeX geen muis of controller nodig om te beginnen. Je gebruikt de app VISTRYX TV Remote, op dezelfde wifi."), 16, 0xFFB4B9C2, 6);
+        toggle(t("Mijn gsm gebruiken zodra DeX start"), store.remote(), new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton v, boolean c) {
+                store.remote(c);
+                DexHomeService.refresh();
+                v.post(new Runnable() { @Override public void run() { if (!isDestroyed()) fill(); } });
+            }
+        });
+        if (!store.remote()) return;
+        if (!service) {
+            text(t("Nog één stap: dit werkt enkel als ook de dienst van VISTRYX TV aanstaat."), 16, 0xFFFFFFFF, 6);
+            button(t("Naar de dienst"), new View.OnClickListener() {
+                @Override public void onClick(View v) { ((ScrollView) box.getParent()).smoothScrollTo(0, serviceTitle.getTop()); }
+            });
+            return;
+        }
+        text(t("✓  Klaar. Start DeX, open VISTRYX TV Remote op je gsm en kies \"{0}\". De eerste keer verschijnt op je tv een pincode, die geef je in op je gsm.", Can.sim ? Can.simName : dimattie123.vistryx.link.Link.deviceName(this)), 16, 0xFF81C995, 6);
+        if (!Can.sim && Remote.ip() == null) text(t("Je toestel met DeX zit niet op wifi. Verbind het met hetzelfde netwerk als je gsm."), 16, 0xFFFFFFFF, 6);
+    }
+
+    /** Waar "Naar de dienst" naartoe gaat. */
+    private View serviceTitle;
+
     /** Alles over de toegankelijkheidsdienst. */
     private void service(boolean on) {
         text(t("Extra functies met de dienst"), 20, 0xFFFFFFFF, 28);
+        serviceTitle = box.getChildAt(box.getChildCount() - 1);
         text(About.choice(), 16, 0xFFB4B9C2, 6);
         text(About.bank(), 16, 0xFFFFFFFF, 14);
         if (on) {
