@@ -66,7 +66,8 @@ final class Can {
     static List<Item> list() {
         List<Item> l = new ArrayList<Item>();
         l.add(new Item(t("Startscherm, zoeken, tegels, achtergronden en geluid"), FULL, t("Werkt op elk toestel.")));
-        l.add(new Item(t("Vanzelf openen met DeX"), newDex() ? OTHER : FULL, newDex()
+        // Bevestigd op een echte S26 met Android 17; op Android 16 nog niet geprobeerd.
+        l.add(new Item(t("Vanzelf openen met DeX"), sdk == 36 ? OTHER : FULL, newDex()
                 ? t("VISTRYX TV wacht tot het bureaublad van het nieuwe DeX verschijnt. Je ziet dat eerst even.") : t("Met de dienst van VISTRYX TV.")));
         l.add(new Item(t("Volledig scherm"), newDex() ? OTHER : FULL, newDex()
                 ? t("Met de dienst van VISTRYX TV gaan VISTRYX TV en de apps die je er opent vanzelf naar volledig scherm. Lukt dat bij een app niet, maak ze dan zelf groot.") : t("De balken van DeX verdwijnen in VISTRYX TV.")));

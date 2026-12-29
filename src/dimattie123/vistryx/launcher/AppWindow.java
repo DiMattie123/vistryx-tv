@@ -15,6 +15,14 @@ final class AppWindow {
     interface Screen {
         /** Waar dit venster staat, met titelbalk; null als het er niet (meer) is, leeg als er iets voor ligt. */
         Rect place(int window);
+        /**
+         * Ligt er een melding van deze app zelf voor, zoals een privacyvraag, dan toont Android het venster erachter soms niet
+         * meer. Geeft dan de plaats van dat venster volgens zijn titelbalk, leeg als die er niet bij staat, of null als deze app
+         * niet vooraan is.
+         */
+        Rect behind(String app);
+        /** Welke vensters er staan, zonder namen, voor het rapport. */
+        String describe();
         Rect size();
         float density();
         boolean tap(float x, float y);
@@ -22,15 +30,19 @@ final class AppWindow {
         void note(String what);
     }
 
-    private static final int LOOK = 200, CHANGE = 1500, CLOSED = 2500, PATIENCE = 20000, TAPS = 2, NONE = Integer.MIN_VALUE;
+    private static final int LOOK = 200, CHANGE = 1500, CLOSED = 2500, PATIENCE = 20000, TAPS = 2, HIDDEN = 3, SLOW = 3000, NONE = Integer.MIN_VALUE;
 
     private final Screen screen;
     private final Handler handler;
     private boolean waiting;
     private String want, pkg;
     private int window = NONE, taps;
-    private long until, tapped;
-    private Rect last;
+    private long since, until, tapped;
+    /** Zo vaak na elkaar was het venster er niet. */
+    private int missing;
+    private boolean told;
+    /** Waar het venster nu staat, en waar we het deze keer het laatst zagen. */
+    private Rect last, seen;
 
     AppWindow(Screen s, Handler h) { screen = s; handler = h; }
 
@@ -39,7 +51,8 @@ final class AppWindow {
         stop();
         want = app;
         waiting = true;
-        until = SystemClock.uptimeMillis() + PATIENCE;
+        since = SystemClock.uptimeMillis();
+        until = since + PATIENCE;
     }
 
     void stop() {
@@ -47,7 +60,9 @@ final class AppWindow {
         window = NONE;
         taps = 0;
         tapped = 0;
-        last = null;
+        last = seen = null;
+        missing = 0;
+        told = false;
         pkg = null;
         handler.removeCallbacks(look);
     }
@@ -60,9 +75,14 @@ final class AppWindow {
         if (id == window) return;
         window = id;
         last = null;
+        missing = 0;
+        since = SystemClock.uptimeMillis();
+        remember(screen.place(id));
         handler.removeCallbacks(look);
         handler.postDelayed(look, LOOK);
     }
+
+    private void remember(Rect r) { if (r != null && !r.isEmpty()) seen = r; }
 
     /** Ons scherm of het bureaublad staat weer vooraan. */
     void left() {
@@ -86,11 +106,23 @@ final class AppWindow {
         @Override public void run() {
             if (!waiting) return;
             long now = SystemClock.uptimeMillis();
-            if (now > until) { done("small window, gave up"); return; }
+            if (now > until) { done(taps > 0 ? "small window, tapped but could not see the result" : "small window, gave up"); return; }
             Rect r = screen.place(window), all = screen.size();
             // Weg of bedekt: een volgend scherm van de app meldt zich nog. Schuift het venster nog, dan wachten we tot het stilstaat.
             boolean steady = r != null && !r.isEmpty() && r.equals(last);
             last = r;
+            remember(r);
+            missing = r == null ? missing + 1 : 0;
+            if (missing >= HIDDEN && taps == 0) {
+                Rect b = screen.behind(pkg);
+                if (b != null && b.isEmpty()) b = seen;
+                // Maar één keer: zonder het venster te zien weten we niet of een tweede tik het weer klein zou maken.
+                if (b != null) { r = b; steady = true; }
+            }
+            if (!steady && !told && now - since > SLOW) {
+                told = true;
+                Report.log("waiting for the window, " + (r == null ? "not listed" : r.isEmpty() ? "covered" : "moving") + ": " + screen.describe());
+            }
             if (!steady) { handler.postDelayed(this, LOOK); return; }
             if (r.contains(all)) { done(taps > 0 ? "small window, now covers the whole screen" : "covers the whole screen"); return; }
             if (tapped > 0 && now - tapped < CHANGE) { handler.postDelayed(this, LOOK); return; }
@@ -102,7 +134,7 @@ final class AppWindow {
             if (!screen.tap(x, y)) { done("small window, could not tap, " + size); return; }
             taps++;
             tapped = now;
-            Report.app("small window, tapped the full screen button, " + size);
+            Report.app("small window, tapped the full screen button" + (missing > 0 ? " behind a message, " : ", ") + size);
             handler.postDelayed(this, LOOK);
         }
     };

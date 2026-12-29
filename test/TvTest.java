@@ -1253,8 +1253,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 8"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-9"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-9")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 9"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-10"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-10")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final String size = "update " + apk.size(); assertFalse(p.has(size)); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return p.has(size); } });
@@ -1579,6 +1579,7 @@ public class TvTest {
         Map<Integer, Rect> at = new HashMap<Integer, Rect>(); java.util.Set<String> notes = new java.util.HashSet<String>(); List<String> taps = new ArrayList<String>(); int works = 1; boolean closes; float density = 1;
         void small(int id) { at.put(id, new Rect(441, 200, 1479, 902)); }
         public Rect place(int w) { Rect r = at.get(w); return r == null ? null : new Rect(r); }
+        Rect behind; public Rect behind(String a) { return behind == null ? null : new Rect(behind); } public String describe() { return "type 1"; }
         public Rect size() { return new Rect(0, 0, 1920, 1080); }
         public float density() { return density; }
         public boolean tap(float x, float y) { taps.add((int) x + "," + (int) y); if (closes) at.clear(); else if (taps.size() == works) for (Rect r : at.values()) r.set(0, 0, 1920, 1080); return true; }
@@ -1604,6 +1605,17 @@ public class TvTest {
         s.taps.clear(); w.expect("a.b"); w.opened("a.b", 9, true); run(3000); assertEquals(1, s.taps.size());
         s.taps.clear(); s.small(9); w.expect("a.b"); w.opened("a.b", 9, true); w.left(); run(3000); assertEquals("terug naar ons voor de tik", 0, s.taps.size());
         s.notes.add(Dex.NO_BUTTON); w.expect("a.b"); w.opened("a.b", 9, true); run(3000); assertEquals(0, s.taps.size());
+    }
+
+    /** SoundCloud op de S26: een privacymelding ligt voor het venster, en Android toont dat venster dan misschien niet meer. */
+    @Test public void smallAppsBehindAMessage() {
+        Shown s = new Shown(); AppWindow w = new AppWindow(s, new android.os.Handler(Looper.getMainLooper()));
+        s.small(5); w.expect("x.y"); w.opened("x.y", 5, true); s.at.clear(); s.behind = new Rect(); run(3000); assertEquals("waar we het nog zagen", Arrays.asList("1404,220"), s.taps);
+        run(20000); assertEquals("nooit een tweede keer op goed geluk", 1, s.taps.size()); assertTrue(Report.text(ctx).contains("could not see the result"));
+        s.taps.clear(); w.expect("x.y"); w.opened("x.y", 5, true); run(5000); assertEquals("nooit gezien: niet gokken", 0, s.taps.size()); assertTrue(Report.text(ctx).contains("not listed: type 1"));
+        s.behind = new Rect(441, 141, 1479, 700); run(500); assertEquals("titelbalk gevonden", Arrays.asList("1404,161"), s.taps);
+        s.small(5); s.works = 2; run(3000); assertEquals("melding weg en toch klein: nog eens", 2, s.taps.size()); assertTrue(Report.text(ctx).contains("now covers the whole screen"));
+        s.taps.clear(); s.at.clear(); s.small(5); s.behind = null; w.expect("x.y"); w.opened("x.y", 5, true); s.at.clear(); run(5000); assertEquals("andere app vooraan: niet tikken", 0, s.taps.size()); w.stop();
     }
 
     /** Langs de dienst zelf: openen vanuit ons scherm, de melding van Android, en de tik op de juiste plaats. */
@@ -1632,8 +1644,15 @@ public class TvTest {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Fake s = Robolectric.buildService(Fake.class).create().get(); s.onServiceConnected();
         android.view.accessibility.AccessibilityWindowInfo a = win(5, 3, new Rect(441, 200, 1479, 902)), b = win(6, 2, new Rect(0, 0, 1920, 1080));
         shadowOf(s).setWindowsOnDisplay(dex, Arrays.asList(a, b)); assertEquals(new Rect(441, 200, 1479, 902), s.placeOf(5)); assertNull(s.placeOf(9)); assertEquals(new Rect(0, 0, 1920, 1080), s.placeOf(6));
-        shadowOf(a).setFocused(true); assertTrue("bedekt", s.placeOf(6).isEmpty()); s.onDestroy(); dex = -1;
+        android.view.accessibility.AccessibilityWindowInfo c = win(4, 9, new Rect(460, 150, 1500, 850)); shadowOf(s).setWindowsOnDisplay(dex, Arrays.asList(c, a, b)); shadowOf(c).setFocused(true); assertTrue("bedekt", s.placeOf(5).isEmpty());
+        shadowOf(c).setBoundsInScreen(new Rect(460, 200, 1400, 850)); shadowOf(c).setRoot(node("a.b")); shadowOf(a).setRoot(node("x.y")); assertTrue("andere app over de titelbalk", s.placeOf(5).isEmpty()); shadowOf(c).setBoundsInScreen(new Rect(600, 300, 1300, 800)); assertFalse("vraag om toestemming eronder", s.placeOf(5).isEmpty());
+        android.view.accessibility.AccessibilityWindowInfo m = win(7, 4, new Rect(600, 280, 1320, 860)); shadowOf(m).setFocused(true); shadowOf(s).setWindowsOnDisplay(dex, Arrays.asList(m, a, b)); assertEquals("een melding in de app houdt de titelbalk vrij", new Rect(441, 200, 1479, 902), s.placeOf(5));
+        assertTrue("maar bedekt de app erachter wel niet", !s.placeOf(6).isEmpty()); shadowOf(m).setBoundsInScreen(new Rect(300, 100, 1600, 1000)); assertTrue("een ander venster ervoor", s.placeOf(5).isEmpty());
+        assertNull(s.behindMessage("x.y")); android.view.accessibility.AccessibilityNodeInfo n = android.view.accessibility.AccessibilityNodeInfo.obtain(); n.setPackageName("x.y"); n.setBoundsInScreen(new Rect(600, 280, 1320, 860)); shadowOf(m).setRoot(n);
+        assertTrue(s.behindMessage("x.y").isEmpty()); assertNull(s.behindMessage("a.b")); android.view.accessibility.AccessibilityWindowInfo bar = win(8, 5, new Rect(441, 141, 1479, 181)), task = win(9, 6, new Rect(0, 1040, 1920, 1080)); shadowOf(bar).setType(3); shadowOf(task).setType(3);
+        shadowOf(s).setWindowsOnDisplay(dex, Arrays.asList(task, bar, m)); assertEquals(new Rect(441, 141, 1479, 860), s.behindMessage("x.y")); s.onDestroy(); dex = -1;
     }
+    static android.view.accessibility.AccessibilityNodeInfo node(String p) { android.view.accessibility.AccessibilityNodeInfo n = android.view.accessibility.AccessibilityNodeInfo.obtain(); n.setPackageName(p); n.setBoundsInScreen(new Rect(441, 200, 1479, 902)); return n; }
     static android.view.accessibility.AccessibilityWindowInfo win(int id, int layer, Rect at) {
         android.view.accessibility.AccessibilityWindowInfo w = android.view.accessibility.AccessibilityWindowInfo.obtain(); org.robolectric.shadows.ShadowAccessibilityWindowInfo h = shadowOf(w); h.setId(id); h.setLayer(layer); h.setType(1); h.setBoundsInScreen(at); return w;
     }

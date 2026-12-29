@@ -883,6 +883,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private final AppWindow appWindow = new AppWindow(new AppWindow.Screen() {
         @Override public Rect place(int window) { return placeOf(window); }
+        @Override public Rect behind(String app) { return behindMessage(app); }
+        @Override public String describe() { return describeWindows(); }
         @Override public Rect size() {
             android.graphics.Point p = new android.graphics.Point();
             Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
@@ -906,17 +908,77 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return true;
     }
 
+    @android.annotation.TargetApi(30)
+    private java.util.List<android.view.accessibility.AccessibilityWindowInfo> windowsHere() {
+        android.util.SparseArray<java.util.List<android.view.accessibility.AccessibilityWindowInfo>> all = getWindowsOnAllDisplays();
+        java.util.List<android.view.accessibility.AccessibilityWindowInfo> here = all == null ? null : all.get(targetDisplay());
+        return here == null ? java.util.Collections.<android.view.accessibility.AccessibilityWindowInfo>emptyList() : here;
+    }
+
+    private static CharSequence owner(android.view.accessibility.AccessibilityWindowInfo w) {
+        android.view.accessibility.AccessibilityNodeInfo n = w.getRoot();
+        return n == null ? null : n.getPackageName();
+    }
+
+    /** Een melding van de app zelf, binnen haar venster: de titelbalk blijft dan vrij. Android rekent bij zo'n melding soms de rand van het venster mee. */
+    private boolean partOf(android.view.accessibility.AccessibilityWindowInfo message, android.view.accessibility.AccessibilityWindowInfo app) {
+        Rect in = new Rect(), out = new Rect();
+        message.getBoundsInScreen(in);
+        app.getBoundsInScreen(out);
+        int top = out.top;
+        out.inset(-48, -48);
+        boolean inside = out.contains(in);
+        CharSequence a = owner(message), b = owner(app);
+        if (a == null || b == null) return inside;
+        // Van een andere app, zoals een vraag om toestemming: enkel als ze de titelbalk niet raakt.
+        if (!a.toString().contentEquals(b)) return inside && in.top >= top + 40;
+        return inside || !a.toString().equals(getPackageName());
+    }
+
+    /** Zie AppWindow.Screen. De titelbalk is een smal venster van het systeem boven de melding. */
+    @android.annotation.TargetApi(30)
+    Rect behindMessage(String app) {
+        android.view.accessibility.AccessibilityWindowInfo message = null;
+        for (android.view.accessibility.AccessibilityWindowInfo w : windowsHere())
+            if (w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && (w.isFocused() || w.isActive())) { message = w; break; }
+        CharSequence owner = message == null ? null : owner(message);
+        if (owner == null || !owner.toString().equals(app)) return null;
+        Rect m = new Rect(), r = new Rect();
+        message.getRoot().getBoundsInScreen(m);
+        Display d = getSystemService(DisplayManager.class).getDisplay(targetDisplay());
+        if (d == null) return null;
+        android.graphics.Point p = new android.graphics.Point();
+        d.getRealSize(p);
+        float bar = TvActivity.BAR * createDisplayContext(d).getResources().getDisplayMetrics().density;
+        for (android.view.accessibility.AccessibilityWindowInfo w : windowsHere()) {
+            if (w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+            w.getBoundsInScreen(r);
+            if (Math.abs(r.height() - bar) <= bar / 4 && r.width() < p.x && r.left <= m.left && r.right >= m.right && r.top <= m.top) return new Rect(r.left, r.top, r.right, Math.max(r.bottom, m.bottom));
+        }
+        return new Rect();
+    }
+
+    @android.annotation.TargetApi(30)
+    private String describeWindows() {
+        StringBuilder b = new StringBuilder();
+        Rect r = new Rect();
+        for (android.view.accessibility.AccessibilityWindowInfo w : windowsHere()) {
+            w.getBoundsInScreen(r);
+            b.append(b.length() == 0 ? "" : " | ").append("type ").append(w.getType()).append(" layer ").append(w.getLayer()).append(w.isFocused() ? " focused" : "")
+                    .append(' ').append(r.width()).append('x').append(r.height()).append(" at ").append(r.left).append(',').append(r.top);
+        }
+        return b.length() == 0 ? "no windows" : b.toString();
+    }
+
     /** Enkel de plaats van het venster: van wat erin staat vragen we niets op. */
     @android.annotation.TargetApi(30)
     Rect placeOf(int window) {
-        android.util.SparseArray<java.util.List<android.view.accessibility.AccessibilityWindowInfo>> all = getWindowsOnAllDisplays();
-        java.util.List<android.view.accessibility.AccessibilityWindowInfo> here = all == null ? null : all.get(targetDisplay());
-        if (here == null) return null;
+        java.util.List<android.view.accessibility.AccessibilityWindowInfo> here = windowsHere();
         for (android.view.accessibility.AccessibilityWindowInfo w : here) {
             if (w.getId() != window) continue;
             Rect r = new Rect();
             for (android.view.accessibility.AccessibilityWindowInfo o : here)
-                if (o.getLayer() > w.getLayer() && o.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && (o.isFocused() || o.isActive())) return r;
+                if (o.getLayer() > w.getLayer() && o.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && (o.isFocused() || o.isActive()) && !partOf(o, w)) return r;
             w.getBoundsInScreen(r);
             // Android kan de titelbalk hier weglaten, want die is van het systeem. Het buitenste kader van de app telt hem wel mee.
             android.view.accessibility.AccessibilityNodeInfo frame = w.getRoot();
