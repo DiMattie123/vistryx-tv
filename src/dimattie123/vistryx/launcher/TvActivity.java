@@ -176,6 +176,7 @@ public class TvActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         dimattie123.vistryx.link.Taal.start(this);
+        Report.watch(this);
         store = new Store(this);
         pad = new Pad(padListener);
         menu = new SettingsMenu(this, store);
@@ -397,7 +398,7 @@ public class TvActivity extends Activity {
         // De app bedekt ons volledig: ons laatste beeld blijft staan voor de weg terug.
         handler.removeCallbacks(windowed);
         handler.removeCallbacks(enlarge);
-        if (opened != null) Report.log("the app covers the whole screen");
+        if (opened != null) Report.app("covers the whole screen");
         opened = null;
         live.release(); // geheugen vrij voor de app die nu vooraan staat
         if (zoom != null) away = true;
@@ -1048,7 +1049,7 @@ public class TvActivity extends Activity {
             Intent i = opened;
             opened = null;
             if (i == null || focused) return;
-            Report.log("the app opened in a small window, asked again for the whole screen");
+            Report.app("opened in a small window, asked again for the whole screen");
             Dex.windowed = true;
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try { startActivity(i, Dex.fullscreen(TvActivity.this, Dex.display(TvActivity.this).getDisplayId())); }

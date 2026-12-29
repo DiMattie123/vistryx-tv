@@ -52,7 +52,7 @@ final class FullScreen implements OutcomeReceiver<Void, Throwable> {
         @Override public void run() {
             if (!busy) return;
             busy = false;
-            Report.log("full screen: " + (a.isInMultiWindowMode() ? "still a window" : "yes"));
+            Report.full(a.isInMultiWindowMode() ? "still a window" : "yes");
             Report.window(a);
             if (!a.isInMultiWindowMode() || Dex.grown) return;
             // Dan maar een venster zo groot als het scherm.
@@ -62,13 +62,13 @@ final class FullScreen implements OutcomeReceiver<Void, Throwable> {
     };
 
     @Override public void onResult(Void v) {
-        Report.log("full screen: allowed");
+        Report.full("allowed");
         handler.removeCallbacks(settled);
         handler.postDelayed(settled, 700);
     }
 
     @Override public void onError(Throwable e) {
-        Report.log("full screen: refused, " + e.getMessage());
+        Report.full("refused, " + e.getMessage());
         if (!busy) return;
         if (tries < AGAIN.length) handler.postDelayed(request, AGAIN[tries++]); else settled.run();
     }

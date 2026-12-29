@@ -19,6 +19,7 @@ import android.view.Display;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,7 +33,7 @@ import java.util.Locale;
  * geen toestel-id's en niets wat je typt.
  */
 public final class Report extends Activity {
-    private static final int LINES = 40;
+    private static final int LINES = 80, LONGEST = 2000;
     private static final ArrayDeque<String> LOG = new ArrayDeque<String>();
     private static String window = "not opened yet";
 
@@ -48,8 +49,80 @@ public final class Report extends Activity {
         if (display == Display.DEFAULT_DISPLAY && !desktop) return;
         boolean known = pkg.equals(c.getPackageName()) || pkg.equals("com.android.systemui") || pkg.equals("com.android.settings")
                 || pkg.equals("com.sec.android.app.launcher") || pkg.equals("com.sec.android.app.desktoplauncher")
-                || pkg.startsWith("com.sec.android.desktopmode") || Dex.isHome(c, pkg, cls);
+                || pkg.startsWith("com.sec.android.desktopmode") || Dex.isHome(c, pkg, cls) && maker(pkg);
         log("window on display " + display + ": " + (known ? pkg + "/" + cls : "an app") + (desktop ? " (desktop)" : ""));
+    }
+
+    /** Startschermen van Samsung en Google mogen met naam in het rapport; een ander startscherm koos je zelf, dus dat noemen we niet. */
+    private static boolean maker(String pkg) { return pkg.matches("(com\\.sec|com\\.samsung|com\\.android|com\\.google|dimattie123)\\..*"); }
+
+    /** Deze blijven staan, ook als het log intussen vol is. */
+    private static String full = "not asked", app = "none opened yet", intro = "not played yet", pointer = "none yet", phone = "not connected yet";
+    static synchronized void full(String s) { full = s; log("full screen: " + s); }
+    static synchronized void app(String s) { app = s; log(s); }
+    static synchronized void intro(String s) { intro = s; log("intro: " + s); }
+    static synchronized void pointer(String s) { if (!pointer.equals(s)) { pointer = s; log("pointer: " + s); } }
+    static synchronized void phone(String s) { if (!phone.equals(s)) { phone = s; log("phone app: " + s); } }
+
+    private static boolean watching;
+
+    /** Bewaart waar de app vastliep, zonder de melding zelf, want daar kan een naam in staan. */
+    static void watch(Context any) {
+        if (watching) return;
+        watching = true;
+        final Context c = any.getApplicationContext();
+        final Thread.UncaughtExceptionHandler was = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread t, Throwable e) {
+                try { c.getSharedPreferences("rapport", 0).edit().putString("crash", About.version(c) + ", " + crash(e)).commit(); } catch (RuntimeException x) { /* dan zonder */ }
+                if (was != null) was.uncaughtException(t, e);
+            }
+        });
+    }
+
+    static String crash(Throwable e) {
+        StringBuilder b = new StringBuilder();
+        for (int n = 0; e != null && n < 3; n++, e = e.getCause()) {
+            b.append(n == 0 ? "" : "\n  caused by ").append(e.getClass().getName());
+            StackTraceElement[] s = e.getStackTrace();
+            for (int i = 0; i < Math.min(8, s.length); i++) b.append("\n    ").append(s[i].getClassName()).append('.').append(s[i].getMethodName()).append(':').append(s[i].getLineNumber());
+        }
+        return b.toString();
+    }
+
+    /** Waarom Android ons de laatste keren stopte. */
+    private static String exits(Context c) {
+        if (Build.VERSION.SDK_INT < 30) return "unknown before Android 11";
+        StringBuilder b = new StringBuilder();
+        try {
+            for (android.app.ApplicationExitInfo x : c.getSystemService(android.app.ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 5))
+                b.append(b.length() == 0 ? "" : ", ").append(why(x.getReason())).append(' ').append((System.currentTimeMillis() - x.getTimestamp()) / 60000).append(" min ago");
+        } catch (RuntimeException e) { return "unknown"; }
+        return b.length() == 0 ? "none" : b.toString();
+    }
+
+    private static String why(int r) {
+        String[] n = {"unknown", "exit", "signal", "low memory", "crash", "native crash", "not responding", "start failed", "permission change", "too much power or memory", "user", "user stopped", "dependency", "other", "freezer", "package change", "updated"};
+        return r >= 0 && r < n.length ? n[r] : "reason " + r;
+    }
+
+    private static String settings(Context c) {
+        Store s = new Store(c);
+        android.os.PowerManager p = c.getSystemService(android.os.PowerManager.class);
+        return "language " + dimattie123.vistryx.link.Taal.code() + ", open by itself " + s.auto() + ", startup animation " + s.intro() + ", background " + s.background() + ", phone remote " + s.remote()
+                + ", stick as mouse " + s.joystickMouse() + ", animations " + android.animation.ValueAnimator.areAnimatorsEnabled() + ", power saving " + (p != null && p.isPowerSaveMode());
+    }
+
+    private static String inputs() {
+        int pads = 0, mice = 0, keys = 0;
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d == null || d.isVirtual()) continue;
+            if (d.supportsSource(android.view.InputDevice.SOURCE_GAMEPAD)) pads++;
+            else if (d.supportsSource(android.view.InputDevice.SOURCE_MOUSE)) mice++;
+            else if (d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) keys++;
+        }
+        return "controllers " + pads + ", mice " + mice + ", keyboards " + keys;
     }
 
     static void displays(Context c, String why) {
@@ -114,15 +187,35 @@ public final class Report extends Activity {
         b.append("\nHome screens\n");
         for (String cat : Dex.HOMES)
             for (ResolveInfo r : m.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), PackageManager.MATCH_DISABLED_COMPONENTS))
-                b.append("  ").append(cat.substring(cat.lastIndexOf('.') + 1)).append(' ').append(r.activityInfo.packageName).append('/').append(r.activityInfo.name).append('\n');
-        b.append("\nTV screen\n  ").append(window).append("\n\nLog\n");
+                b.append("  ").append(cat.substring(cat.lastIndexOf('.') + 1)).append(' ').append(maker(r.activityInfo.packageName) ? r.activityInfo.packageName + '/' + r.activityInfo.name : "another home app").append('\n');
+        b.append("\nTV screen\n  ").append(window).append("\n\nWhat worked\n");
+        b.append("  own full screen: ").append(full).append("\n  last app: ").append(app).append(Dex.windowed ? " (now using screen-sized windows)" : "").append("\n  startup animation: ").append(intro)
+                .append("\n  pointer: ").append(pointer).append("\n  phone app: ").append(phone).append("\n  inputs: ").append(inputs()).append("\n  settings: ").append(settings(c)).append('\n');
+        String crash = c.getSharedPreferences("rapport", 0).getString("crash", null);
+        b.append("  stopped before: ").append(exits(c)).append("\n  last crash: ").append(crash == null ? "none" : crash).append("\n\nLog (now ").append(SystemClock.uptimeMillis() / 1000).append("s)\n");
         for (String s : LOG) b.append("  ").append(s).append('\n');
         return b.toString();
     }
 
+    /** Wat er gekopieerd of gedeeld wordt: eerst de eigen woorden, dan het rapport, zo dat GitHub het netjes toont. */
+    static String all(String note, String report) {
+        note = note.trim();
+        return "### What went wrong\n" + (note.isEmpty() ? "(nothing written)" : note) + "\n\n### Report\n```\n" + report.trim() + "\n```\n";
+    }
+
+    private boolean shared, open;
+
+    private android.content.SharedPreferences kept() { return getSharedPreferences("rapport", 0); }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         dimattie123.vistryx.link.Taal.start(this);
+    }
+
+    @Override protected void onDestroy() {
+        // Al doorgegeven: het volgende rapport begint weer leeg.
+        if (shared && isFinishing()) kept().edit().remove("note").apply();
+        super.onDestroy();
     }
 
     @Override protected void onResume() {
@@ -135,24 +228,58 @@ public final class Report extends Activity {
         box.setPadding(p, p, p, p);
         box.setBackgroundColor(th.light ? th.panel : 0xFF101319);
         TextView about = new TextView(this);
-        about.setText(t("Open dit terwijl DeX op je tv of monitor draait. Er wordt niets vanzelf verstuurd: lees het na en deel het zelf."));
+        about.setText(t("Open dit terwijl DeX op je tv of monitor draait. Er wordt niets vanzelf verstuurd: lees het na en deel het zelf.") + "\n\n"
+                + t("In het rapport staan je toestel, je Android-versie, je schermen, je instellingen en wat VISTRYX TV deed. Er staan geen namen van je apps, je wifi of je gsm in."));
         about.setTextSize(16);
         about.setTextColor(th.text);
         box.addView(about);
+        TextView ask = new TextView(this);
+        ask.setText(t("Wat liep er mis?"));
+        ask.setTextSize(20);
+        ask.setTextColor(th.text);
+        ask.setPadding(0, p, 0, 0);
+        box.addView(ask);
+        final EditText note = new EditText(this);
+        note.setHint(t("Typ hier wat je deed en wat je zag. Het komt boven het rapport te staan."));
+        note.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        note.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(LONGEST)});
+        note.setMinLines(3);
+        note.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        note.setTextColor(th.text);
+        note.setHintTextColor(th.text & 0xFFFFFF | 0x99000000);
+        note.setText(kept().getString("note", ""));
+        note.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable s) { kept().edit().putString("note", s.toString()).apply(); }
+        });
+        box.addView(note, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout line = new LinearLayout(this);
         line.addView(button(t("Kopiëren"), new View.OnClickListener() {
             @Override public void onClick(View v) {
-                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VISTRYX TV", report));
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VISTRYX TV", all(note.getText().toString(), report)));
+                shared = true;
                 Toast.makeText(Report.this, t("Gekopieerd"), Toast.LENGTH_SHORT).show();
             }
         }));
         line.addView(button(t("Delen"), new View.OnClickListener() {
             @Override public void onClick(View v) {
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report), null));
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, all(note.getText().toString(), report)), null));
+                shared = true;
             }
         }));
+        final TextView out = new TextView(this);
+        final Button show = button(open ? t("Rapport verbergen") : t("Rapport bekijken"), null);
+        show.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                open = !open;
+                out.setVisibility(open ? View.VISIBLE : View.GONE);
+                show.setText(open ? t("Rapport verbergen") : t("Rapport bekijken"));
+            }
+        });
+        line.addView(show);
         box.addView(line);
-        TextView out = new TextView(this);
+        out.setVisibility(open ? View.VISIBLE : View.GONE);
         out.setText(report);
         out.setTextSize(12);
         out.setTextColor(th.text);

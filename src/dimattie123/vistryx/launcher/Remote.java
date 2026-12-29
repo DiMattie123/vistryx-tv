@@ -464,6 +464,7 @@ final class Remote {
                     if (s.startsWith("set lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Taal.CODES).contains(s.substring(9))) {
                         host.language(s.substring(9));
                     } else if (s.matches("version [0-9]{1,9}")) {
+                        Report.phone("version " + s.substring(8) + ", on board " + newestCode);
                         if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);
                     } else if (s.equals("update")) {
                         try { send(Link.UPDATE, apkForTest != null ? apkForTest : bytes("gsm-app.apk")); }

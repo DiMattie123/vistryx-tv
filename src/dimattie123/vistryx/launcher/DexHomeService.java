@@ -194,6 +194,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     @Override
     protected void onServiceConnected() {
+        Report.watch(this);
         dimattie123.vistryx.link.Taal.start(this);
         store = new Store(this);
         closing = new Closing(this, store);
@@ -565,6 +566,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public void pointer(float dx, float dy) {
             if (!showCursor()) return;
             guard(true);
+            Report.pointer(guarding ? "ours, USB mouse hidden" : mouseX != mouseX ? "ours" : "ours, after a USB mouse");
             cx = Math.max(0, Math.min(width - 1, cx + dx * width));
             cy = Math.max(0, Math.min(height - 1, cy + dy * width));
             cursor.at(cx, cy);
@@ -824,6 +826,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     /** De usb-muis is aan zet: onze pijl weg, en straks weer vanaf haar plaats. */
     private void usbMoved(float x, float y) {
+        Report.pointer("USB mouse");
         if (screenId < 0 || clicking || dragging) return;
         hideCursor();
         cx = Math.max(0, Math.min(width - 1, x));

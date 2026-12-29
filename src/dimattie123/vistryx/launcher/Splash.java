@@ -109,7 +109,7 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
     void end() {
         if (ending) return;
         ending = true;
-        if (started > 0) Report.log("intro: " + pictures + " pictures in " + (android.os.SystemClock.uptimeMillis() - started) + " ms, " + getWidth() + "x" + getHeight());
+        if (started > 0) Report.intro(pictures + " pictures in " + (android.os.SystemClock.uptimeMillis() - started) + " ms, " + getWidth() + "x" + getHeight());
         removeCallbacks(giveUp);
         done.run();
         animate().alpha(0).setDuration(400).withEndAction(new Runnable() {

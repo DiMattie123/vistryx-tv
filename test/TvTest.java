@@ -780,10 +780,10 @@ public class TvTest {
     }
     @Test @Config(qualifiers = "w384dp-h832dp-port-xhdpi") public void reportOnPhone() throws Exception {
         assertTrue(setup().contains("Rapport bekijken"));
-        Activity r = Robolectric.buildActivity(Report.class).setup().get(); List<String> l = new ArrayList<>(); texts(r.getWindow().getDecorView(), l);
+        Activity r = Robolectric.buildActivity(Report.class).setup().get(); press(starts(r.getWindow().getDecorView(), "Rapport bekijken")); run(50); List<String> l = new ArrayList<>(); texts(r.getWindow().getDecorView(), l);
         assertTrue(l.toString(), l.toString().contains("VISTRYX TV report")); View d = r.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));
         try (FileOutputStream o = new FileOutputStream("/tmp/shots/rapport.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
-        starts(d, "Kopiëren").performClick(); assertTrue(ctx.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString().startsWith("VISTRYX TV report"));
+        starts(d, "Kopiëren").performClick(); assertTrue(ctx.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString().startsWith("### What went wrong\n(nothing written)\n\n### Report\n```\nVISTRYX TV report"));
     }
 
     @Implements(value = Dex.class, isInAndroidSdk = false) public static class ShTablet {
@@ -1509,6 +1509,26 @@ public class TvTest {
         assertEquals(1, Dex.fullscreen(ctx, d).getInt("android.activity.windowingMode")); Dex.windowed = true;
         assertEquals(Can.newDex() ? 5 : 1, Dex.fullscreen(ctx, d).getInt("android.activity.windowingMode")); Dex.stopped(); assertFalse(Dex.windowed);
         assertTrue(((Rect) Dex.fullscreen(ctx, 0).getParcelable("android:activity.launchBounds")).isEmpty());
+    }
+
+    /** De tester typt wat er misliep; kopiëren zet dat boven het rapport. Namen van andere apps staan er nooit in. */
+    @Test public void reportWithOwnWords() {
+        Report.app("covers the whole screen"); Report.pointer("USB mouse");
+        ActivityController<Report> c = Robolectric.buildActivity(Report.class).setup(); View d = c.get().getWindow().getDecorView(); android.widget.EditText e = edit(d); assertNotNull(e);
+        assertNotNull(starts(d, "Wat liep er mis?")); assertNull("het technische deel zit dicht", starts(d, "VISTRYX TV report")); press(starts(d, "Rapport bekijken")); View r = starts(d, "VISTRYX TV report"); assertNotNull(r); String text = ((android.widget.TextView) r).getText().toString(); System.out.println(text);
+        for (String x : new String[] {"own full screen:", "last app: covers the whole screen", "startup animation:", "pointer: USB mouse", "phone app:", "inputs:", "settings: language nl", "stopped before:", "last crash: none"}) assertTrue(x, text.contains(x));
+        for (String x : new String[] {"t.kodi", "Kodi", "Netflix", "192.168"}) assertFalse(x, text.contains(x));
+        e.setText("De app bleef klein.\nDaarna zwart."); c.pause().resume(); e = edit(d); assertEquals("blijft staan", "De app bleef klein.\nDaarna zwart.", e.getText().toString());
+        press(starts(d, "Kopi")); android.content.ClipboardManager m = ctx.getSystemService(android.content.ClipboardManager.class); String got = m.getPrimaryClip().getItemAt(0).getText().toString();
+        assertTrue(got, got.startsWith("### What went wrong\nDe app bleef klein.\nDaarna zwart.\n\n### Report\n```\nVISTRYX TV report\n")); assertTrue(got.endsWith("\n```\n"));
+        c.get().finish(); c.pause().stop().destroy(); c = Robolectric.buildActivity(Report.class).setup(); assertEquals("na het kopiëren weer leeg", "", edit(c.get().getWindow().getDecorView()).getText().toString()); c.pause().stop().destroy();
+        assertTrue(Report.all(" ", "x").contains("(nothing written)"));
+        String crash = Report.crash(new IllegalStateException("geheim t.kodi", new RuntimeException("ook geheim"))); assertTrue(crash, crash.startsWith("java.lang.IllegalStateException\n    dimattie123.vistryx")); assertTrue(crash.contains("caused by java.lang.RuntimeException")); assertFalse(crash.contains("geheim"));
+    }
+    static android.widget.EditText edit(View v) {
+        if (v instanceof android.widget.EditText) return (android.widget.EditText) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { android.widget.EditText f = edit(((ViewGroup) v).getChildAt(i)); if (f != null) return f; }
+        return null;
     }
 
     static MotionEvent usb(int action, float x, float y) {
