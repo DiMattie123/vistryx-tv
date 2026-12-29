@@ -297,6 +297,17 @@ public class TvActivity extends Activity {
 
     private long covered;
 
+    /** Enkel op het nieuwe DeX; daarvoor volstaat hoe we openen. */
+    private FullScreen full;
+    private boolean fullAsked;
+
+    private void askFull() {
+        if (fullAsked || !focused || isPreview() || Can.sim || !Can.newDex() || Build.VERSION.SDK_INT < 34) return;
+        fullAsked = true;
+        if (full == null) full = new FullScreen(this, handler);
+        full.ask();
+    }
+
     private final Runnable introWhenReady = new Runnable() {
         @Override public void run() {
             handler.removeCallbacks(this);
@@ -304,6 +315,7 @@ public class TvActivity extends Activity {
             long wait = Dex.introDelay();
             // Eerst de tegels, anders hapert de animatie terwijl ze opgebouwd worden.
             if (wait <= 0 && apps == null && SystemClock.uptimeMillis() - covered < 1500) wait = 50;
+            if (wait <= 0 && full != null && full.busy()) wait = 100; // eerst het volledige scherm, dan de animatie
             if (wait > 0) handler.postDelayed(this, wait); else introAnyway.run();
         }
     };
@@ -384,6 +396,9 @@ public class TvActivity extends Activity {
         unregisterReceiver(power);
         // De app bedekt ons volledig: ons laatste beeld blijft staan voor de weg terug.
         handler.removeCallbacks(windowed);
+        handler.removeCallbacks(enlarge);
+        if (opened != null) Report.log("the app covers the whole screen");
+        opened = null;
         live.release(); // geheugen vrij voor de app die nu vooraan staat
         if (zoom != null) away = true;
         handler.removeCallbacks(tick);
@@ -394,7 +409,8 @@ public class TvActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        focused = resumed = front = false;
+        focused = resumed = front = fullAsked = false;
+        if (full != null) full.stop();
         if (current == this) current = null;
         if (Running.listener == runningChanged) Running.listener = null;
         move();
@@ -418,6 +434,8 @@ public class TvActivity extends Activity {
         super.onNewIntent(i);
         // Home-knop terwijl we al open zijn: terug naar het begin.
         active();
+        fullAsked = false;
+        askFull();
         if (asking) return;
         closeOverlay();
         show(HOME, false);
@@ -452,10 +470,14 @@ public class TvActivity extends Activity {
         if (has) {
             hideBars();
             menu.refresh();
+            handler.removeCallbacks(enlarge);
             if (away) returned();
+            askFull();
             introWhenReady.run();
             handler.postDelayed(askService, 700);
         } else {
+            handler.removeCallbacks(enlarge);
+            if (opened != null && SystemClock.uptimeMillis() - lastLaunch < 5000) handler.postDelayed(enlarge, 1500);
             if (zoom != null && !away) {
                 away = true;
                 handler.postDelayed(windowed, 1500);
@@ -592,6 +614,11 @@ public class TvActivity extends Activity {
         lp.setMargins(0, my + px(14), mx + px(40), 0);
         root.addView(restClock, lp);
         setContentView(root);
+        // setContentView haalt ook de opstartanimatie weg. Zonder dit speelt enkel het geluid verder.
+        if (splash != null) {
+            if (splash.getParent() != null) ((ViewGroup) splash.getParent()).removeView(splash);
+            addContentView(splash, new FrameLayout.LayoutParams(-1, -1));
+        }
         hideBars();
         loadBackground();
         rebuild();
@@ -1002,12 +1029,32 @@ public class TvActivity extends Activity {
             int d = Dex.display(this).getDisplayId();
             startActivity(i, isPreview() ? null : Dex.fullscreen(this, d));
             lastLaunch = SystemClock.uptimeMillis();
+            opened = Can.newDex() && !isPreview() && !Dex.windowed && i.getComponent() != null && Intent.ACTION_MAIN.equals(i.getAction()) ? new Intent(i) : null;
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             if (complain) Toast.makeText(this, t("Dit kon niet geopend worden."), Toast.LENGTH_LONG).show();
             return false;
         }
     }
+
+    /** De app die we net openden, zolang ze nog in een klein venster kan blijken te staan. */
+    private Intent opened;
+
+    /** De app heeft de focus, maar wij zijn nog te zien: ze kwam in een klein venster. Dan vragen we ze opnieuw, zo groot als het scherm. */
+    private final Runnable enlarge = new Runnable() {
+        @Override public void run() {
+            // Gepauzeerd: de app komt waarschijnlijk wel over ons heen, maar start traag. Dan nog even geduld.
+            if (!front && SystemClock.uptimeMillis() - lastLaunch < 4000) { handler.postDelayed(this, 1000); return; }
+            Intent i = opened;
+            opened = null;
+            if (i == null || focused) return;
+            Report.log("the app opened in a small window, asked again for the whole screen");
+            Dex.windowed = true;
+            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(i, Dex.fullscreen(TvActivity.this, Dex.display(TvActivity.this).getDisplayId())); }
+            catch (RuntimeException e) { android.util.Log.w("Vistryx", "Kon de app niet vergroten", e); }
+        }
+    };
 
     /** Wat er op een echt toestel zou openen. */
     private String simulated(Intent i) {

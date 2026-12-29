@@ -227,7 +227,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Testversie test-5 · werkt enkel met de testversie van VISTRYX TV")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("VISTRYX TV Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van VISTRYX TV. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
+        assertNotNull(find("Testversie test-6 · werkt enkel met de testversie van VISTRYX TV")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("VISTRYX TV Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van VISTRYX TV. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));

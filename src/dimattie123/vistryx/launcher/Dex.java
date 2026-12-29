@@ -27,6 +27,10 @@ final class Dex {
     private static long firstSignal = -STARTING, lastSignal = -STARTING;
     /** Onze opstartanimatie moet nog spelen voor deze start van DeX. */
     static boolean introDue;
+    /** Deze start van DeX: "volledig scherm" gaf een klein venster. */
+    static boolean windowed;
+    /** We openden onszelf al eens opnieuw op de maat van het scherm; nooit vaker, anders blijven we bezig. */
+    static boolean grown;
 
     /** CATEGORY_SECONDARY_HOME bestaat vanaf Android 10. */
     static final String[] HOMES = {Intent.CATEGORY_HOME, "android.intent.category.SECONDARY_HOME"};
@@ -42,7 +46,7 @@ final class Dex {
     /** Zo telt snel uittrekken en opnieuw insteken als een nieuwe start. */
     static void stopped() {
         firstSignal = lastSignal = SystemClock.uptimeMillis() - STARTING;
-        introDue = false;
+        introDue = windowed = grown = false;
         learned = -1;
     }
 
@@ -193,15 +197,24 @@ final class Dex {
     }
 
     /**
-     * Volledig scherm, met een zachte overgang. Lege bounds zijn Samsungs manier om dat te vragen; de
+     * Volledig scherm, met een zachte overgang. Lege bounds zijn Samsungs oude manier om dat te vragen; de
      * vensterstand is die van Android zelf (WINDOWING_MODE_FULLSCREEN), zonder publieke methode.
+     * Het nieuwe DeX (gezien op een S26 met Android 17) maakt daar soms toch een klein venster van, en kiest dan zelf de maat.
+     * Vragen we meteen een venster (WINDOWING_MODE_FREEFORM), dan houdt het zich wel aan onze maat: het hele scherm.
      */
     static Bundle fullscreen(Context c, int displayId) {
         ActivityOptions o = ActivityOptions.makeCustomAnimation(c, R.anim.app_in, R.anim.stay);
         if (displayId >= 0) o.setLaunchDisplayId(displayId);
-        o.setLaunchBounds(new Rect(0, 0, 0, 0));
+        Rect r = new Rect();
+        Display d = Can.newDex() && displayId > Display.DEFAULT_DISPLAY ? c.getSystemService(DisplayManager.class).getDisplay(displayId) : null;
+        if (d != null) {
+            android.graphics.Point p = new android.graphics.Point();
+            d.getRealSize(p);
+            r.set(0, 0, p.x, p.y);
+        }
+        o.setLaunchBounds(r);
         Bundle b = o.toBundle();
-        b.putInt("android.activity.windowingMode", 1);
+        b.putInt("android.activity.windowingMode", d != null && windowed ? 5 : 1);
         return b;
     }
 

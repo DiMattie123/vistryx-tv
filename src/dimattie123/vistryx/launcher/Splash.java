@@ -24,6 +24,9 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
     private MediaPlayer player;
     private Surface surface;
     private boolean ending, begun, prepared;
+    /** Voor het rapport: kwam er echt beeld, en wanneer? */
+    private long started;
+    private int pictures;
 
     private final Runnable giveUp = new Runnable() { @Override public void run() { end(); } };
 
@@ -59,6 +62,7 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
     private void play() {
         removeCallbacks(giveUp);
         postDelayed(giveUp, MAX_TOTAL);
+        started = android.os.SystemClock.uptimeMillis();
         player.start();
         playing.run();
     }
@@ -66,8 +70,11 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
     boolean begunForTest() { return begun; }
 
     @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int h) {
-        if (ending || player != null) return;
+        if (ending) return;
+        if (surface != null) surface.release();
         surface = new Surface(st);
+        // Het venster werd intussen opnieuw opgebouwd: het beeld gaat verder op het nieuwe vlak.
+        if (player != null) { player.setSurface(surface); return; }
         final MediaPlayer p = new MediaPlayer();
         player = p;
         try {
@@ -102,6 +109,7 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
     void end() {
         if (ending) return;
         ending = true;
+        if (started > 0) Report.log("intro: " + pictures + " pictures in " + (android.os.SystemClock.uptimeMillis() - started) + " ms, " + getWidth() + "x" + getHeight());
         removeCallbacks(giveUp);
         done.run();
         animate().alpha(0).setDuration(400).withEndAction(new Runnable() {
@@ -126,5 +134,8 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
 
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s, int w, int h) {}
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s) { return true; }
-    @Override public void onSurfaceTextureUpdated(SurfaceTexture s) {}
+    @Override public void onSurfaceTextureUpdated(SurfaceTexture s) { if (started > 0) pictures++; }
+
+    int picturesForTest() { return pictures; }
+    Surface surfaceForTest() { return surface; }
 }

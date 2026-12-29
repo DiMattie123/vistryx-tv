@@ -1444,6 +1444,66 @@ public class TvTest {
         run(3000); c.pause(); c.stop(); c.destroy(); ShDex.on = false; dex = -1; a = null;
     }
 
+    /** Op de S26 veranderde het venster van grootte tijdens de animatie: het geluid liep door, het beeld was weg. */
+    @Test public void introSurvivesNewSize() {
+        ac = Robolectric.buildActivity(PreviewActivity.class).setup(); a = ac.get(); ac.windowFocusChanged(true);
+        Splash s = a.splashForTest(); assertNotNull(s); assertTrue(s.isAttachedToWindow());
+        a.build(); assertSame(s, a.splashForTest()); assertTrue("de animatie hangt nog in beeld", s.isAttachedToWindow());
+        ViewGroup p = (ViewGroup) s.getParent(); assertSame("bovenaan", s, p.getChildAt(p.getChildCount() - 1));
+        org.robolectric.shadows.ShadowMediaPlayer.setMediaInfoProvider(new org.robolectric.shadows.ShadowMediaPlayer.MediaInfoProvider() {
+            @Override public org.robolectric.shadows.ShadowMediaPlayer.MediaInfo get(org.robolectric.shadows.util.DataSource d) { return new org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(5000, 0); }
+        });
+        s.onSurfaceTextureAvailable(new android.graphics.SurfaceTexture(1), 100, 50); android.view.Surface one = s.surfaceForTest(); assertNotNull(one);
+        s.onSurfaceTextureAvailable(new android.graphics.SurfaceTexture(2), 200, 100); assertNotSame("het beeld volgt het nieuwe vlak", one, s.surfaceForTest());
+        s.stop(); assertNull(a.splashForTest()); a.build(); assertNull(s.getParent());
+    }
+
+    /** Een tv-scherm dat in een venster opent, zoals op een S26. deny: zo vaak weigert Android eerst. */
+    public static class Windowed extends TvActivity {
+        static int asks, deny; static boolean in;
+        @Override public boolean isInMultiWindowMode() { return in; }
+        @Override public void requestFullscreenMode(int r, android.os.OutcomeReceiver<Void, Throwable> c) {
+            asks++;
+            if (deny-- > 0) c.onError(new IllegalStateException("not top")); else { in = false; c.onResult(null); }
+        }
+    }
+
+    @Test @Config(shadows = ShDex.class) public void asksForTheWholeScreen() {
+        ShDex.on = true; dex = 2; new Store(ctx).intro(1); Dex.windowed = Dex.grown = false; Windowed.asks = 0; Windowed.deny = 1; Windowed.in = true; Dex.introDue = true;
+        ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); a = c.get();
+        c.windowFocusChanged(true);
+        if (!Can.newDex()) { run(3000); assertEquals("het oude DeX opent ons al goed", 0, Windowed.asks); }
+        else {
+            assertEquals(1, Windowed.asks); assertTrue(Windowed.in); assertFalse(a.splashForTest().begunForTest());
+            run(400); assertEquals("nog eens na een weigering", 2, Windowed.asks); assertFalse(Windowed.in);
+            assertFalse("eerst volledig scherm, dan de animatie", a.splashForTest().begunForTest());
+            run(2000); if (a.splashForTest() != null) assertTrue(a.splashForTest().begunForTest());
+            assertTrue(Report.text(ctx).contains("full screen: yes"));
+            Windowed.in = true; c.windowFocusChanged(false); c.windowFocusChanged(true); run(500); assertEquals("zelf een venster gemaakt: niet opnieuw", 2, Windowed.asks);
+            c.pause(); c.resume(); Windowed.deny = 99; c.windowFocusChanged(true); run(6000); assertEquals("houdt op na vier keer", 6, Windowed.asks); // en blokkeert niets
+            Intent i = org.robolectric.Shadows.shadowOf((android.app.Application) ctx.getApplicationContext()).getNextStartedActivity(); assertNotNull("dan zo groot als het scherm", i);
+            assertEquals(TvActivity.class.getName(), i.getComponent().getClassName()); assertTrue(Dex.windowed && Dex.grown);
+            c.pause(); c.resume(); Windowed.deny = 99; c.windowFocusChanged(true); run(6000); assertNull("maar een keer", org.robolectric.Shadows.shadowOf((android.app.Application) ctx.getApplicationContext()).getNextStartedActivity());
+            // een app in een klein venster vragen we een keer opnieuw, zo groot als het scherm; bedekt ze ons, dan niet
+            Dex.windowed = false; Intent app = App.intent(new android.content.ComponentName("x.y", "x.y.Main"), false);
+            assertTrue(a.start(new Intent(app), false)); assertNotNull(started()); c.windowFocusChanged(false); run(1000); assertNull(started()); run(700);
+            i = started(); assertNotNull(i); assertEquals("x.y", i.getComponent().getPackageName()); assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, i.getFlags()); assertTrue(Dex.windowed);
+            run(3000); assertNull(started());
+            Dex.windowed = false; c.windowFocusChanged(true); a.start(new Intent(app), false); assertNotNull(started()); c.windowFocusChanged(false); c.pause(); c.stop(); run(3000); assertNull(started()); assertFalse(Dex.windowed);
+            c.restart(); c.resume();
+        }
+        c.pause(); c.stop(); c.destroy(); Windowed.in = Dex.windowed = Dex.grown = false; ShDex.on = false; dex = -1; a = null;
+    }
+
+    @Test public void appsAskForTheWholeScreen() {
+        int d = org.robolectric.shadows.ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi");
+        Rect r = Dex.fullscreen(ctx, d).getParcelable("android:activity.launchBounds");
+        assertEquals(Can.newDex() ? new Rect(0, 0, 1920, 1080) : new Rect(), r);
+        assertEquals(1, Dex.fullscreen(ctx, d).getInt("android.activity.windowingMode")); Dex.windowed = true;
+        assertEquals(Can.newDex() ? 5 : 1, Dex.fullscreen(ctx, d).getInt("android.activity.windowingMode")); Dex.stopped(); assertFalse(Dex.windowed);
+        assertTrue(((Rect) Dex.fullscreen(ctx, 0).getParcelable("android:activity.launchBounds")).isEmpty());
+    }
+
     static void press(View v) { while (!v.isClickable()) v = (View) v.getParent(); v.performClick(); }
     static View starts(View v, String d) {
         if (v.getVisibility() == View.VISIBLE && (String.valueOf(v.getContentDescription()).startsWith(d) || v instanceof android.widget.TextView && ((android.widget.TextView) v).getText().toString().startsWith(d))) return v;
