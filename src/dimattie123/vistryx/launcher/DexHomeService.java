@@ -874,6 +874,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, ms)).build(), cb, handler);
     }
 
+    @android.annotation.TargetApi(30)
+    static boolean doubleTap(int display, float x, float y) {
+        if (instance == null) return false;
+        Path p = new Path();
+        p.moveTo(x, y);
+        return instance.dispatchGesture(new GestureDescription.Builder().setDisplayId(display)
+                .addStroke(new GestureDescription.StrokeDescription(p, 0, 50))
+                .addStroke(new GestureDescription.StrokeDescription(p, 150, 50)).build(), null, null);
+    }
+
     private GestureDescription.Builder where(GestureDescription.Builder b) { return Can.sdk >= 30 ? b.setDisplayId(screenId) : b; }
 
     // ---------------------------------------------------------------- schermtoetsenbord

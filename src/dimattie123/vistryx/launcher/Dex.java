@@ -31,6 +31,8 @@ final class Dex {
     static boolean windowed;
     /** We openden onszelf al eens opnieuw op de maat van het scherm; nooit vaker, anders blijven we bezig. */
     static boolean grown;
+    /** We tikten al eens dubbel op onze titelbalk; nog eens zou het venster weer klein maken. */
+    static boolean tapped;
 
     /** CATEGORY_SECONDARY_HOME bestaat vanaf Android 10. */
     static final String[] HOMES = {Intent.CATEGORY_HOME, "android.intent.category.SECONDARY_HOME"};
@@ -46,7 +48,7 @@ final class Dex {
     /** Zo telt snel uittrekken en opnieuw insteken als een nieuwe start. */
     static void stopped() {
         firstSignal = lastSignal = SystemClock.uptimeMillis() - STARTING;
-        introDue = windowed = grown = false;
+        introDue = windowed = grown = tapped = false;
         learned = -1;
     }
 

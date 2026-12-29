@@ -311,6 +311,32 @@ public class TvActivity extends Activity {
         full.ask();
     }
 
+    /** Is ons venster even groot als het scherm? */
+    @android.annotation.TargetApi(30)
+    boolean coversScreen() {
+        return getWindowManager().getCurrentWindowMetrics().getBounds().contains(getWindowManager().getMaximumWindowMetrics().getBounds());
+    }
+
+    @android.annotation.TargetApi(30)
+    String sizeForReport() {
+        android.graphics.Rect r = getWindowManager().getCurrentWindowMetrics().getBounds();
+        return "window " + r.width() + "x" + r.height() + " at " + r.left + "," + r.top + ", title bar " + titleBar();
+    }
+
+    @android.annotation.TargetApi(30)
+    private int titleBar() {
+        WindowInsets i = root.getRootWindowInsets();
+        return i == null ? 0 : i.getInsetsIgnoringVisibility(WindowInsets.Type.captionBar()).top;
+    }
+
+    /** Dubbel tikken in het midden van onze titelbalk, ver van haar knoppen. */
+    @android.annotation.TargetApi(30)
+    boolean tapTitle() {
+        android.graphics.Rect r = getWindowManager().getCurrentWindowMetrics().getBounds();
+        int h = titleBar();
+        return h > 0 && focused && DexHomeService.doubleTap(Dex.display(this).getDisplayId(), r.exactCenterX(), r.top + h / 2f);
+    }
+
     private final Runnable introWhenReady = new Runnable() {
         @Override public void run() {
             handler.removeCallbacks(this);
