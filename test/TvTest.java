@@ -1301,8 +1301,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version 16 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-17")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 16"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-17"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-17")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version 17 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-18")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 17"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-18"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-18")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // de huidige gsm-app doet er niets mee
