@@ -535,8 +535,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             case Buttons.OPEN:
                 lastA = SystemClock.uptimeMillis();
                 if (cursorShown) { startClick(); return KeyEvent.KEYCODE_BUTTON_A; }
-                if (k == KeyEvent.KEYCODE_BUTTON_A) return -1;
-                if (Can.keys()) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER); else nodes().press(false);
+                if (k == KeyEvent.KEYCODE_BUTTON_A && !wantsTouch()) return -1;
+                okInApp();
                 break;
             case Buttons.BACK:
                 if (k == KeyEvent.KEYCODE_BUTTON_B) return -1;
@@ -627,6 +627,28 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private void arrowInApp(int i) {
         if (Can.keys()) performGlobalAction(PHONE_ACTIONS[i]); else nodes().arrow(WAYS[i]);
+    }
+
+    /** YouTube opent een video niet met de OK-toets, wel met een tik. Dat geldt niet voor YouTube op een echte tv. */
+    private boolean wantsTouch() {
+        return Can.gestures() && reads() && (front.equals("com.google.android.youtube") || front.startsWith("com.google.android.apps.youtube."));
+    }
+
+    /** OK in een andere app: op wat daar gekozen is. */
+    private void okInApp() {
+        String how = "";
+        if (wantsTouch()) {
+            Rect r = new Rect();
+            how = nodes().chosen(r);
+            if (how == null) {
+                Report.log("ok: tapped the chosen item, " + r.width() + "x" + r.height() + " at " + r.centerX() + "," + r.centerY());
+                tap(r.exactCenterX(), r.exactCenterY(), false);
+                return;
+            }
+            how = ", " + how;
+        }
+        Report.log("ok: sent the key" + how);
+        if (Can.keys()) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER); else nodes().press(false);
     }
 
     Nodes nodes = new Nodes(this);
@@ -2063,7 +2085,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             else if (keyboard != null) keyboardAct(PHONE_KEYS[i]);
             else if (PHONE_ACTIONS[i] == GLOBAL_ACTION_BACK) { closing.back(); performGlobalAction(GLOBAL_ACTION_BACK); }
             else if (i < WAYS.length) arrowInApp(i);
-            else if (i == 4) { if (Can.keys()) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER); else nodes().press(false); }
+            else if (i == 4) okInApp();
             else if (!Can.keys()) nodes().press(true);
             return;
         }

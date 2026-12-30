@@ -23,11 +23,11 @@ final class About {
     static String maker() { return t("VISTRYX TV voor Samsung DeX, gemaakt door DiMattie123"); }
 
     static String details(Context c) {
-        return t("Testversie ") + version(c) + " · © " + Calendar.getInstance().get(Calendar.YEAR) + t(" DiMattie123 · Geen product van Samsung");
+        return t("Versie ") + version(c) + " · © " + Calendar.getInstance().get(Calendar.YEAR) + t(" DiMattie123 · Geen product van Samsung");
     }
 
     static String test() {
-        return t("Dit is een testversie, gemaakt door DiMattie123. Er kunnen fouten in zitten en je gebruikt ze op eigen risico. Verwijderen kan altijd, zoals elke app.");
+        return t("Dit is een bètaversie, gemaakt door DiMattie123. Er kunnen fouten in zitten en je gebruikt ze op eigen risico. Verwijderen kan altijd, zoals elke app.");
     }
 
     /** Staat bij elke plek waar je de dienst aanzet. We weten niet waar een bank precies op let, dus beloven we niets. */
@@ -58,6 +58,7 @@ final class About {
         if (!Can.newDex()) l.add(1, t("Apps sluiten: sluit je een app vanuit VISTRYX TV, dan opent de dienst de pagina van die app in Instellingen, leest hij die pagina en tikt hij op \"Gedwongen stoppen\". Android geeft dat enkel samen met het recht om elk scherm te lezen. Er wordt niets van bewaard of verstuurd."));
         if (Can.newDex()) l.add(1, t("Plaats van vensters: het nieuwe DeX opent apps in een klein venster. Opende je een app vanuit VISTRYX TV, dan kijkt de dienst waar dat venster staat en tikt hij op de knop voor volledig scherm, of op het kruisje als je de app sluit. Hij ziet ook op welke knop van de titelbalk je klikt, om te weten dat een app dicht is. Android geeft dat enkel samen met het recht om de inhoud van vensters te lezen. Verder leest, bewaart en verstuurt VISTRYX TV die inhoud niet."));
         l.add(1, t("Volledig scherm van een video: druk je op je gsm op die knop, dan leest de dienst op dat moment de knoppen van de app vooraan en drukt hij op die voor volledig scherm. Er wordt niets van bewaard of verstuurd."));
+        l.add(2, t("OK in YouTube: YouTube opent een video niet met de OK-toets. Daarom leest de dienst op dat moment wat daar gekozen is en tikt hij erop. Er wordt niets van bewaard of verstuurd."));
         if (Can.asksLayers()) l.add(t("Weergeven over andere apps: om de pincode, de muispijl en meldingen boven andere apps te tonen. Je kiest dat zelf."));
         return l.toArray(new String[0]);
     }

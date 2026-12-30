@@ -217,13 +217,13 @@ public class TvActivity extends Activity {
     int serviceSteps(Panel p) {
         final Intent access = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
         if (!Can.restricts()) {
-            step(p, t("Accessibility"), t("Zoek VISTRYX TV Test bij de geïnstalleerde diensten of apps en zet het aan"), access);
+            step(p, t("Accessibility"), t("Zoek VISTRYX TV Beta bij de geïnstalleerde diensten of apps en zet het aan"), access);
             return 0;
         }
         int r = SetupActivity.restricted(this);
-        step(p, t("1. Accessibility") + (r == 0 || r == 1 ? "  ✓" : ""), t("Installed apps > tik op het grijze VISTRYX TV Test > OK"), access);
-        step(p, t("2. Apps") + (r == 0 ? "  ✓" : ""), t("VISTRYX TV Test > ⋮ rechtsboven > Allow restricted settings"), SetupActivity.appList());
-        step(p, t("3. Accessibility"), t("Installed apps > VISTRYX TV Test > aanzetten"), access);
+        step(p, t("1. Accessibility") + (r == 0 || r == 1 ? "  ✓" : ""), t("Installed apps > tik op het grijze VISTRYX TV Beta > OK"), access);
+        step(p, t("2. Apps") + (r == 0 ? "  ✓" : ""), t("VISTRYX TV Beta > ⋮ rechtsboven > Allow restricted settings"), SetupActivity.appList());
+        step(p, t("3. Accessibility"), t("Installed apps > VISTRYX TV Beta > aanzetten"), access);
         return r == 0 ? 2 : r == 1 ? 1 : 0;
     }
 
@@ -257,7 +257,7 @@ public class TvActivity extends Activity {
     /** De eerste keer: wat voor versie dit is. */
     private void notice() {
         final boolean service = SetupActivity.hasService(this) && !SetupActivity.serviceOn(this);
-        Panel p = panel(t("Welkom bij de testversie van VISTRYX TV"), null);
+        Panel p = panel(t("Welkom bij de bètaversie van VISTRYX TV"), null);
         p.note(About.test());
         p.note(About.disclaimer());
         p.item(t("Verder"), service ? t("Het startscherm werkt meteen") : null, new Runnable() {

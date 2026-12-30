@@ -21,6 +21,8 @@ import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -148,7 +150,15 @@ public final class Report extends Activity {
         if (Build.VERSION.SDK_INT >= 30) bars = "visible: status " + i.isVisible(WindowInsets.Type.statusBars()) + ", navigation " + i.isVisible(WindowInsets.Type.navigationBars())
                 + ", caption " + i.isVisible(WindowInsets.Type.captionBar());
         window = "display " + d.getDisplayId() + ", window " + v.getWidth() + "x" + v.getHeight() + ", multi-window " + a.isInMultiWindowMode() + ", " + bars
-                + "\n  " + a.getResources().getConfiguration();
+                + "\n  " + anonymous(a.getResources().getConfiguration());
+    }
+
+    /** Zonder de provider, het land en de talen van het toestel: het rapport komt openbaar te staan. */
+    static String anonymous(android.content.res.Configuration of) {
+        android.content.res.Configuration f = new android.content.res.Configuration(of);
+        f.mcc = f.mnc = 0;
+        f.setLocales(android.os.LocaleList.getEmptyLocaleList());
+        return f.toString();
     }
 
     @SuppressWarnings("deprecation")
@@ -209,6 +219,15 @@ public final class Report extends Activity {
         return "### What went wrong\n" + (note.isEmpty() ? "(nothing written)" : note) + "\n\n### Report\n```\n" + report.trim() + "\n```\n";
     }
 
+    /** Een taalfout: welke taal, de eigen woorden en enkel de versie van de app. De rest van het rapport helpt daar niet bij. */
+    static String language(String note, String report) {
+        note = note.trim();
+        return "### Language mistake\nLanguage: " + dimattie123.vistryx.link.Taal.NAMES[dimattie123.vistryx.link.Taal.index()] + "\n\n" + (note.isEmpty() ? "(nothing written)" : note) + "\n\n### Report\n```\n" + brief(report) + "\n```\n";
+    }
+
+    /** De naam en de versie van de app: de eerste twee regels. */
+    private static String brief(String report) { return report.substring(0, report.indexOf('\n', report.indexOf('\n') + 1)).trim(); }
+
     private boolean shared, open;
 
     private android.content.SharedPreferences kept() { return getSharedPreferences("rapport", 0); }
@@ -220,13 +239,37 @@ public final class Report extends Activity {
 
     @Override protected void onDestroy() {
         // Al doorgegeven: het volgende rapport begint weer leeg.
-        if (shared && isFinishing()) kept().edit().remove("note").apply();
+        if (shared && isFinishing()) kept().edit().remove("note").remove("language").apply();
         super.onDestroy();
     }
 
     @Override protected void onResume() {
         super.onResume();
-        final String report = text(this);
+        show(false);
+    }
+
+    /** Eén van de twee soorten meldingen. */
+    private RadioButton kind(String name, final boolean language, boolean now, Theme th) {
+        RadioButton b = new RadioButton(this);
+        b.setId(language ? 2 : 1);
+        b.setText(name);
+        b.setTextSize(16);
+        b.setTextColor(th.text);
+        b.setButtonTintList(android.content.res.ColorStateList.valueOf(th.text));
+        b.setChecked(language == now);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (kept().getBoolean("language", false) == language) return;
+                kept().edit().putBoolean("language", language).apply();
+                show(true);
+            }
+        });
+        return b;
+    }
+
+    private void show(boolean chosen) {
+        final boolean language = kept().getBoolean("language", false);
+        final String full = text(this), report = language ? brief(full) : full;
         final Theme th = Theme.of(this, new Store(this));
         int p = Math.round(20 * getResources().getDisplayMetrics().density);
         LinearLayout box = new LinearLayout(this);
@@ -239,14 +282,20 @@ public final class Report extends Activity {
         about.setTextSize(16);
         about.setTextColor(th.text);
         box.addView(about);
+        RadioGroup kinds = new RadioGroup(this);
+        kinds.setPadding(0, p, 0, 0);
+        RadioButton works = kind(t("Er werkt iets niet"), false, language, th), words = kind(t("Een taalfout melden"), true, language, th);
+        kinds.addView(works);
+        kinds.addView(words);
+        box.addView(kinds);
         TextView ask = new TextView(this);
-        ask.setText(t("Wat liep er mis?"));
+        ask.setText(language ? t("Welke tekst klopt niet?") : t("Wat liep er mis?"));
         ask.setTextSize(20);
         ask.setTextColor(th.text);
         ask.setPadding(0, p, 0, 0);
         box.addView(ask);
         final EditText note = new EditText(this);
-        note.setHint(t("Typ hier wat je deed en wat je zag. Het komt boven het rapport te staan."));
+        note.setHint(language ? t("Typ hier de tekst die niet klopt, waar je ze zag en wat er beter zou staan.") : t("Typ hier wat je deed en wat je zag. Het komt boven het rapport te staan."));
         note.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         note.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(LONGEST)});
         note.setMinLines(3);
@@ -263,14 +312,14 @@ public final class Report extends Activity {
         LinearLayout line = new LinearLayout(this);
         line.addView(button(t("Kopiëren"), new View.OnClickListener() {
             @Override public void onClick(View v) {
-                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VISTRYX TV", all(note.getText().toString(), report)));
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VISTRYX TV", (language ? language(note.getText().toString(), full) : all(note.getText().toString(), full))));
                 shared = true;
                 Toast.makeText(Report.this, t("Gekopieerd"), Toast.LENGTH_SHORT).show();
             }
         }));
         line.addView(button(t("Delen"), new View.OnClickListener() {
             @Override public void onClick(View v) {
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, all(note.getText().toString(), report)), null));
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, (language ? language(note.getText().toString(), full) : all(note.getText().toString(), full))), null));
                 shared = true;
             }
         }));
@@ -297,6 +346,7 @@ public final class Report extends Activity {
         s.setFitsSystemWindows(true);
         s.addView(box);
         setContentView(s);
+        if (chosen) (language ? words : works).requestFocus();
     }
 
     private Button button(String s, View.OnClickListener l) {

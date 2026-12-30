@@ -178,7 +178,7 @@ public final class RemoteActivity extends Activity {
         @Override public void run() {
             if (link == null || opens || conn == null || !conn.up()) return;
             link = null;
-            say(t("Je tv kon deze video niet openen. Installeer van VISTRYX TV en VISTRYX TV Remote de nieuwste testversie."));
+            say(t("Je tv kon deze video niet openen. Installeer van VISTRYX TV en VISTRYX TV Remote de nieuwste bètaversie."));
         }
     };
 
@@ -439,8 +439,8 @@ public final class RemoteActivity extends Activity {
         maker.setGravity(Gravity.CENTER);
         maker.setPadding(0, px(16), 0, 0);
         root.addView(maker, lp(-1, -2, 0));
-        root.addView(small(t("Testversie ") + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + t(" DiMattie123 · Op eigen risico"), 4));
-        root.addView(small(t("Werkt enkel met de testversie van VISTRYX TV. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics."), 4));
+        root.addView(small(t("Versie ") + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + t(" DiMattie123 · Op eigen risico"), 4));
+        root.addView(small(t("Werkt enkel met de bètaversie van VISTRYX TV. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics."), 4));
     }
 
     /** Terug naar waar je was: de afstandsbediening, de simulatie of de lijst. */
@@ -809,7 +809,7 @@ public final class RemoteActivity extends Activity {
         s.addView(rows);
         root.addView(s, lp(-1, 0, 1));
         root.addView(wide(t("Zelf een adres ingeven"), false, new Runnable() { @Override public void run() { askAddress(); } }));
-        root.addView(small(t("Testversie ") + versionName() + t(" · werkt enkel met de testversie van VISTRYX TV"), 12));
+        root.addView(small(t("Versie ") + versionName() + t(" · werkt enkel met de bètaversie van VISTRYX TV"), 12));
         fillList();
         if (finder == null && started) finder = new Finder(this, new Finder.Listener() {
             @Override public void found(final Tablets.Tablet t) {

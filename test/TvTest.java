@@ -556,7 +556,7 @@ public class TvTest {
         // de tweede keer geen vraag meer
         ac = Robolectric.buildActivity(PreviewActivity.class).setup(); a = ac.get(); ac.windowFocusChanged(true); assertFalse(a.overlayForTest()); assertNotNull(a.splashForTest()); ac.pause().stop().destroy();
         // zonder animatie meteen naar het startscherm, en daarna de gewone welkomstvraag
-        new Store(ctx).intro(0); new Store(ctx).noticeSeen(false); firstStart(); key(KeyEvent.KEYCODE_ENTER); run(1500); assertNull(a.splashForTest()); assertNotNull(starts(a.getWindow().getDecorView(), "Welcome to the VISTRYX TV test version")); ac.pause().stop().destroy();
+        new Store(ctx).intro(0); new Store(ctx).noticeSeen(false); firstStart(); key(KeyEvent.KEYCODE_ENTER); run(1500); assertNull(a.splashForTest()); assertNotNull(starts(a.getWindow().getDecorView(), "Welcome to the VISTRYX TV beta version")); ac.pause().stop().destroy();
         // intussen op de gsm of in het instelscherm gekozen
         new Store(ctx).noticeSeen(true); firstStart(); dimattie123.vistryx.link.Taal.set(ctx, "fr"); TvActivity.languageChanged(); if (a.overlayForTest()) { ac.pause(); ac.resume(); } settle(); assertFalse(a.overlayForTest()); assertNotNull(starts(a.getWindow().getDecorView(), "Pour vous"));
     }
@@ -578,7 +578,7 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_Y); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_R1); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_R1); texts(root, left); key(KeyEvent.KEYCODE_BUTTON_X); texts(root, left);
         Set<String> names = new HashSet<String>(Arrays.asList(dimattie123.vistryx.link.Taal.NAMES)); for (App x : a.appsForTest()) names.add(x.label); List<String> bad = new ArrayList<String>();
         for (String s : left) { // namen, datums en maten horen niet vertaald te worden
-            String rest = s.replaceAll("\\[[^\\]]*\\]", "").replaceAll("test-[0-9]+|[0-9]+ [A-Z][a-z]+ 20[0-9]{2}|[0-9.,]+ GB|robolectric|VISTRYX TV|Dutch \\(Belgium\\)|[✓·:•,?0-9. ]+$|^[: ]+", "").trim();
+            String rest = s.replaceAll("\\[[^\\]]*\\]", "").replaceAll("beta-[0-9]+|[0-9]+ [A-Z][a-z]+ 20[0-9]{2}|[0-9.,]+ GB|robolectric|VISTRYX TV|Dutch \\(Belgium\\)|[✓·:•,?0-9. ]+$|^[: ]+", "").trim();
             if (rest.replaceAll("[^a-zA-Z]", "").length() > 1 && !names.contains(rest)) bad.add(s);
         }
         assertTrue(bad.toString(), bad.isEmpty()); dimattie123.vistryx.link.Taal.set(ctx, "nl");
@@ -637,7 +637,7 @@ public class TvTest {
 
     @Test public void footer() throws Exception {
         String one = "VISTRYX TV voor Samsung DeX, gemaakt door DiMattie123",
-            two = "Testversie " + About.version(ctx) + " · © " + Calendar.getInstance().get(Calendar.YEAR) + " DiMattie123 · Geen product van Samsung";
+            two = "Versie " + About.version(ctx) + " · © " + Calendar.getInstance().get(Calendar.YEAR) + " DiMattie123 · Geen product van Samsung";
         start(); key(KeyEvent.KEYCODE_BUTTON_START); shot("50-voettekst");
         List<String> t = new ArrayList<>(); texts(a.getWindow().getDecorView(), t);
         assertTrue(t.toString(), t.contains(one) && t.contains(two));
@@ -1301,8 +1301,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version 18 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-19")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 18"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-19"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-19")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version 19 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer beta-20")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 19"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer beta-20"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer beta-20")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // de huidige gsm-app doet er niets mee
@@ -1718,7 +1718,7 @@ public class TvTest {
     }
 
     /** Langs de dienst zelf: openen vanuit ons scherm, de melding van Android, en de tik op de juiste plaats. */
-    public static class Placed extends Fake { Rect at = new Rect(441, 200, 1479, 902); int asked; boolean may; android.view.accessibility.AccessibilityNodeInfo top; @Override Nodes nodes() { return top == null ? super.nodes() : new2; } final Nodes new2 = new Nodes(this) { @Override android.view.accessibility.AccessibilityNodeInfo root() { return top; } }; @Override boolean reads() { return may; } @Override Rect placeOf(int w) { asked = w; return at == null ? null : new Rect(at); } }
+    public static class Placed extends Fake { Rect at = new Rect(441, 200, 1479, 902); int asked; boolean may; android.view.accessibility.AccessibilityNodeInfo top; @Override Nodes nodes() { return top == null ? super.nodes() : new2; } android.view.accessibility.AccessibilityNodeInfo picked; final Nodes new2 = new Nodes(this) { @Override android.view.accessibility.AccessibilityNodeInfo focus(android.view.accessibility.AccessibilityNodeInfo r) { return r == null ? null : picked; } @Override android.view.accessibility.AccessibilityNodeInfo root() { return top; } }; @Override boolean reads() { return may; } @Override Rect placeOf(int w) { asked = w; return at == null ? null : new Rect(at); } }
     @Test @Config(shadows = ShDex.class) public void serviceEnlargesApps() {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; ctx.getSharedPreferences("dex", 0).edit().clear().commit(); app("Klein", "t.klein", -1, 0);
         Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000);
@@ -1864,6 +1864,19 @@ public class TvTest {
         }
         org.robolectric.util.ReflectionHelpers.setField(s, "remote", null); s.onDestroy(); dex = -1;
     }
+    /** OK van de gsm: in YouTube een tik op wat gekozen is, elders de toets. */
+    @Test @Config(shadows = ShDex.class) public void okOpensVideos() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); s.may = true; s.new2.screen(dex, 1920, 1080); if (!Can.gestures() || !Can.keys()) { s.onDestroy(); dex = -1; return; }
+        List<String> did = new ArrayList<String>(); s.top = film(new Rect(0, 0, 1920, 1080)); Rect card = new Rect(640, 300, 1240, 760); s.picked = part(s.top, did, "x", "Video", card, true); String youtube = "com.google.android.youtube";
+        for (String app : new String[] {"t.klein", youtube, "com.google.android.youtube.tv"}) for (int kind = 0; kind < 4; kind++) { // 0: video, 1: de hele speler, 2: een tekstveld, 3: niets gekozen
+            org.robolectric.util.ReflectionHelpers.setField(DexHomeService.class, s, "front", app); s.picked = kind == 3 ? null : part(s.top, did, "x", "Video", kind == 1 ? new Rect(0, 0, 1920, 1080) : card, true); if (kind == 2) s.picked.setEditable(true);
+            int taps = shadowOf(s).getGesturesDispatched().size(), keys = shadowOf(s).getGlobalActionsPerformed().size(); boolean touch = app.equals(youtube) && kind == 0;
+            org.robolectric.util.ReflectionHelpers.callInstanceMethod(DexHomeService.class, s, "button", org.robolectric.util.ReflectionHelpers.ClassParameter.from(String.class, "ok")); run(500);
+            assertEquals(app + kind, touch ? 1 : 0, shadowOf(s).getGesturesDispatched().size() - taps); assertEquals(app + kind, touch ? 0 : 1, shadowOf(s).getGlobalActionsPerformed().size() - keys);
+            if (touch) { android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(taps).description().getStroke(0).getPath().computeBounds(at, true); assertEquals(940, at.left, 1); assertEquals(530, at.top, 1); }
+        }
+        s.onDestroy(); dex = -1;
+    }
     static android.view.accessibility.AccessibilityNodeInfo film(Rect at) { android.view.accessibility.AccessibilityNodeInfo r = node("t.film"); org.robolectric.util.ReflectionHelpers.setField(r, "mSealed", false); r.setBoundsInScreen(at); r.setVisibleToUser(true); return r; }
     /** Beelden van het sluiten: vlucht, bezig, dicht met vinkje, en vervagen. */
     @Test public void closingLooks() throws Exception {
@@ -1951,7 +1964,7 @@ public class TvTest {
     }
 
     /** De tester typt wat er misliep; kopiëren zet dat boven het rapport. Namen van andere apps staan er nooit in. */
-    @Test public void reportWithOwnWords() {
+    @Test public void reportWithOwnWords() throws Exception {
         Report.app("covers the whole screen"); Report.pointer("USB mouse");
         ActivityController<Report> c = Robolectric.buildActivity(Report.class).setup(); View d = c.get().getWindow().getDecorView(); android.widget.EditText e = edit(d); assertNotNull(e);
         assertNotNull(starts(d, "Wat liep er mis?")); assertNull("het technische deel zit dicht", starts(d, "VISTRYX TV report")); press(starts(d, "Rapport bekijken")); View r = starts(d, "VISTRYX TV report"); assertNotNull(r); String text = ((android.widget.TextView) r).getText().toString(); System.out.println(text);
@@ -1962,6 +1975,12 @@ public class TvTest {
         assertTrue(got, got.startsWith("### What went wrong\nDe app bleef klein.\nDaarna zwart.\n\n### Report\n```\nVISTRYX TV report\n")); assertTrue(got.endsWith("\n```\n"));
         c.get().finish(); c.pause().stop().destroy(); c = Robolectric.buildActivity(Report.class).setup(); assertEquals("na het kopiëren weer leeg", "", edit(c.get().getWindow().getDecorView()).getText().toString()); c.pause().stop().destroy();
         assertTrue(Report.all(" ", "x").contains("(nothing written)"));
+        android.content.res.Configuration me = new android.content.res.Configuration(); me.mcc = 206; me.mnc = 1; me.setLocales(new android.os.LocaleList(new java.util.Locale("nl", "BE"), java.util.Locale.FRANCE)); me.screenWidthDp = 1920; String shown = Report.anonymous(me); System.out.println("DBG " + shown);
+        assertTrue(me.toString().contains("206mcc") && me.toString().contains("nl_BE")); assertFalse(shown, shown.contains("206") || shown.contains("1mnc") || shown.contains("nl") || shown.contains("BE") || shown.contains("fr_")); assertTrue(shown, shown.contains("w1920dp"));
+        // een taalfout: enkel de taal, de eigen woorden en de versie
+        c = Robolectric.buildActivity(Report.class).setup(); d = c.get().getWindow().getDecorView(); press(starts(d, "Een taalfout")); d = c.get().getWindow().getDecorView(); assertNotNull(starts(d, "Welke tekst klopt niet?")); assertNull(starts(d, "Wat liep er mis?")); assertTrue(((android.widget.RadioButton) starts(d, "Een taalfout")).isChecked()); assertFalse(((android.widget.RadioButton) starts(d, "Er werkt iets niet")).isChecked());
+        edit(d).setText("Er staat Aple."); d.measure(View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(760, View.MeasureSpec.EXACTLY)); d.layout(0, 0, 1200, 760); draw(d, 8, 0); press(starts(d, "Kopi")); got = m.getPrimaryClip().getItemAt(0).getText().toString(); assertTrue(got, got.startsWith("### Language mistake\nLanguage: Nederlands\n\nEr staat Aple.\n\n### Report\n```\nVISTRYX TV report\napp ")); assertTrue(got, got.endsWith("\n```\n")); assertFalse(got, got.contains("Displays"));
+        press(starts(d, "Er werkt iets niet")); d = c.get().getWindow().getDecorView(); assertNotNull(starts(d, "Wat liep er mis?")); assertEquals("je woorden blijven staan", "Er staat Aple.", edit(d).getText().toString()); c.get().finish(); c.pause().stop().destroy();
         String crash = Report.crash(new IllegalStateException("geheim t.kodi", new RuntimeException("ook geheim"))); assertTrue(crash, crash.startsWith("java.lang.IllegalStateException\n    dimattie123.vistryx")); assertTrue(crash.contains("caused by java.lang.RuntimeException")); assertFalse(crash.contains("geheim"));
     }
     static android.widget.EditText edit(View v) {
@@ -2229,7 +2248,7 @@ public class TvTest {
     /** De eerste keer: wat voor versie dit is, en daarna nooit meer. */
     @Test public void firstTimeNotice() throws Exception {
         new Store(ctx).noticeSeen(false); start(); run(3000); View d = a.getWindow().getDecorView(); assertTrue(a.overlayForTest());
-        List<String> t = new ArrayList<>(); texts(d, t); assertTrue(t.toString(), t.contains("Welkom bij de testversie van VISTRYX TV") && t.contains(About.test()) && t.contains(About.disclaimer())); shot("n1-welkom");
+        List<String> t = new ArrayList<>(); texts(d, t); assertTrue(t.toString(), t.contains("Welkom bij de bètaversie van VISTRYX TV") && t.contains(About.test()) && t.contains(About.disclaimer())); shot("n1-welkom");
         choose("Wat VISTRYX TV mag"); t.clear(); texts(d, t); for (String r : About.rights()) assertTrue(r, t.contains(r)); shot("n2-rechten"); choose("Terug"); assertTrue(focus(), focus().startsWith("Verder"));
         key(A); if (a.overlayForTest()) a.closeOverlay(); settle(); assertTrue(new Store(ctx).noticeSeen()); away(); run(3000); assertFalse(a.overlayForTest());
     }

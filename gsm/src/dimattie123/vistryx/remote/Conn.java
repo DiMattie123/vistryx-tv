@@ -136,7 +136,7 @@ final class Conn {
                     post(new Runnable() { @Override public void run() { stop(); out.unknown(who); } });
                     return;
                 } catch (Link.Old | Link.Behind e) {
-                    fail(t("VISTRYX TV en VISTRYX TV Remote passen niet bij elkaar. Installeer van allebei de nieuwste testversie."));
+                    fail(t("VISTRYX TV en VISTRYX TV Remote passen niet bij elkaar. Installeer van allebei de nieuwste bètaversie."));
                     return;
                 } catch (IOException e) {
                     if (!stopped) Log.i("VistryxRemote", "Verbinding weg: " + e);

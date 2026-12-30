@@ -93,6 +93,19 @@ class Nodes {
         return f != null && act(f, hold ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK);
     }
 
+    /** Waar staat wat nu gekozen is? Geeft null als we daarop kunnen tikken, en anders voor het rapport waarom niet. */
+    String chosen(Rect out) {
+        if (Can.sdk >= 33 && service != null) service.clearCache();
+        AccessibilityNodeInfo r = root(), f = focus(r);
+        if (f == null) return r == null ? "no window" : "nothing chosen";
+        if (f.isEditable()) return "a text field";
+        out.set(bounds(f));
+        if (!out.intersect(bounds(r)) || !out.intersect(0, 0, width, height) || out.width() < 8 || out.height() < 8) return "chosen item is off the screen";
+        // Zo groot is geen knop of video in een lijst, maar de speler of een hele lijst: daar zou een tik iets anders raken.
+        if (out.width() >= width * .6f && out.height() >= height * .6f) return "chosen item is too large to tap, " + out.width() + "x" + out.height();
+        return null;
+    }
+
     boolean click(float x, float y, boolean hold) {
         AccessibilityNodeInfo n = at(root(), Math.round(x), Math.round(y), 0);
         return n != null && act(n, hold ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK);

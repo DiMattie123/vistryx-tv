@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">VISTRYX TV Remote Test</string>
+    <string name="app_name">VISTRYX TV Remote Beta</string>
     <color name="bg">#101319</color>
     <style name="App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
@@ -12,5 +12,5 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorAccent">#1A5DC8</item>
     </style>
-    <string name="share">Send to your TV (test)</string>
+    <string name="share">Send to your TV (beta)</string>
 </resources>

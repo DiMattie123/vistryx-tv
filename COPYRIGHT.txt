@@ -1,4 +1,4 @@
-VISTRYX TV Test, VISTRYX TV Remote Test en VISTRYX TV Simulatie
+VISTRYX TV Beta, VISTRYX TV Remote Beta en VISTRYX TV Simulatie
 © 2026 DiMattie123. Licentie van de eigen code: zie LICENSE.
 
 Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 en 30 december 2026.

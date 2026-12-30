@@ -182,7 +182,7 @@ public class SetupActivity extends Activity {
         text(t("De dienst van VISTRYX TV staat uit"), 20, 0xFFFFFFFF, 28);
         if (!Can.restricts()) {
             text(t("Zonder de dienst opent VISTRYX TV niet vanzelf en werkt de Xbox-knop niet in andere apps."), 16, 0xFFB4B9C2, 6);
-            text(t("Zoek VISTRYX TV Test bij de geïnstalleerde diensten of apps en zet het aan"), 16, 0xFFB4B9C2, 6);
+            text(t("Zoek VISTRYX TV Beta bij de geïnstalleerde diensten of apps en zet het aan"), 16, 0xFFB4B9C2, 6);
             button(t("Toegankelijkheid openen"), accessibility());
             return;
         }
@@ -191,8 +191,8 @@ public class SetupActivity extends Activity {
         step(1, t("Probeer de dienst aan te zetten"), r == 0 || r == 1, t("Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "
                 + "\"{0}\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2.", getString(R.string.service_name)));
         button(t("1. Toegankelijkheid (Accessibility)"), accessibility());
-        step(2, t("Geef toestemming"), r == 0, t("Kies VISTRYX TV Test in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
-                + "dan zelf Instellingen > Apps > VISTRYX TV Test."));
+        step(2, t("Geef toestemming"), r == 0, t("Kies VISTRYX TV Beta in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
+                + "dan zelf Instellingen > Apps > VISTRYX TV Beta."));
         button(t("2. Apps"), appList());
         step(3, t("Zet de dienst aan"), false, t("Ga terug naar Geïnstalleerde apps > \"{0}\" en zet de schakelaar aan.", getString(R.string.service_name)));
         button(t("3. Toegankelijkheid (Accessibility)"), accessibility());
