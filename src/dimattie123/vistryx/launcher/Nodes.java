@@ -93,17 +93,105 @@ class Nodes {
         return f != null && act(f, hold ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK);
     }
 
-    /** Waar staat wat nu gekozen is? Geeft null als we daarop kunnen tikken, en anders voor het rapport waarom niet. */
-    String chosen(Rect out) {
+    /** Wat YouTube het laatst als gekozen meldde. */
+    AccessibilityNodeInfo lastFocus;
+    /** Waarop we tikken, na choose. */
+    final Rect pick = new Rect();
+    /** Voor het rapport, zonder iets uit de app zelf. */
+    String about = "";
+    private AccessibilityNodeInfo picked;
+    private final Rect pickedAt = new Rect(), playerBefore = new Rect();
+    private int windowBefore, pickedWords;
+
+    /** Staat hetzelfde stuk er nog, met dezelfde tekst? We onthouden enkel een getal, niet de tekst. */
+    private boolean there(AccessibilityNodeInfo n, int deep) {
+        if (n == null || deep > DEEP || !n.isVisibleToUser()) return false;
+        if (!far(bounds(n), pickedAt) && words(n, 0) == pickedWords) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (there(n.getChild(i), deep + 1)) return true;
+        return false;
+    }
+
+    private static int words(AccessibilityNodeInfo n, int deep) {
+        if (n == null || deep > 8) return 0;
+        int h = 31 * plain(n.getText()).hashCode() + plain(n.getContentDescription()).hashCode();
+        for (int i = 0; i < n.getChildCount(); i++) h = 31 * h + words(n.getChild(i), deep + 1);
+        return h;
+    }
+
+    /** Zoekt wat nu gekozen is. Geeft null als we daarop kunnen tikken, en anders voor het rapport waarom niet. */
+    String choose() {
         if (Can.sdk >= 33 && service != null) service.clearCache();
+        about = "";
         AccessibilityNodeInfo r = root(), f = focus(r);
-        if (f == null) return r == null ? "no window" : "nothing chosen";
+        if (r == null) return "no window";
+        String how = "focus";
+        if (f == null) { f = marked(r, 0); how = "marked"; }
+        if (f == null && lastFocus != null && lastFocus.refresh() && lastFocus.isVisibleToUser()) { f = lastFocus; how = "last event"; }
+        if (f == null) return "nothing chosen";
         if (f.isEditable()) return "a text field";
-        out.set(bounds(f));
-        if (!out.intersect(bounds(r)) || !out.intersect(0, 0, width, height) || out.width() < 8 || out.height() < 8) return "chosen item is off the screen";
-        // Zo groot is geen knop of video in een lijst, maar de speler of een hele lijst: daar zou een tik iets anders raken.
-        if (out.width() >= width * .6f && out.height() >= height * .6f) return "chosen item is too large to tap, " + out.width() + "x" + out.height();
+        Rect whole = bounds(r), at = bounds(f);
+        if (!at.intersect(whole) || !at.intersect(0, 0, width, height) || at.width() < 8 || at.height() < 8) return "chosen item is off the screen";
+        String size = at.width() + "x" + at.height();
+        String id = f.getViewIdResourceName();
+        if (id != null && id.contains("player") && at.width() >= width * .5f) return "the player, " + size;
+        // Zo groot is geen video in een lijst maar de hele pagina: daar zou een tik iets anders raken.
+        if (at.width() >= width * .9f && at.height() >= height * .8f) return "chosen item is the whole page, " + size;
+        // Soms is een doos rond de video gekozen: dan tikken we op het grootste stuk erin waarop dat kan.
+        picked = f.isClickable() ? f : largest(f, 0);
+        boolean inner = picked != null && picked != f;
+        if (picked == null) picked = f;
+        pick.set(bounds(picked));
+        if (!pick.intersect(at)) pick.set(at);
+        pickedAt.set(bounds(picked));
+        pickedWords = words(picked, 0);
+        windowBefore = r.getWindowId();
+        playerNow(r, playerBefore);
+        about = how + ", " + kind(f) + " " + size + (f.isClickable() ? " clickable" : "") + ", " + f.getChildCount() + " parts" + (inner ? ", inner " + kind(picked) + " " + pick.width() + "x" + pick.height() : "") + " at " + pick.centerX() + "," + pick.centerY();
         return null;
+    }
+
+    private static String kind(AccessibilityNodeInfo n) {
+        String c = String.valueOf(n.getClassName());
+        return c.startsWith("android.") || c.startsWith("androidx.") ? c.substring(c.lastIndexOf('.') + 1) : "own view";
+    }
+
+    private static AccessibilityNodeInfo marked(AccessibilityNodeInfo n, int deep) {
+        if (n == null || deep > DEEP || !n.isVisibleToUser()) return null;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo f = marked(n.getChild(i), deep + 1); if (f != null) return f; }
+        return n.isFocused() ? n : null;
+    }
+
+    private static AccessibilityNodeInfo largest(AccessibilityNodeInfo in, int deep) {
+        AccessibilityNodeInfo best = null;
+        for (int i = 0; deep < DEEP && i < in.getChildCount(); i++) {
+            AccessibilityNodeInfo c = in.getChild(i);
+            if (c == null || !c.isVisibleToUser()) continue;
+            if (!c.isClickable()) c = largest(c, deep + 1);
+            if (c != null && (best == null || area(c) > area(best))) best = c;
+        }
+        return best;
+    }
+
+    private static long area(AccessibilityNodeInfo n) { Rect r = bounds(n); return r.width() * (long) r.height(); }
+
+    private void playerNow(AccessibilityNodeInfo r, Rect out) {
+        Search s = new Search();
+        look(r, s, 0);
+        if (s.player == null) out.setEmpty(); else out.set(s.player);
+    }
+
+    /** Dezelfde druk als die van een schermlezer. */
+    boolean pressPick() { return picked != null && act(picked, AccessibilityNodeInfo.ACTION_CLICK); }
+
+    /** Opende er iets? Het gekozen stuk is dan weg of verschoven, er kwam een speler bij, of er staat een ander venster vooraan. */
+    boolean pickChanged() {
+        if (Can.sdk >= 33 && service != null) service.clearCache();
+        AccessibilityNodeInfo r = root();
+        if (r == null || r.getWindowId() != windowBefore) return true;
+        if (!there(r, 0)) return true;
+        Rect now = new Rect();
+        playerNow(r, now);
+        return !now.isEmpty() && (playerBefore.isEmpty() || far(now, playerBefore));
     }
 
     boolean click(float x, float y, boolean hold) {
@@ -213,7 +301,8 @@ class Nodes {
             seen += ", button by " + (s.both != null ? "both" : s.byName != null ? "name" : "id") + " at " + button.centerX() + "," + button.centerY() + " " + button.width() + "x" + button.height();
             return PRESSED;
         }
-        if (s.controls) return NO_BUTTON;
+        // Knoppen zonder die voor volledig scherm: ze komen of gaan net. Ook dan helpt een tik op het beeld.
+        if (s.controls && s.player == null) return NO_BUTTON;
         // Zonder speler enkel als er bijna niets te kiezen valt: op een gewone pagina zou een tik iets openen.
         if (s.player == null && (s.buttons > 3 || all.width() < width * .9f || all.height() < height * .9f)) return NO_BUTTON;
         player.set(film);

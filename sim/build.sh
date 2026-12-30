@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
-VERSION_CODE=${VERSION_CODE:-20} VERSION_NAME=${VERSION_NAME:-beta-20}
+VERSION_CODE=${VERSION_CODE:-21} VERSION_NAME=${VERSION_NAME:-beta-21}
 rm -rf out && mkdir -p out/gen out/classes out/assets
 cp -r ../assets/. out/assets/
 cp -rn ../gsm/assets/. out/assets/ || true

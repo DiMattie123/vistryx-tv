@@ -1301,8 +1301,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version 19 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer beta-20")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 19"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer beta-20"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer beta-20")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version 20 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer beta-21")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 20"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer beta-21"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer beta-21")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // de huidige gsm-app doet er niets mee
@@ -1842,7 +1842,7 @@ public class TvTest {
         top[0] = null; n.fullScreen(); assertFalse(n.fullChanged());
         did.clear(); top[0] = film(all); part(top[0], did, "thumb", "Full screen test", new Rect(0, 0, 900, 500), true); for (int i = 0; i < 4; i++) part(top[0], did, "row", "Video " + i, small, true); assertEquals("een video met dat woord in de titel", Nodes.NO_BUTTON, n.fullScreen()); assertTrue(did.isEmpty());
         part(top[0], did, "watch_player", "", new Rect(0, 0, 1300, 730), false); assertEquals(Nodes.HIDDEN, n.fullScreen()); assertEquals(new Rect(0, 0, 1300, 730), n.player);
-        part(top[0], did, "player_control_play_pause_replay_button", "Pause video", small, true); assertEquals("knoppen staan er al", Nodes.NO_BUTTON, n.fullScreen()); assertTrue(did.isEmpty());
+        part(top[0], did, "player_control_play_pause_replay_button", "Pause video", small, true); assertEquals("knoppen staan er al, maar niet deze: ze komen of gaan net", Nodes.HIDDEN, n.fullScreen()); assertTrue(did.isEmpty());
         top[0] = film(all); assertEquals("enkel beeld", Nodes.HIDDEN, n.fullScreen()); assertEquals(all, n.player);
         top[0] = film(new Rect(400, 200, 1500, 900)); assertEquals("een klein venster", Nodes.NO_BUTTON, n.fullScreen());
     }
@@ -1868,12 +1868,32 @@ public class TvTest {
     @Test @Config(shadows = ShDex.class) public void okOpensVideos() throws Exception {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); s.may = true; s.new2.screen(dex, 1920, 1080); if (!Can.gestures() || !Can.keys()) { s.onDestroy(); dex = -1; return; }
         List<String> did = new ArrayList<String>(); s.top = film(new Rect(0, 0, 1920, 1080)); Rect card = new Rect(640, 300, 1240, 760); s.picked = part(s.top, did, "x", "Video", card, true); String youtube = "com.google.android.youtube";
-        for (String app : new String[] {"t.klein", youtube, "com.google.android.youtube.tv"}) for (int kind = 0; kind < 4; kind++) { // 0: video, 1: de hele speler, 2: een tekstveld, 3: niets gekozen
+        for (String app : new String[] {"t.klein", youtube, "com.google.android.youtube.tv"}) for (int kind = 0; kind < 4; kind++) { org.robolectric.util.ReflectionHelpers.setField(s.top, "mSealed", false); s.top.setPackageName(app); // 0: video, 1: de hele speler, 2: een tekstveld, 3: niets gekozen
             org.robolectric.util.ReflectionHelpers.setField(DexHomeService.class, s, "front", app); s.picked = kind == 3 ? null : part(s.top, did, "x", "Video", kind == 1 ? new Rect(0, 0, 1920, 1080) : card, true); if (kind == 2) s.picked.setEditable(true);
             int taps = shadowOf(s).getGesturesDispatched().size(), keys = shadowOf(s).getGlobalActionsPerformed().size(); boolean touch = app.equals(youtube) && kind == 0;
             org.robolectric.util.ReflectionHelpers.callInstanceMethod(DexHomeService.class, s, "button", org.robolectric.util.ReflectionHelpers.ClassParameter.from(String.class, "ok")); run(500);
-            assertEquals(app + kind, touch ? 1 : 0, shadowOf(s).getGesturesDispatched().size() - taps); assertEquals(app + kind, touch ? 0 : 1, shadowOf(s).getGlobalActionsPerformed().size() - keys);
-            if (touch) { android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(taps).description().getStroke(0).getPath().computeBounds(at, true); assertEquals(940, at.left, 1); assertEquals(530, at.top, 1); }
+            assertEquals(app + kind, touch ? 1 : 0, did.size() + shadowOf(s).getGesturesDispatched().size() - taps); did.clear(); assertEquals(app + kind, touch ? 0 : 1, shadowOf(s).getGlobalActionsPerformed().size() - keys);
+            if (touch && shadowOf(s).getGesturesDispatched().size() > taps) { android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(taps).description().getStroke(0).getPath().computeBounds(at, true); assertEquals(940, at.left, 1); assertEquals(530, at.top, 1); }
+        }
+        s.onDestroy(); dex = -1;
+    }
+    /** Draait DeX op de tablet zelf, dan ligt de kaart daar ook boven Instellingen. */
+    @Test @Config(shadows = ShDex.class) public void closingOnTheTabletItself() throws Exception {
+        dex = 0; TvActivity.focused = false; Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); s.may = true; App a = tile("Klein", 0xFF1DB954, 320, 180); a.component = new ComponentName("t.klein", "t.klein.Main"); OpeningView.moving = false;
+        try { assertTrue(DexHomeService.close(a, null)); OpeningView v = s.openingForTest(); assertNotNull("kaart op het eigen scherm", v); run(1500); assertTrue("blijft liggen", v == s.openingForTest()); assertTrue(v.getWidth() + "x" + v.getHeight(), v.getWidth() > 0); assertFalse("openen heeft er geen nodig", DexHomeService.cover(a, null)); } finally { OpeningView.moving = true; s.onDestroy(); dex = -1; }
+    }
+    /** OK in YouTube: druk, tik en nog een tik, maar enkel zolang er niets verandert. */
+    @Test @Config(shadows = ShDex.class) public void okTriesAgain() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); s.may = true; s.new2.screen(dex, 1920, 1080); if (!Can.gestures() || !Can.keys()) { s.onDestroy(); dex = -1; return; }
+        Rect all = new Rect(0, 0, 1920, 1080), row = new Rect(100, 300, 1800, 700), left = new Rect(100, 300, 700, 640), small = new Rect(1500, 300, 1560, 360);
+        for (int works = 0; works <= 3; works++) { // 0: niets helpt, 1: de druk, 2: de eerste tik, 3: de tweede tik
+            List<String> did = new ArrayList<String>(); org.robolectric.util.ReflectionHelpers.setField(DexHomeService.class, s, "front", "dimattie123.vistryx"); s.top = film(all); s.top.setPackageName("com.google.android.youtube");
+            s.picked = part(s.top, did, "row", "", row, false); part(s.picked, did, "menu", "Meer", small, true); android.view.accessibility.AccessibilityNodeInfo v = part(s.picked, did, "thumb", "Video", left, true); org.robolectric.util.ReflectionHelpers.setField(v, "mSealed", false); v.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+            int from = shadowOf(s).getGesturesDispatched().size(), keys = shadowOf(s).getGlobalActionsPerformed().size();
+            org.robolectric.util.ReflectionHelpers.callInstanceMethod(DexHomeService.class, s, "button", org.robolectric.util.ReflectionHelpers.ClassParameter.from(String.class, "ok"));
+            for (int i = 0; i < 60; i++) { run(100); int taps = shadowOf(s).getGesturesDispatched().size() - from; if (works == 1 && did.size() == 1 || works == 2 && taps == 1 || works == 3 && taps == 2) { s.top = film(all); part(s.top, did, "watch_player", "", new Rect(0, 0, 1300, 730), false); } }
+            assertEquals("tikken " + works, works == 0 ? 3 : works - 1, shadowOf(s).getGesturesDispatched().size() - from); assertEquals("druk " + works, Arrays.asList("Video"), did); assertEquals(0, shadowOf(s).getGlobalActionsPerformed().size() - keys);
+            if (works < 2) continue; android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(from).description().getStroke(0).getPath().computeBounds(at, true); assertEquals("op de video, niet op het midden van de rij", 400, at.left, 1); assertEquals(470, at.top, 1);
         }
         s.onDestroy(); dex = -1;
     }

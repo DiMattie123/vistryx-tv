@@ -1098,7 +1098,21 @@ public final class RemoteActivity extends Activity {
     private void mouse() {
         LinearLayout.LayoutParams p = lp(-1, 0, 1);
         p.setMargins(px(4), px(14), px(4), px(10));
-        content.addView(touch(t("Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken")), p);
+        FrameLayout f = new FrameLayout(this);
+        f.addView(touch(t("Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken")), new FrameLayout.LayoutParams(-1, -1));
+        if (full || demo != null) {
+            ImageButton b = new ImageButton(this);
+            b.setImageResource(R.drawable.ic_full);
+            b.setColorFilter(Look.text);
+            b.setContentDescription(t("Volledig scherm van de video"));
+            b.setBackground(press(Look.padHeld, 16));
+            b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { button("full"); } });
+            Tik.onDown(b);
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(px(48), px(48), Gravity.BOTTOM | Gravity.END);
+            at.setMargins(0, 0, px(12), px(12));
+            f.addView(b, at);
+        }
+        content.addView(f, p);
         if (!can("pointer")) hint(t("In andere apps zie je de muispijl niet. Sta op je toestel met DeX \"Weergeven over andere apps\" toe."));
         else if (!can("touch")) hint(t("Slepen kan niet op dit toestel met DeX"));
         backAndHome();

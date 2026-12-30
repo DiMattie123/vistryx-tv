@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
-VERSION_CODE=${VERSION_CODE:-20} VERSION_NAME=${VERSION_NAME:-beta-20}
+VERSION_CODE=${VERSION_CODE:-21} VERSION_NAME=${VERSION_NAME:-beta-21}
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat VISTRYX TV ze kan aanbieden aan een gsm-app die zichzelf mag bijwerken. Sinds test-14 mag de gsm-app

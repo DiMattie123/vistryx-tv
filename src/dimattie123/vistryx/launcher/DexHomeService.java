@@ -373,6 +373,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             if (!sameDisplay(e, target)) return;
             if (e.getEventType() != AccessibilityEvent.TYPE_VIEW_FOCUSED) closing.clicked(e, front);
+            else if (wantsTouch()) nodes().lastFocus = e.getSource();
             if (e.getEventType() != AccessibilityEvent.TYPE_VIEW_FOCUSED && e.getEventType() != AccessibilityEvent.TYPE_VIEW_CLICKED) return;
             CharSequence cls = e.getClassName();
             if (cls != null && cls.toString().contains("EditText")) fieldChosen();
@@ -535,7 +536,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             case Buttons.OPEN:
                 lastA = SystemClock.uptimeMillis();
                 if (cursorShown) { startClick(); return KeyEvent.KEYCODE_BUTTON_A; }
-                if (k == KeyEvent.KEYCODE_BUTTON_A && !wantsTouch()) return -1;
+                if (k == KeyEvent.KEYCODE_BUTTON_A && !youtubeHere()) return -1;
                 okInApp();
                 break;
             case Buttons.BACK:
@@ -630,25 +631,57 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     /** YouTube opent een video niet met de OK-toets, wel met een tik. Dat geldt niet voor YouTube op een echte tv. */
-    private boolean wantsTouch() {
-        return Can.gestures() && reads() && (front.equals("com.google.android.youtube") || front.startsWith("com.google.android.apps.youtube."));
+    private boolean wantsTouch() { return Can.gestures() && reads() && youtube(front); }
+
+    /** Niet elke app meldt zich als ze terugkomt, dus kijken we bij OK ook wie er echt vooraan staat. */
+    private boolean youtubeHere() {
+        if (!Can.gestures() || !reads()) return false;
+        android.view.accessibility.AccessibilityNodeInfo r = nodes().root();
+        return youtube(r == null || r.getPackageName() == null ? front : r.getPackageName().toString());
     }
+
+    private static boolean youtube(String p) { return p.equals("com.google.android.youtube") || p.startsWith("com.google.android.apps.youtube."); }
+
+    private int okTry;
 
     /** OK in een andere app: op wat daar gekozen is. */
     private void okInApp() {
-        String how = "";
-        if (wantsTouch()) {
-            Rect r = new Rect();
-            how = nodes().chosen(r);
-            if (how == null) {
-                Report.log("ok: tapped the chosen item, " + r.width() + "x" + r.height() + " at " + r.centerX() + "," + r.centerY());
-                tap(r.exactCenterX(), r.exactCenterY(), false);
-                return;
-            }
-            how = ", " + how;
-        }
-        Report.log("ok: sent the key" + how);
+        okTry++;
+        if (youtubeHere()) {
+            String no = nodes().choose();
+            if (no == null) { new OkPress(okTry).run(); return; }
+            okKey(", " + no);
+        } else okKey("");
+    }
+
+    private void okKey(String why) {
+        Report.log("ok: sent the key" + why);
         if (Can.keys()) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER); else nodes().press(false);
+    }
+
+    /**
+     * Een druk langs de weg voor hulpdiensten, dan een tik, tot er iets verandert. Na de pijltjes gebruikt YouTube de eerste tik niet,
+     * gezien op een Tab S7 FE; daarom nog eens, en ten slotte op een andere plaats.
+     */
+    private final class OkPress implements Runnable {
+        private static final int WORKS = 1000;
+        private final int mine;
+        private int step;
+
+        OkPress(int mine) { this.mine = mine; }
+
+        @Override public void run() {
+            if (mine != okTry) return;
+            Nodes n = nodes();
+            if (step > 0 && n.pickChanged()) { Report.log("ok: opened with press " + step + ", " + n.about); return; }
+            Rect r = n.pick;
+            if (step == 0 && !n.pressPick()) step = 1;
+            if (step == 1 || step == 2) tap(r.exactCenterX(), r.exactCenterY(), false);
+            else if (step == 3) tap(r.left + r.width() * .3f, r.top + r.height() * .25f, false);
+            else if (step > 3) { Report.log("ok: nothing changed, " + n.about); return; }
+            step++;
+            handler.postDelayed(this, WORKS);
+        }
     }
 
     Nodes nodes = new Nodes(this);
@@ -1065,7 +1098,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private boolean showCard(final App a, android.graphics.RectF from, String text, int longest, boolean closes) {
         removeOpening();
-        if (targetDisplay() <= Display.DEFAULT_DISPLAY || !screen()) return false;
+        // Draait DeX op het toestel zelf, dan bedekt de kaart enkel de pagina waarmee we een app sluiten.
+        if (targetDisplay() < (closes ? Display.DEFAULT_DISPLAY : Display.DEFAULT_DISPLAY + 1) || !screen()) return false;
         final OpeningView v = new OpeningView(screen, text, a.card, a.color, from, u, width, height);
         if (closes) v.closes();
         try { add(v, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)); }
@@ -2005,7 +2039,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private static final String[] PHONE_MEDIA = {"voldown", "volup", "mute", "play", "prev", "next"};
 
     /** De speler toont zijn knoppen pas na een tik; hoe lang na die tik we nog eens kijken. Na een druk krijgt de app even om groot te worden. */
-    private static final int[] FULL_AGAIN = {300, 500, 700};
+    private static final int[] FULL_AGAIN = {300, 400, 500};
     private static final int FULL_WORKS = 1100;
     private int fullTry;
 
@@ -2063,8 +2097,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (wakes > 0 && ++looks < FULL_AGAIN.length) { again(FULL_AGAIN[looks]); return; }
             if (presses > 0) { end(true, "pressed, could not see the result"); return; }
             boolean playing = getSystemService(AudioManager.class).isMusicActive();
-            // Stonden de knoppen er toch al, dan verdwenen ze door onze tik. Eén keer opnieuw.
-            if (r == Nodes.HIDDEN && (wakes == 1 || wakes == 0 && playing)) { wake(); return; }
+            // Stonden de knoppen er toch al, dan verdwenen ze door onze tik, en de eerste tik gebruikt een app soms niet. Dus nog eens.
+            if (r == Nodes.HIDDEN && (wakes == 0 ? playing : wakes < 3)) { wake(); return; }
             end(false, playing ? "no button found" : "no button found, nothing playing");
         }
     }
