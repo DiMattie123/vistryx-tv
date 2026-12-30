@@ -16,13 +16,14 @@ import android.os.SystemClock;
  */
 @TargetApi(34)
 final class FullScreen {
-    private static final int REQUEST = 0, BUTTON = 1, GROW = 2, BARS = 3;
+    private static final int REQUEST = 0, BUTTON = 1, GROW = 2, BARS = 3, AFRESH = 4;
     private static final int[][] WAYS = {{REQUEST, BUTTON, BUTTON, GROW}, {BUTTON, BUTTON, REQUEST, GROW}};
     /**
      * Het oude DeX: daar staan de knoppen van de titelbalk elders, dus tikken we er nooit op. Op een Tab S7 FE (Android 14)
-     * bleef bij de eerste opening na de start van DeX bovenaan een strook van 36 zwart; een volgende opening was wel goed.
+     * bleef bij de eerste opening bovenaan een strook van 36 zwart: het venster was al volledig scherm en even groot als het
+     * scherm, maar hield plaats vrij voor de titelbalk. Een volgende opening was wel goed.
      */
-    private static final int[] OLD = {BARS, REQUEST, GROW};
+    private static final int[] OLD = {BARS, REQUEST, GROW, AFRESH};
     private static final int[] AGAIN = {300, 800, 1500};
     /** Zo lang wacht de opstartanimatie hooguit. */
     private static final int PATIENCE = 5000;
@@ -114,7 +115,7 @@ final class FullScreen {
             if (step == ways.length) { done("still a window, " + a.sizeForReport()); return; }
             int way = ways[step++];
             if (way == BARS) {
-                a.hideBars();
+                a.dropCaption();
                 settle(CHANGE);
             } else if (way == REQUEST) {
                 // Zonder venster valt er niets te vragen.
@@ -126,8 +127,15 @@ final class FullScreen {
                 tapped = SystemClock.uptimeMillis();
                 Report.log("full screen: tapped the button in the title bar, " + a.sizeForReport());
                 settle(CHANGE);
+            } else if (way == AFRESH) {
+                // De titelbalk hoort bij het venster zoals het openging. Bouwen we ons scherm opnieuw op, dan begint het meteen zonder.
+                if (Dex.grown || a.isInMultiWindowMode()) { run(); return; }
+                Dex.grown = true;
+                Report.log("full screen: building the screen again, " + a.sizeForReport());
+                end();
+                a.afresh();
             } else {
-                if (Dex.grown) { run(); return; }
+                if (Dex.grown || !Can.newDex() && !a.isInMultiWindowMode()) { run(); return; }
                 Dex.grown = Dex.windowed = growing = true;
                 Report.log("full screen: asking for a window as large as the screen, " + a.sizeForReport());
                 Dex.openTv(a, Dex.display(a).getDisplayId());

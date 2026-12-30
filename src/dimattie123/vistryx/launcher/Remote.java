@@ -39,6 +39,8 @@ final class Remote {
         void clients(String joined);
         /** Toon deze pincode op de tv, of haal ze weg (null). */
         void pin(String name, String pin);
+        /** Lukte het niet om de laatste pincode ergens te tonen? */
+        boolean pinFailed();
         /** Op de gsm is een andere taal gekozen. */
         void language(String code);
     }
@@ -326,7 +328,7 @@ final class Remote {
         if (pairing != null && c.id.equals(pairing.id)) { Client old = pairing; endPairing(); old.close(); }
         if (pairing != null || now < pausedUntil) { c.last(pairing != null ? "busy" : "wait"); return; }
         while (!windows.isEmpty() && now - windows.peek() > WINDOW_TIME) windows.poll();
-        if (windows.size() >= WINDOWS && listener == null) { c.last("menu"); return; }
+        if (windows.size() >= WINDOWS && listener == null && SetupActivity.open == null) { c.last("menu"); return; }
         windows.add(now);
         pairing = c;
         pin = Link.pin();
@@ -383,6 +385,8 @@ final class Remote {
         main.removeCallbacks(tooLate);
         if (pairing == null) return;
         pairing = null;
+        // Een pincode die niemand kon zien, telt niet mee. Foute pogingen (tries) blijven wel tellen.
+        if (host.pinFailed() && !windows.isEmpty()) windows.removeLast();
         pin = null;
         attempt = null;
         // Drie keer fout, ook als de gsm intussen verbrak: even wachten, dan een nieuwe pincode. Zo valt er niets te raden.

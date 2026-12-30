@@ -32,7 +32,7 @@ final class About {
 
     /** Staat bij elke plek waar je de dienst aanzet. We weten niet waar een bank precies op let, dus beloven we niets. */
     static String bank() {
-        return t("Staat er een bank-app op dit toestel? Die kan zichzelf blokkeren door deze app, zeker als de dienst aanstaat. Ook met de dienst uit kan je bank een app van buiten de Play Store weigeren. Vraag het bij twijfel eerst aan je bank. Kreeg je al een melding, verwijder VISTRYX TV dan van dit toestel.");
+        return t("Goed om te weten: sommige bank-apps kunnen zichzelf blokkeren zolang deze app geïnstalleerd is. Gebeurt dat, verwijder deze app dan.");
     }
 
     /** Wat je krijgt en mist: de dienst is een keuze. */

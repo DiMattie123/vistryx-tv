@@ -117,7 +117,7 @@ public class FuzzTest {
     @Test @Config(qualifiers = "nl-rBE-w411dp-h891dp-xxhdpi") public void phone() throws Exception {
         final Store st = new Store(t.ctx); Remote.resetPauseForTest(); final String[] pin = {null}; final int[] got = {0};
         final Remote[] tv = {null};
-        tv[0] = new Remote(t.ctx, st, new android.os.Handler(Looper.getMainLooper()), new Remote.Host() {
+        tv[0] = new Remote(t.ctx, st, new android.os.Handler(Looper.getMainLooper()), new Remote.Host() { @Override public boolean pinFailed() { return false; }
             public void command(String l) { got[0]++; } public void clients(String n) {} public void pin(String n, String p) { pin[0] = p; }
             public void language(String c) { tv[0].language(c); }
         });

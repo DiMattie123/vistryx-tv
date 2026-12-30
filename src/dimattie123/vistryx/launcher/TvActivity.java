@@ -60,6 +60,7 @@ public class TvActivity extends Activity {
     private List<App> apps;
     private int loadSeq;
     private float u;
+    float unit() { return u; }
     private int width, height, builtWidth, builtHeight;
 
     private FrameLayout root;
@@ -193,6 +194,11 @@ public class TvActivity extends Activity {
             }
         });
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false); else hideBars();
+        if (Build.VERSION.SDK_INT >= 30 && !Can.newDex()) {
+            // Net als een videospeler: zo vraagt een app van oudsher om zonder balken te staan.
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            ignoreCaption();
+        }
         build();
         IntentFilter f = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
         f.addAction(Intent.ACTION_PACKAGE_REMOVED);
@@ -290,6 +296,8 @@ public class TvActivity extends Activity {
 
     /** Staat dit scherm vooraan? */
     static boolean resumed;
+    /** Ons scherm zolang het (deels) te zien kan zijn, ook als een andere app de bediening heeft. */
+    static TvActivity started;
     /** Op welk scherm we het laatst te zien waren. */
     static int shownOn = -1;
     static long lastResumed = -100000, lastLaunch = -100000;
@@ -333,10 +341,55 @@ public class TvActivity extends Activity {
         return !Can.newDex() && root != null && root.getHeight() > 0 && getWindowManager().getCurrentWindowMetrics().getBounds().height() - root.getHeight() > 8;
     }
 
+    /** Op volledig scherm hoort er geen titelbalk te zijn; toch houdt het oude DeX er soms plaats voor vrij. Die plaats nemen we zelf in. */
+    @android.annotation.TargetApi(30)
+    private void ignoreCaption() {
+        getWindow().getDecorView().setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
+                if (!isInMultiWindowMode()) {
+                    int bars = WindowInsets.Type.captionBar() | WindowInsets.Type.statusBars();
+                    i = new WindowInsets.Builder(i).setInsets(bars, android.graphics.Insets.NONE).build();
+                }
+                return v.onApplyWindowInsets(i);
+            }
+        });
+    }
+
+    /** Android beslist bij een verandering van instellingen opnieuw of het venster een titelbalk krijgt. Dat vragen we hier nog eens. */
+    void dropCaption() {
+        hideBars();
+        View d = getWindow().getDecorView();
+        d.dispatchConfigurationChanged(getResources().getConfiguration());
+        d.requestApplyInsets();
+        d.requestLayout();
+    }
+
+    /** Op een Tab S7 FE kwam de titelbalk ook midden in het gebruik terug: ons beeld wordt dan plots lager. */
+    private final View.OnLayoutChangeListener lower = new View.OnLayoutChangeListener() {
+        @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+            if (b - t == ob - ot || ob == ot || v != root || !cut() || isInMultiWindowMode()) return;
+            Report.log("full screen: picture became lower, " + sizeForReport());
+            handler.post(again);
+        }
+    };
+    private final Runnable again = new Runnable() { @Override public void run() { if (cut()) dropCaption(); } };
+
+    /** Helemaal opnieuw beginnen, met de opstartanimatie die nog moest komen. */
+    void afresh() {
+        if (splash != null) Dex.introDue = true;
+        recreate();
+    }
+
     @android.annotation.TargetApi(30)
     String sizeForReport() {
         android.graphics.Rect r = getWindowManager().getCurrentWindowMetrics().getBounds();
-        return "window " + r.width() + "x" + r.height() + " at " + r.left + "," + r.top + ", title bar " + titleBar() + ", picture " + root.getWidth() + "x" + root.getHeight();
+        return "window " + r.width() + "x" + r.height() + " at " + r.left + "," + r.top + ", title bar " + titleBar() + (captionShown() ? " visible" : " hidden") + ", picture " + root.getWidth() + "x" + root.getHeight();
+    }
+
+    @android.annotation.TargetApi(30)
+    private boolean captionShown() {
+        WindowInsets i = root.getRootWindowInsets();
+        return i != null && i.isVisible(WindowInsets.Type.captionBar());
     }
 
     @android.annotation.TargetApi(30)
@@ -429,6 +482,7 @@ public class TvActivity extends Activity {
         // Openen we onszelf opnieuw, dan pauzeert Android ons even zonder dat de focus weggaat of terugkomt.
         if (hasWindowFocus()) focused = true;
         askFull();
+        DexHomeService.screenChanged();
         if (!dimattie123.vistryx.link.Taal.chosen(this)) { if (!asking) askLanguage(); }
         else if (asking) rebuildLanguage(); // intussen op een ander scherm of op de gsm gekozen
         else introIfDue();
@@ -441,6 +495,7 @@ public class TvActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        if (!isPreview()) started = this;
         updates.start();
         power(registerReceiver(power, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
     }
@@ -448,6 +503,7 @@ public class TvActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (started == this) started = null;
         updates.stop();
         unregisterReceiver(power);
         // De app bedekt ons volledig: ons laatste beeld blijft staan voor de weg terug.
@@ -483,6 +539,7 @@ public class TvActivity extends Activity {
         }
         pad.stop();
         DexHomeService.refresh();
+        DexHomeService.screenChanged();
     }
 
     @Override
@@ -636,6 +693,7 @@ public class TvActivity extends Activity {
         if (zoom != null) endZoom();
         resting = false;
         root = new FrameLayout(this);
+        if (Build.VERSION.SDK_INT >= 30 && !Can.newDex() && !isPreview()) root.addOnLayoutChangeListener(lower);
         arrow();
         backdrop = new Backdrop(this, u);
         if (live != null) live.release();
@@ -677,6 +735,7 @@ public class TvActivity extends Activity {
             addContentView(splash, new FrameLayout.LayoutParams(-1, -1));
         }
         hideBars();
+        DexHomeService.screenChanged();
         loadBackground();
         rebuild();
         if (!asked) return;

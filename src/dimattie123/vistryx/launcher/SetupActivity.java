@@ -53,7 +53,22 @@ public class SetupActivity extends Activity {
         });
     }
 
-    @Override protected void onResume() { super.onResume(); fill(); }
+    /** Dit scherm terwijl het vooraan staat. Wie hier kijkt, heeft het toestel zelf in handen. */
+    static SetupActivity open;
+
+    @Override protected void onResume() { super.onResume(); open = this; fill(); }
+
+    @Override protected void onPause() { if (open == this) open = null; super.onPause(); }
+
+    /** Een gsm wil koppelen, of is daarmee klaar: de pincode staat dan ook hier. */
+    static void pinChanged() {
+        final SetupActivity s = open;
+        if (s == null) return;
+        s.fill();
+        if (s.pinTitle != null) s.box.post(new Runnable() { @Override public void run() { if (s.pinTitle != null) ((ScrollView) s.box.getParent()).smoothScrollTo(0, s.pinTitle.getTop()); } });
+    }
+
+    private View pinTitle;
 
     /** De variant zonder dienst (build.sh met ZONDER_DIENST=1) opent niet vanzelf en werkt niet in andere apps. */
     static boolean hasService(android.content.Context c) {
@@ -192,6 +207,14 @@ public class SetupActivity extends Activity {
     private void phone(boolean service) {
         text(t("Gsm als afstandsbediening"), 20, 0xFFFFFFFF, 28);
         text(t("Zet dit hier al aan, dan heb je in DeX geen muis of controller nodig om te beginnen. Je gebruikt de app VISTRYX TV Remote, op dezelfde wifi."), 16, 0xFFB4B9C2, 6);
+        String[] pin = DexHomeService.pin();
+        pinTitle = null;
+        if (pin != null) {
+            text(pin[0] + t(" wil verbinden"), 20, 0xFFFFFFFF, 20);
+            pinTitle = box.getChildAt(box.getChildCount() - 1);
+            text(pin[1].substring(0, 3) + " " + pin[1].substring(3), 44, 0xFFFFFFFF, 4);
+            text(t("Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets."), 16, 0xFFB4B9C2, 4);
+        }
         toggle(t("Mijn gsm gebruiken zodra DeX start"), store.remote(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) {
                 store.remote(c);
@@ -207,7 +230,7 @@ public class SetupActivity extends Activity {
             });
             return;
         }
-        text(t("✓  Klaar. Start DeX, open VISTRYX TV Remote op je gsm en kies \"{0}\". De eerste keer verschijnt op je tv een pincode, die geef je in op je gsm.", Can.sim ? Can.simName : dimattie123.vistryx.link.Link.deviceName(this)), 16, 0xFF81C995, 6);
+        text(t("✓  Klaar. Start DeX, open VISTRYX TV Remote op je gsm en kies \"{0}\". De eerste keer verschijnt een pincode op je tv, en ook hier als dit scherm open staat. Die geef je in op je gsm.", Can.sim ? Can.simName : dimattie123.vistryx.link.Link.deviceName(this)), 16, 0xFF81C995, 6);
         if (!Can.sim && Remote.ip() == null) text(t("Je toestel met DeX zit niet op wifi. Verbind het met hetzelfde netwerk als je gsm."), 16, 0xFFFFFFFF, 6);
     }
 
@@ -219,7 +242,7 @@ public class SetupActivity extends Activity {
         text(t("Extra functies met de dienst"), 20, 0xFFFFFFFF, 28);
         serviceTitle = box.getChildAt(box.getChildCount() - 1);
         text(About.choice(), 16, 0xFFB4B9C2, 6);
-        text(About.bank(), 16, 0xFFFFFFFF, 14);
+        text(About.bank(), 16, 0xFFB4B9C2, 14);
         if (on) {
             text(t("✓  De dienst van VISTRYX TV staat aan"), 20, 0xFF81C995, 28);
             button(t("Dienst uitzetten"), new View.OnClickListener() {

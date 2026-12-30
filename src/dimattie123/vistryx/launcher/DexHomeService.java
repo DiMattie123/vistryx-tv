@@ -100,6 +100,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private float scrollX, scrollY, dragX, dragY;
     private boolean dragging;
     private View pinView;
+    /** De pincode die nu te zien moet zijn, met de naam van de gsm; null als niemand koppelt. */
+    private String pinName, pinCode;
+    /** Zonder laag boven de apps staat de pincode in ons eigen scherm. */
+    private TvActivity pinIn;
 
     /** Het tv-scherm of de instellingen zijn veranderd. */
     static void refresh() {
@@ -188,7 +192,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             // DeX meldt zijn start vaak meermaals kort na elkaar.
             if (!on || SystemClock.uptimeMillis() - begun >= 12000) ended();
             Report.displays(c, on ? "DeX enter" : "DeX exit");
-            if (on) { Dex.started(); scheduleOpen(); }
+            // Wat we voor de start al klaarzetten om op dit scherm te tekenen, geldt misschien niet meer.
+            if (on) { dropScreen(); placePin(); Dex.started(); scheduleOpen(); }
             else update();
         }
     };
@@ -661,8 +666,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         closeKeyboard();
         remove(cursorLayer);
         cursorLayer = null;
-        remove(pinView);
-        pinView = null;
+        if (pinIn == null) {
+            removePin();
+            if (pinCode != null) handler.post(pinAgain);
+        }
         remove(chargeView);
         chargeView = null;
         remove(volumeView);
@@ -679,9 +686,57 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         try { windows.removeViewImmediate(v); } catch (RuntimeException e) { Log.w("Vistryx", "Venster was al weg", e); }
     }
 
+    /** De reden van Android zelf; daar staat geen naam van een app of toestel in. */
+    private static String why(RuntimeException e) {
+        String m = String.valueOf(e.getMessage()).replaceAll("@[0-9a-f]+", "");
+        return e.getClass().getSimpleName() + ": " + (m.length() > 120 ? m.substring(0, 120) : m);
+    }
+
+    @android.annotation.TargetApi(30)
+    private boolean layerBeside(View v, WindowManager.LayoutParams p) {
+        try {
+            if (v.getParent() != null) return false;
+            p.token = null;
+            Context c = createDisplayContext(getSystemService(DisplayManager.class).getDisplay(screenId)).createWindowContext(p.type, null);
+            ((WindowManager) c.getSystemService(WINDOW_SERVICE)).addView(v, p);
+            return true;
+        } catch (RuntimeException e) {
+            Report.log("layer: window context refused too, " + why(e));
+            return false;
+        }
+    }
+
+    private String layerState = "";
+
+    /** Aanvaard is nog niet getoond: noteer of de laag echt getekend werd, enkel als dat verandert. */
+    private void checkLayer(final View v) {
+        final boolean[] drawn = {false};
+        v.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() { drawn[0] = true; if (v.getViewTreeObserver().isAlive()) v.getViewTreeObserver().removeOnPreDrawListener(this); return true; }
+        });
+        handler.postDelayed(new Runnable() {
+            @Override public void run() {
+                Display d = v.getDisplay();
+                String s = "attached " + v.isAttachedToWindow() + ", drawn " + drawn[0] + ", visible " + (v.getWindowVisibility() == View.VISIBLE)
+                        + ", display " + (d == null ? "none" : d.getDisplayId() + " state " + d.getState());
+                if (!s.equals(layerState)) { layerState = s; Report.log("layer: " + s); }
+            }
+        }, 350);
+    }
+
     /** Boven alles, of zonder toestemming daarvoor enkel in ons eigen scherm. */
     private void add(View v, WindowManager.LayoutParams p) {
-        if (Can.layers(this)) { windows.addView(v, p); return; }
+        if (Can.layers(this)) {
+            try { windows.addView(v, p); }
+            catch (RuntimeException e) {
+                // Op een Tab S7 FE (Android 14) kwam er zo niets op de tv. Een eigen venstercontext is de andere officiële weg.
+                Report.log("layer: refused, " + why(e));
+                if (Can.sdk < 30 || !layerBeside(v, p)) throw e;
+                Report.log("layer: accepted through a window context");
+            }
+            checkLayer(v);
+            return;
+        }
         TvActivity tv = ourScreen();
         if (tv == null) throw new IllegalStateException("Geen toestemming voor lagen boven andere apps");
         FrameLayout.LayoutParams f = new FrameLayout.LayoutParams(p.width, p.height, Gravity.TOP | Gravity.LEFT);
@@ -716,6 +771,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 add(f, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
             } catch (RuntimeException e) {
                 Log.w("Vistryx", "Kon de muispijl niet tonen", e);
+                Report.log("pointer layer failed: " + e.getClass().getSimpleName());
+                dropScreen(); // de volgende keer opnieuw beginnen
                 return false;
             }
             cursorLayer = f;
@@ -1521,10 +1578,17 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
 
         @Override public void pin(String name, String pin) {
-            remove(pinView);
-            pinView = null;
-            if (pin != null && screen()) showPin(name, pin);
+            pinName = name;
+            pinCode = pin;
+            pinTries = 0;
+            if (pin != null) pinFailed = false;
+            removePin();
+            placePin();
+            SetupActivity.pinChanged();
+            if (Remote.listener != null) Remote.listener.run();
         }
+
+        @Override public boolean pinFailed() { return pinFailed && SetupActivity.open == null; }
 
         @Override public void language(String code) {
             if (code.equals(dimattie123.vistryx.link.Taal.code())) return;
@@ -1538,16 +1602,81 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     };
 
-    /** De pincode staat boven elke app, zodat je ze op de tv altijd ziet. */
-    private void showPin(String name, String pin) {
-        pinView = box(190, new float[] {17, 44, 12.5f}, name + t(" wil verbinden"), pin.substring(0, 3) + " " + pin.substring(3),
-                t("Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets."));
+    private int pinTries;
+    private View pinUnder;
+    private boolean pinFailed;
+
+    /** Naam van de gsm en pincode, voor het scherm op het toestel zelf; null als niemand koppelt. */
+    static String[] pin() { return instance == null || instance.pinCode == null ? null : new String[] {instance.pinName, instance.pinCode}; }
+
+    private final Runnable pinAgain = new Runnable() { @Override public void run() { placePin(); } };
+
+    private void removePin() {
+        handler.removeCallbacks(checkPin);
+        // In ons eigen scherm kan ze al weg zijn, als dat opnieuw opgebouwd werd.
+        if (pinIn == null || pinView != null && pinView.getParent() != null) remove(pinView);
+        pinView = null;
+        pinIn = null;
+        if (pinUnder != null && pinUnder.getParent() != null) remove(pinUnder);
+        pinUnder = null;
     }
 
-    /** Een venster met drie regels in het midden van de tv, of null als dat niet lukt. */
-    private View box(int high, float[] sizes, String... lines) {
+    /** Ons tv-scherm als het nu echt te zien is op het DeX-scherm. */
+    private TvActivity visibleScreen() {
+        TvActivity a = TvActivity.current;
+        return a != null && TvActivity.resumed && TvActivity.shownOn == targetDisplay() && !a.isFinishing() ? a : null;
+    }
+
+    /** Ons scherm kwam in beeld, ging weg of werd opnieuw opgebouwd. */
+    static void screenChanged() { if (instance != null && instance.pinCode != null) instance.placePin(); }
+
+    /**
+     * Zet de pincode waar je ze zeker ziet: in ons eigen scherm als dat open is, en anders in een laag boven de andere app.
+     * Op een Tab S7 FE (Android 14) kwam er met enkel die laag soms niets op de tv.
+     */
+    private void placePin() {
+        if (pinCode == null) return;
+        TvActivity in = visibleScreen();
+        if (pinView != null && pinIn == in && (in == null || pinView.getParent() != null && pinView.isAttachedToWindow())) return;
+        removePin();
+        pinIn = in;
+        if (in != null) pinView = box(in, 190, PIN_SIZES, pinLines());
+        else {
+            if (screen()) pinView = box(null, 190, PIN_SIZES, pinLines());
+            if (pinView == null) { dropScreen(); if (screen()) pinView = box(null, 190, PIN_SIZES, pinLines()); }
+        }
+        // Is ons scherm wel te zien maar niet aan zet, dan staat ze ook daar: van de laag weten we niet zeker of je ze ziet.
+        TvActivity under = in == null && TvActivity.shownOn == targetDisplay() ? TvActivity.started : null;
+        if (under != null && !under.isFinishing()) pinUnder = box(under, 190, PIN_SIZES, pinLines());
+        Report.log("pin: " + (in != null ? "in our own screen" : (pinView == null ? "not shown" : "above the app") + (pinUnder != null ? ", also in our own screen" : "")) + ", display " + targetDisplay());
+        handler.postDelayed(checkPin, 700);
+    }
+
+    private static final float[] PIN_SIZES = {17, 44, 12.5f};
+
+    private String[] pinLines() {
+        return new String[] {pinName + t(" wil verbinden"), pinCode.substring(0, 3) + " " + pinCode.substring(3),
+                t("Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets.")};
+    }
+
+    /** Staat ze er echt? Zo niet, dan nog eens, en daarna openen we ons eigen scherm om ze daar te tonen. */
+    private final Runnable checkPin = new Runnable() {
+        @Override public void run() {
+            if (pinCode == null) return;
+            if (pinView != null && pinView.isAttachedToWindow() && pinView.isShown()) { pinFailed = false; return; }
+            pinFailed = pinTries > 0;
+            Report.log("pin: not visible, try " + (pinTries + 1));
+            if (pinTries++ == 0) { dropScreen(); placePin(); }
+            else if (pinTries == 2 && targetDisplay() >= 0) { removePin(); Dex.openTv(DexHomeService.this, targetDisplay()); handler.postDelayed(this, 3000); }
+        }
+    };
+
+    /** Een venster met drie regels in het midden van de tv, in ons eigen scherm of boven alles; null als dat niet lukt. */
+    private View box(TvActivity in, int high, float[] sizes, String... lines) {
         Theme th = Theme.of(this, store);
-        android.widget.LinearLayout l = new android.widget.LinearLayout(screen);
+        Context c = in != null ? in : screen;
+        float u = in != null ? in.unit() : this.u;
+        android.widget.LinearLayout l = new android.widget.LinearLayout(c);
         l.setOrientation(android.widget.LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER);
         int pad = Math.round(26 * u);
@@ -1555,9 +1684,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(th.panel);
         g.setCornerRadius(18 * u);
+        g.setStroke(Math.max(1, Math.round(1.5f * u)), th.sub);
         l.setBackground(g);
         for (int i = 0; i < 3; i++) {
-            android.widget.TextView t = new android.widget.TextView(screen);
+            android.widget.TextView t = new android.widget.TextView(c);
             t.setText(lines[i]);
             t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizes[i] * u);
             t.setTextColor(i == 2 ? th.sub : th.text);
@@ -1566,6 +1696,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             l.addView(t);
         }
         int w = Math.round(400 * u), h = Math.round(high * u);
+        if (in != null) {
+            l.setZ(100);
+            in.addContentView(l, new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
+            return l;
+        }
         WindowManager.LayoutParams p = layer(w, h, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
         p.x = (width - w) / 2;
         p.y = (height - h) / 2;
@@ -1574,6 +1709,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             return l;
         } catch (RuntimeException e) {
             Log.w("Vistryx", "Kon het venster niet tonen", e);
+            Report.log("layer above apps failed: " + e.getClass().getSimpleName());
             return null;
         }
     }

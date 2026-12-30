@@ -1224,6 +1224,44 @@ public class TvTest {
         dimattie123.vistryx.link.Taal.set(ctx, "nl"); ph.close(); s.onDestroy(); TvActivity.current = null; TvActivity.focused = false; dex = -1;
     }
 
+    /** De pincode staat in ons eigen scherm als dat open is, verhuist mee naar boven een app en terug, en overleeft een nieuwe opbouw en een herstart van DeX. */
+    @Test @Config(shadows = ShDex.class) public void pinWhereYouSeeIt() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Remote.resetPauseForTest(); ShDex.on = true; Dex.introDue = false; new Store(ctx).intro(0);
+        final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000); st().remote(true); DexHomeService.refresh();
+        start(); run(1000); TvActivity.current = a; TvActivity.resumed = true; TvActivity.shownOn = dex; View d = a.getWindow().getDecorView();
+        final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
+        wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } }); View pin = s.pinForTest(); assertNotNull(pin); assertSame("in ons eigen scherm", d, pin.getRootView()); settle(); shot("91-pincode-startscherm"); menu().main(3); settle(); assertNotNull(s.pinForTest()); shot("92-pincode-gsm-pagina"); assertNotNull("ook op de pagina Gsm", starts(d, dimattie123.vistryx.link.Link.deviceName(ctx) + " wil verbinden\n"));
+        String code = ((android.widget.TextView) ((android.widget.LinearLayout) pin).getChildAt(1)).getText().toString(); run(1500); assertSame(pin, s.pinForTest());
+        a.build(); run(300); assertNotNull(s.pinForTest()); assertSame("na een nieuwe opbouw", d, s.pinForTest().getRootView()); assertTrue(s.pinForTest().isAttachedToWindow());
+        TvActivity.started = a; TvActivity.resumed = false; DexHomeService.screenChanged(); run(100); assertNotNull("ook in ons scherm als het nog te zien is", starts(d, "Geef deze pincode in")); TvActivity.started = null; ctx.sendBroadcast(new Intent(Dex.ENTER)); run(300); assertNotNull(s.pinForTest()); assertNotSame("boven een andere app", d, s.pinForTest().getRootView()); assertNull(starts(d, "Geef deze pincode in"));
+        ctx.sendBroadcast(new Intent(Dex.ENTER)); run(300); assertNotNull("DeX meldt zich nog eens", s.pinForTest());
+        TvActivity.resumed = true; DexHomeService.screenChanged(); run(100); assertSame(d, s.pinForTest().getRootView()); assertEquals(code, ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString());
+        String r = Report.text(ctx); assertTrue(r, r.contains("pin: in our own screen")); assertFalse("nooit de code zelf in het rapport", r.contains(code) || r.contains(code.replace(" ", "")));
+        ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); run(300); assertNotNull("ook op het toestel zelf", starts(sc.get().getWindow().getDecorView(), code)); assertSame(sc.get(), SetupActivity.open);
+        ph.send("pin " + code.replace(" ", "")); wait("verbonden", new Ok() { public boolean yes() { return p.has("verbonden " + DexHomeService.remote().name()); } }); assertNull(s.pinForTest()); assertNull(starts(d, "Geef deze pincode in"));
+        assertNull("daarna weg", starts(sc.get().getWindow().getDecorView(), "Geef deze pincode in")); sc.pause(); assertNull(SetupActivity.open); sc.stop().destroy();
+        Remote.listener = null; ph.close(); s.onDestroy(); TvActivity.current = null; TvActivity.resumed = ShDex.on = false; dex = -1;
+    }
+
+    /** Na vijf pincodes vraagt de tv om de instellingen te openen, maar niet voor pincodes die ze zelf niet kon tonen, en ook niet met het scherm op het toestel zelf open. */
+    @Test @Config(shadows = ShDex.class) public void unseenPinsDoNotCount() throws Exception {
+        Remote.resetPauseForTest(); Remote.listener = null; final boolean[] failed = {true}; final String[] now = {null};
+        Remote r = new Remote(ctx, st(), new android.os.Handler(Looper.getMainLooper()), new Remote.Host() {
+            @Override public void command(String l) {} @Override public void clients(String j) {} @Override public void language(String c) {}
+            @Override public void pin(String n, String p) { now[0] = p; } @Override public boolean pinFailed() { return failed[0]; }
+        });
+        for (int round = 0; round < 3; round++) { // 0 niet te zien, 1 wel te zien, 2 scherm op het toestel open
+            failed[0] = round == 0; ActivityController<SetupActivity> sc = round == 2 ? Robolectric.buildActivity(SetupActivity.class).setup() : null; int got = 0;
+            for (int i = 0; i < 7; i++) {
+                now[0] = null; final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", r.port());
+                for (int k = 0; k < 150 && now[0] == null && !p.has("menu"); k++) { run(20); Thread.sleep(10); if (k > 60 && round == 1) break; }
+                if (now[0] != null) got++; ph.close(); for (int k = 0; k < 100 && now[0] != null; k++) { run(20); Thread.sleep(10); }
+            }
+            assertEquals("ronde " + round, round == 1 ? 5 : 7, got); if (sc != null) sc.pause().stop().destroy();
+        }
+        r.stop(); Remote.resetPauseForTest();
+    }
+
     @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn tablet");
@@ -1504,9 +1542,10 @@ public class TvTest {
 
     /** Een tv-scherm dat in een venster opent, zoals op een S26. deny: zo vaak weigert Android eerst. */
     public static class Windowed extends TvActivity {
-        static int asks, deny, taps, works, bar = 40; static boolean in, silent, covers, canTap, cut; static OutcomeKeeper late;
+        static int asks, deny, taps, works, afresh, bar = 40; static boolean in, silent, covers, canTap, cut; static OutcomeKeeper late;
         interface OutcomeKeeper { void now(); }
         @Override boolean coversScreen() { return covers; }
+        @Override public void recreate() { afresh++; }
         @Override boolean cut() { return cut && !Can.newDex(); }
         @Override String sizeForReport() { return "window 1038x702"; }
         @Override int titleBar() { return bar; }
@@ -1554,18 +1593,33 @@ public class TvTest {
     @Test @Config(shadows = ShDex.class) public void blackStripOnOldDex() {
         if (Can.newDex() || Can.sdk < 34) return;
         for (int w = 0; w < 4; w++) { // 0 nooit, 1 weg na het verbergen, 2 komt pas later, 3 blijft
-            ShDex.on = true; dex = 2; new Store(ctx).intro(1); Dex.stopped(); Dex.started(); Windowed.asks = Windowed.taps = 0; Windowed.in = Windowed.silent = Windowed.covers = Windowed.canTap = false; Windowed.cut = w == 1 || w == 3; while (started() != null) { }
+            ShDex.on = true; dex = 2; new Store(ctx).intro(1); Dex.stopped(); Dex.started(); Windowed.asks = Windowed.taps = Windowed.afresh = 0; Windowed.in = Windowed.silent = Windowed.covers = Windowed.canTap = false; Windowed.cut = w == 1 || w == 3; while (started() != null) { }
             ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); a = c.get(); c.windowFocusChanged(true); run(500);
             if (w == 1) { assertFalse(a.splashForTest().begunForTest()); Windowed.cut = false; run(400); assertNull(started()); }
             if (w == 2) { Windowed.cut = true; run(800); Windowed.cut = false; run(400); assertNull(started()); }
             if (w == 3) {
-                run(1500); Intent i = started(); assertNotNull("dan nog eens openen", i); assertEquals(TvActivity.class.getName(), i.getComponent().getClassName()); c.pause(); c.newIntent(i); c.resume(); run(9000);
-                assertNull("maar een keer", started()); assertTrue(Report.text(ctx).contains("own full screen: still a window")); assertTrue(a.splashForTest() == null || a.splashForTest().begunForTest());
-            } else { run(7000); assertNull(started()); assertTrue(w + Report.text(ctx), Report.text(ctx).contains("own full screen: yes")); }
+                run(1800); assertEquals("een keer opnieuw opbouwen", 1, Windowed.afresh); assertNull(started()); assertTrue(Dex.introDue); assertTrue(Report.text(ctx).contains("building the screen again"));
+                c.recreate(); a = c.get(); c.windowFocusChanged(true); run(9000); assertEquals("maar een keer", 1, Windowed.afresh); assertNull(started()); assertFalse(Dex.introDue);
+                assertTrue(Report.text(ctx).contains("own full screen: still a window")); assertTrue("de animatie komt nog", a.splashForTest() == null || a.splashForTest().begunForTest());
+            } else { run(7000); assertNull(started()); assertEquals(0, Windowed.afresh); assertTrue(w + Report.text(ctx), Report.text(ctx).contains("own full screen: yes")); }
             assertEquals(0, Windowed.asks + Windowed.taps);
             c.pause(); c.stop(); c.destroy();
         }
         Windowed.cut = Dex.windowed = Dex.grown = ShDex.on = false; dex = -1; a = null;
+    }
+
+    /** De plaats voor een titelbalk die er op volledig scherm niet hoort te zijn, vullen we zelf. */
+    @Test @Config(shadows = ShDex.class) public void captionLeavesNoStrip() {
+        if (Can.newDex() || Can.sdk < 30) return;
+        ShDex.on = true; dex = 2; new Store(ctx).intro(0); ActivityController<TvActivity> c = Robolectric.buildActivity(TvActivity.class).setup(); a = c.get(); View d = a.getWindow().getDecorView();
+        for (int visible = 0; visible < 2; visible++) {
+            android.graphics.Insets top = android.graphics.Insets.of(0, 36, 0, 0); int bar = android.view.WindowInsets.Type.captionBar();
+            final android.view.WindowInsets[] got = {null}; ((ViewGroup) d).getChildAt(0).setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { @Override public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets i) { got[0] = i; return i; } });
+            d.dispatchApplyWindowInsets(new android.view.WindowInsets.Builder().setInsets(bar, top).setVisible(bar, visible == 1).build()); d.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)); d.layout(0, 0, 1920, 1080);
+            assertEquals(0, got[0].getSystemWindowInsetTop()); assertEquals(1080, a.findViewById(android.R.id.content).getHeight());
+        }
+        a.dropCaption(); run(300); assertTrue((a.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0); View q = ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0);
+        q.layout(0, 0, 1920, 1080); q.layout(0, 36, 1920, 1080); run(300); assertTrue(Report.text(ctx).contains("picture became lower")); c.pause().stop().destroy(); ShDex.on = false; dex = -1; a = null;
     }
 
     /** De Remote klaarzetten op het toestel zelf, voor DeX start. */
@@ -2028,10 +2082,8 @@ public class TvTest {
             start(); List<Ambient.Kind> all = Sounds.styles(ctx); assertEquals(1, all.size()); assertEquals("zacht", all.get(0).file);
             for (Ambient.Kind k : all) for (String f : new String[] {"verplaats", "einde", "typen", "open", "terug", "thuis"}) try (java.io.InputStream in = ctx.getAssets().open("bediening/" + k.file + "-" + f + ".wav")) { assertTrue(in.available() > 1000); } catch (java.io.IOException e) { fail(k.file + f); }
             key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[]", heard.toString());                    // standaard uit
-            key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Uit"); shot("m3-effecten"); choose("Zacht");
-            choose("Alles beluisteren"); run(3000); assertEquals("[zacht0, zacht3, zacht4, zacht5, zacht1, zacht2]", heard.toString()); heard.clear(); assertEquals("", new Store(ctx).sounds());
-            choose("Terug"); assertEquals("[zacht4]", heard.toString()); shot("m4-effect"); go("Deze stijl"); heard.clear(); key(A); assertEquals("zacht", new Store(ctx).sounds()); assertEquals("[zacht3]", heard.toString());
-            choose("Alles beluisteren"); heard.clear(); key(B); assertEquals("[zacht4]", heard.toString()); assertTrue(focus(), focus().contains("✓")); heard.clear();
+            key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Uit"); shot("m3-effecten"); heard.clear();
+            key(A); assertEquals("zacht", new Store(ctx).sounds()); assertEquals("[zacht3]", heard.toString()); shot("m4-effect"); assertNull("geen stijlen meer", starts(a.getWindow().getDecorView(), "Zacht")); heard.clear(); key(B); assertEquals("[zacht4]", heard.toString()); assertEquals("Geluidseffecten: Aan", focus()); key(A); heard.clear();
             go("Sterkte"); heard.clear(); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[zacht3]", heard.toString()); assertEquals(8, new Store(ctx).soundsStrength());
             while (a.overlayForTest()) key(B); key(KeyEvent.KEYCODE_ESCAPE); heard.clear();
             key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[zacht0]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("[zacht0, zacht1]", heard.toString()); heard.clear();
@@ -2039,7 +2091,7 @@ public class TvTest {
             key(KeyEvent.KEYCODE_V); assertEquals("[zacht2]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_BACK); assertEquals("[zacht4]", heard.toString()); heard.clear();
             for (int i = 0; i < 5; i++) { Sounds.play(Sounds.MOVE); shadowOf(Looper.getMainLooper()).idle(); } assertEquals("[zacht0]", heard.toString()); heard.clear(); run(200); // ingedrukt houden ratelt niet
             ac.newIntent(new Intent()); settle(); assertEquals("[zacht5]", heard.toString());
-            key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Zacht"); choose("Uit"); heard.clear(); key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("[]", heard.toString());
+            key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Aan"); key(A); assertEquals("", new Store(ctx).sounds()); heard.clear(); key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("[]", heard.toString());
         } finally { Sounds.speaker = was; }
     }
 

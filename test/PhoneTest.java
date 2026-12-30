@@ -65,7 +65,7 @@ public class PhoneTest {
 
     void tablet() throws Exception {
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn tablet");
-        tv = new Remote(ctx, st, new Handler(Looper.getMainLooper()), new Remote.Host() {
+        tv = new Remote(ctx, st, new Handler(Looper.getMainLooper()), new Remote.Host() { @Override public boolean pinFailed() { return false; }
             public void command(String l) { cmd.add(l); }
             public void clients(String n) { if (n != null) joined++; }
             public void pin(String n, String p) { pin = p; }
