@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Andere apps bedienen op Android 8 tot 12, langs de knoppen en velden die een app zelf aan hulpdiensten aanduidt.
- * Nieuwere toestellen gebruiken hiervan enkel forceStop, om een app te sluiten.
+ * Nieuwere toestellen gebruiken hiervan enkel forceStop, om een app te sluiten, en fullScreen, als je op je gsm op die knop drukt.
  */
 class Nodes {
     private static final int DEEP = 60;
@@ -161,6 +161,54 @@ class Nodes {
         for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo f = button(n.getChild(i), names, deep + 1); if (f != null) return f; }
         return null;
     }
+
+    static final int NO_BUTTON = 0, PRESSED = 1, HIDDEN = 2;
+    private static final String[] FULL = {"fullscreen", "volledigscherm", "pleinécran", "pantallacompleta", "vollbild"};
+    /** Hier moet je tikken om de knoppen van de speler te zien, na HIDDEN. */
+    final Rect player = new Rect();
+
+    /**
+     * Drukt op de knop voor volledig scherm van de videospeler vooraan, als de app er een heeft. HIDDEN: er staat een speler
+     * zonder knoppen, die komen meestal na een tik op het beeld.
+     */
+    int fullScreen() {
+        AccessibilityNodeInfo r = root();
+        if (r == null || r.getPackageName() == null || r.getPackageName().toString().equals("com.android.systemui")) return NO_BUTTON;
+        Search s = new Search();
+        look(r, s, 0);
+        for (AccessibilityNodeInfo n : new AccessibilityNodeInfo[] {s.byId, s.byName})
+            if (n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return PRESSED;
+        if (s.byId != null || s.byName != null || s.controls) return NO_BUTTON;
+        // Zonder speler enkel als er bijna niets te kiezen valt: op een gewone pagina zou een tik iets openen.
+        if (s.player == null && (s.buttons > 3 || bounds(r).width() < width * .9f || bounds(r).height() < height * .9f)) return NO_BUTTON;
+        player.set(s.player != null ? s.player : bounds(r));
+        return HIDDEN;
+    }
+
+    private static final class Search { AccessibilityNodeInfo byId, byName; Rect player; int buttons; boolean controls; }
+
+    private void look(AccessibilityNodeInfo n, Search s, int deep) {
+        if (n == null || deep > DEEP || !n.isVisibleToUser()) return;
+        String id = n.getViewIdResourceName() == null ? "" : n.getViewIdResourceName();
+        id = id.substring(id.indexOf('/') + 1).toLowerCase(java.util.Locale.ROOT).replace("_", "");
+        String name = plain(n.getContentDescription());
+        if (name.isEmpty()) name = plain(n.getText());
+        Rect b = bounds(n);
+        if (n.isClickable()) {
+            s.buttons++;
+            if (b.width() <= width * .2f && b.height() <= height * .2f) { // iets groters is geen knop, maar bijvoorbeeld een video met dat woord in de titel
+                for (int i = 0; name.isEmpty() && i < n.getChildCount(); i++) { AccessibilityNodeInfo c = n.getChild(i); if (c != null) name = plain(c.getContentDescription()); }
+                if (s.byId == null && id.contains("fullscreen")) s.byId = n;
+                if (s.byName == null && name.length() <= 40) for (String f : FULL) if (name.contains(f)) s.byName = n;
+            }
+            if (id.contains("playpause") || id.equals("exoplay") || id.equals("exopause") || name.startsWith("pauze") || name.startsWith("pause") || name.startsWith("pausa")) s.controls = true;
+        }
+        if (id.contains("player") && !id.contains("mini") && !id.contains("inline") && !id.contains("preview")
+                && b.width() * (long) b.height() >= width * (long) height / 4 && s.player == null) s.player = b;
+        for (int i = 0; i < n.getChildCount(); i++) look(n.getChild(i), s, deep + 1);
+    }
+
+    private static String plain(CharSequence c) { return c == null ? "" : c.toString().toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s\\u00a0-]", ""); }
 
     /** Een stap verder of terug in de lijst onder de muis. */
     boolean scroll(float x, float y, boolean on) {

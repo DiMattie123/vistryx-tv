@@ -65,7 +65,7 @@ public class FuzzTest {
 
     static String number(Random r) { String[] odd = {"NaN", "-1", "1e9", "", "x", "Infinity", "-0", "999999999999", "0.5"}; return r.nextInt(6) == 0 ? odd[r.nextInt(odd.length)] : String.valueOf(r.nextFloat() * 2 - .5f); }
     static String line(Random r) {
-        String[] b = {"up", "down", "left", "right", "ok", "back", "menu", "home", "play", "next", "prev", "volup", "voldown", "mute", "nep"};
+        String[] b = {"up", "down", "left", "right", "ok", "back", "menu", "home", "play", "next", "prev", "volup", "voldown", "mute", "full", "nep"};
         String n = " " + number(r), m = " " + number(r);
         switch (r.nextInt(23)) {
             case 0: case 1: case 2: return "b " + b[r.nextInt(b.length)];
@@ -125,7 +125,7 @@ public class FuzzTest {
         final PhoneTest y = x; TvTest.wait("tablet gevonden", new TvTest.Ok() { public boolean yes() { return hasNew(y); } });
         System.out.println("koppelen met " + first(y)); y.tap(first(y)); TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return pin[0] != null && y.find("Op je tv staat") != null; } }); dimattie123.vistryx.remote.PhoneForTest.pin(x.a).setText(pin[0]); TvTest.wait("verbonden", new TvTest.Ok() { public boolean yes() { return y.find("Verbonden") != null; } });
         int taps = 0, linked = 0; Set<String> seen = new TreeSet<String>();
-        String[] told = {"mirror 1", "mirror 0", "picture 1 1", "picture 0 0", "fast 2", "fast 1", "fast 0", "field 1", "field 2", "field 3", "field 0", "nofast weg", "adb ok", "adb no fout", "noapp", "opened", "size 960 540", "shot 1", "newer 9.9", "can open", "can choose", "choice 1\n1 a/.B A\n0 c/.D Een naam\n\nx\n1 a", "choice 0", "choice ", "nieuw woord", ""};
+        String[] told = {"can full", "nofull", "nofull home", "mirror 1", "mirror 0", "picture 1 1", "picture 0 0", "fast 2", "fast 1", "fast 0", "field 1", "field 2", "field 3", "field 0", "nofast weg", "adb ok", "adb no fout", "noapp", "opened", "size 960 540", "shot 1", "newer 9.9", "can open", "can choose", "choice 1\n1 a/.B A\n0 c/.D Een naam\n\nx\n1 a", "choice 0", "choice ", "nieuw woord", ""};
         for (int i = 0; i < STEPS; i++) {
             String step = "";
             try {

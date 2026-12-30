@@ -1234,7 +1234,7 @@ public class TvActivity extends Activity {
         // Sommige tv-schermen weigeren op een toestel dat geen tv is en sluiten zichzelf meteen.
         String pkg = z.app.component.getPackageName();
         if (away && z.app.tv != null && store.tvScreen(pkg) && SystemClock.uptimeMillis() - lastLaunch < 6000 && store.tvHint(pkg)) {
-            Toast.makeText(this, t("Werkt het tv-scherm van deze app niet? Druk op Y op haar tegel en zet Tv-scherm uit."), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, t("Werkt het tv-scherm van deze app niet? Druk op Y op de tegel en zet Tv-scherm uit."), Toast.LENGTH_LONG).show();
         }
         away = false;
         sound();
@@ -1292,7 +1292,7 @@ public class TvActivity extends Activity {
         if (from != null) { int[] at = new int[2]; root.getLocationOnScreen(at); from = new android.graphics.RectF(from); from.offset(at[0], at[1]); }
         hideCursor();
         if (!isPreview() && DexHomeService.close(a, from)) return;
-        if (start(DexHomeService.page(a), true)) Toast.makeText(this, t("Tik op Gedwongen stoppen om {0} te sluiten.", a.label), Toast.LENGTH_LONG).show();
+        if (start(DexHomeService.page(a), true)) Toast.makeText(this, t("Tik op \"Gedwongen stoppen\" om {0} te sluiten.", a.label), Toast.LENGTH_LONG).show();
     }
 
     /** Label van de tegel waarvoor het menu openstaat: de rij en de app. */
@@ -1308,10 +1308,10 @@ public class TvActivity extends Activity {
         final int extra = open ? 2 : 0;
         p.item(open ? t("Verdergaan") : t("Openen"), new Runnable() { @Override public void run() { closeOverlay(); open(a); } });
         if (open) p.item(t("App sluiten"), new Runnable() { @Override public void run() { closeOverlay(); closeApp(a); } });
-        if (open) p.item(t("Uit Nog open halen"), new Runnable() {
+        if (open) p.item(t("Uit \"Nog open\" halen"), new Runnable() {
             @Override public void run() { Running.forget(store, a.component.getPackageName()); closeOverlay(); rebuild(); }
         });
-        p.item(fav ? t("Verwijderen uit Jouw apps") : t("Toevoegen aan Jouw apps"), new Runnable() {
+        p.item(fav ? t("Verwijderen uit \"Jouw apps\"") : t("Toevoegen aan \"Jouw apps\""), new Runnable() {
             @Override public void run() {
                 List<String> l = store.list(Store.FAV);
                 if (!l.remove(a.id)) l.add(a.id);

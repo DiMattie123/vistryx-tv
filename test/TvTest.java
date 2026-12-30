@@ -185,7 +185,7 @@ public class TvTest {
         assertNotNull(d.findViewWithTag("Nog open|t.disney/.Main"));
         key(KeyEvent.KEYCODE_DPAD_DOWN); shot("85-nog-open"); shot("85-nog-open"); // Robolectric scrolt pas tijdens het tekenen
         key(KeyEvent.KEYCODE_ENTER); i = started(); assertEquals(0, i.getFlags() & Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED); away(); // verdergaan
-        key(KeyEvent.KEYCODE_MENU); assertEquals("Verdergaan", focus()); shot("86-menu-open"); choose("Uit Nog open halen");
+        key(KeyEvent.KEYCODE_MENU); assertEquals("Verdergaan", focus()); shot("86-menu-open"); choose("Uit \"Nog open\" halen");
         assertNull(d.findViewWithTag("Nog open|t.disney/.Main"));
         key(KeyEvent.KEYCODE_ENTER); started(); away(); assertNotNull(d.findViewWithTag("Nog open|t.disney/.Main"));
         stop("t.disney", true); away(); assertNull(d.findViewWithTag("Nog open|t.disney/.Main")); stop("t.disney", false);
@@ -1301,8 +1301,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version 12 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-14")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 13"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-14"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-14")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version 16 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-17")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 16"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-17"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-17")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // de huidige gsm-app doet er niets mee
@@ -1315,7 +1315,7 @@ public class TvTest {
         wait("app open", new Ok() { public boolean yes() { got[0] = started(); return got[0] != null; } });
         assertEquals("t.netflix", got[0].getComponent().getPackageName()); assertNull(started());
         // zelf kiezen voor de gsm: de rij op de tv blijft, en enkel echte apps tellen
-        assertTrue(p.has("can open")); assertTrue(p.has("can choose")); p.got.clear(); ph.send("list"); wait("keuzelijst", new Ok() { public boolean yes() { return p.has("app ?t.chrome/.Main Chrome 160"); } });
+        assertTrue(p.has("can open")); assertTrue(p.has("can choose")); assertTrue(p.has("can full")); ph.send("b full"); wait("eigen scherm", new Ok() { public boolean yes() { return p.has("nofull") || p.has("nofull home"); } }); p.got.clear(); ph.send("list"); wait("keuzelijst", new Ok() { public boolean yes() { return p.has("app ?t.chrome/.Main Chrome 160"); } });
         String list = null; for (String g : new ArrayList<String>(p.got)) if (g.startsWith("choice ")) list = g; System.out.println(list);
         assertTrue(list, list.startsWith("choice 0\n1 t.kodi/.Main Kodi\n1 t.netflix/.Main Netflix\n0 ")); assertTrue(list, list.contains("\n0 t.chrome/.Main Chrome")); assertFalse(list, list.contains("dimattie123.vistryx.launcher"));
         List<String> fav = st.list(Store.FAV); p.got.clear(); ph.send("choose t.chrome/.Main t.weg/.Main t.netflix/.Main t.chrome/.Main"); ph.send("q");
@@ -1807,10 +1807,11 @@ public class TvTest {
             // S9 en tablet: Instellingen opent achter de kaart en de dienst tikt op Gedwongen stoppen.
             s.may = true; OpeningView.moving = false; Running.opened(ctx, st, "t.klein"); started(); final List<String> did = new ArrayList<String>(); s.top = page("com.android.settings", 1, did, "Klein", "Force stop");
             try {
+                org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 0f)); // ook met animaties uit moet de kaart er liggen
                 assertTrue(DexHomeService.close(a, null)); if (s.openingForTest() != null) assertEquals("Klein wordt gesloten", s.openingForTest().getContentDescription()); else assertTrue(android.os.Build.VERSION.SDK_INT < 30);
                 run(1000); assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf((android.app.Application) ctx).getNextStartedActivity().getAction()); assertEquals(Arrays.asList("Force stop"), did); s.top = page("com.android.settings", 2, did, "Force stop?", "Cancel", "OK"); run(500); assertEquals(Arrays.asList("Force stop", "OK"), did);
                 assertTrue("pas dicht als Android het zegt", Running.list(ctx, st).contains("t.klein")); stop("t.klein", true); run(500); stop("t.klein", false); assertFalse(Running.list(ctx, st).contains("t.klein")); assertEquals(TvActivity.class.getName(), shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getClassName()); run(1500); assertNull(s.openingForTest());
-            } finally { OpeningView.moving = true; }
+            } finally { OpeningView.moving = true; org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 1f)); }
         }
         s.onDestroy(); dex = -1;
     }
@@ -1823,6 +1824,48 @@ public class TvTest {
         top[0] = page(set, 1, did, "Spotify", "Force stop"); assertEquals("andere app", CloseApp.NONE, n.forceStop("Kodi", false)); top[0] = page(set, 1, did, "Kodi", "Verwijderen"); assertEquals(CloseApp.NONE, n.forceStop("Kodi", false)); assertTrue(did.isEmpty());
         for (String x : new String[] {"Force stop", "Gedwongen stoppen", "Forcer l'arrêt", "Beenden erzwingen"}) { did.clear(); top[0] = page(set, 1, did, "Kodi", x); assertEquals(CloseApp.PRESSED, n.forceStop("Kodi", false)); assertEquals(Arrays.asList(x), did); assertEquals("vraag nog niet te zien", CloseApp.NONE, n.forceStop("Kodi", true)); }
         did.clear(); top[0] = page(set, 2, did, "Force stop?", "Annuleren", "OK"); assertEquals(CloseApp.PRESSED, n.forceStop("Kodi", true)); assertEquals(Arrays.asList("OK"), did); s.onDestroy(); dex = -1;
+    }
+    static android.view.accessibility.AccessibilityNodeInfo part(android.view.accessibility.AccessibilityNodeInfo in, final List<String> did, String id, final String desc, Rect at, boolean click) {
+        android.view.accessibility.AccessibilityNodeInfo n = node("t.film"); org.robolectric.util.ReflectionHelpers.setField(n, "mSealed", false); n.setViewIdResourceName("t.film:id/" + id); n.setContentDescription(desc); n.setBoundsInScreen(at); n.setVisibleToUser(true); n.setClickable(click);
+        shadowOf(n).setOnPerformActionListener(new org.robolectric.shadows.ShadowAccessibilityNodeInfo.OnPerformActionListener() { public boolean onPerformAccessibilityAction(int a, android.os.Bundle b) { did.add(desc); return true; } }); org.robolectric.util.ReflectionHelpers.setField(in, "mSealed", false); shadowOf(in).addChild(n); return n; }
+    /** De knop voor volledig scherm van een videospeler, en wat er geen is. */
+    @Test public void fullScreenOfAVideo() {
+        final android.view.accessibility.AccessibilityNodeInfo[] top = {null}; Nodes n = new Nodes(null) { @Override android.view.accessibility.AccessibilityNodeInfo root() { return top[0]; } }; n.screen(2, 1920, 1080);
+        Rect all = new Rect(0, 0, 1920, 1080), small = new Rect(1200, 600, 1260, 660); List<String> did = new ArrayList<String>(); assertEquals(Nodes.NO_BUTTON, n.fullScreen());
+        for (String x : new String[] {"Enter fullscreen", "Exit full screen", "Volledig scherm openen", "Plein écran", "Pantalla completa", "Vollbildmodus beenden"}) { did.clear(); top[0] = film(all); part(top[0], did, "x", x, small, true); assertEquals(x, Nodes.PRESSED, n.fullScreen()); assertEquals(Arrays.asList(x), did); }
+        did.clear(); top[0] = film(all); part(top[0], did, "fullscreen_button", "", small, true); assertEquals(Nodes.PRESSED, n.fullScreen());
+        did.clear(); top[0] = film(all); part(top[0], did, "thumb", "Full screen test", new Rect(0, 0, 900, 500), true); for (int i = 0; i < 4; i++) part(top[0], did, "row", "Video " + i, small, true); assertEquals("een video met dat woord in de titel", Nodes.NO_BUTTON, n.fullScreen()); assertTrue(did.isEmpty());
+        part(top[0], did, "watch_player", "", new Rect(0, 0, 1300, 730), false); assertEquals(Nodes.HIDDEN, n.fullScreen()); assertEquals(new Rect(0, 0, 1300, 730), n.player);
+        part(top[0], did, "player_control_play_pause_replay_button", "Pause video", small, true); assertEquals("knoppen staan er al", Nodes.NO_BUTTON, n.fullScreen()); assertTrue(did.isEmpty());
+        top[0] = film(all); assertEquals("enkel beeld", Nodes.HIDDEN, n.fullScreen()); assertEquals(all, n.player);
+        top[0] = film(new Rect(400, 200, 1500, 900)); assertEquals("een klein venster", Nodes.NO_BUTTON, n.fullScreen());
+    }
+    static android.view.accessibility.AccessibilityNodeInfo film(Rect at) { android.view.accessibility.AccessibilityNodeInfo r = node("t.film"); org.robolectric.util.ReflectionHelpers.setField(r, "mSealed", false); r.setBoundsInScreen(at); r.setVisibleToUser(true); return r; }
+    /** Zoals op de Tab S7 FE: Android weigert elk venster van de dienst op het scherm van DeX. */
+    public static class Refused extends Fake { int windows; static List<Glass> layers = new ArrayList<Glass>(); static boolean allow;
+        @Override void window(View v, WindowManager.LayoutParams p) { windows++; throw new WindowManager.BadTokenException("Unable to add window -- token null is not valid; is your activity running?"); }
+        @Override SurfaceLayer.Pane pane() { if (!allow) throw new IllegalStateException("weg"); Glass g = new Glass(); layers.add(g); return g; } }
+    public static class Glass extends SurfaceLayer.Pane { Bitmap b; float x, y; int order, frames, display; boolean shown, open;
+        @Override void open(int w, int h) { b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); open = true; } @Override Canvas lock() { assertTrue(open); return new Canvas(b); } @Override void post(Canvas c) { frames++; }
+        @Override void put(android.accessibilityservice.AccessibilityService s, int d, float x, float y, int o) { display = d; at(x, y); order = o; shown = true; } @Override void at(float x, float y) { this.x = x; this.y = y; } @Override void show(boolean on) { shown = on; } @Override void close() { open = shown = false; }
+        int filled() { int n = 0; for (int y = 0; y < b.getHeight(); y += 4) for (int x = 0; x < b.getWidth(); x += 4) if (b.getPixel(x, y) != 0) n++; return n; } }
+    @Test @Config(shadows = ShDex.class) public void refusedLayers() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Refused.layers.clear(); Refused.allow = true;
+        Refused s = Robolectric.buildService(Refused.class).create().get(); s.onServiceConnected(); run(5000); OpeningView.moving = false;
+        Pad.Listener m = org.robolectric.util.ReflectionHelpers.getField(s, "padListener");
+        for (int i = 0; i < 40; i++) m.pointer(.01f, 0);
+        assertEquals("niet bij elke beweging opnieuw", 1, s.windows);
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            assertEquals(1, Refused.layers.size()); final Glass arrow = Refused.layers.get(0); assertEquals(dex, arrow.display); assertTrue(arrow.shown); assertEquals(4, arrow.order); assertTrue(arrow.filled() > 0); assertNotNull(s.cursorForTest()); assertEquals(s.cursorForTest()[0], arrow.x, 6); assertEquals(s.cursorForTest()[1], arrow.y, 6); assertEquals("enkel verschuiven", 1, arrow.frames); assertNotNull(s.layerForTest());
+            run(8000); assertNull("weg na een tijd", s.cursorForTest()); assertFalse(arrow.shown); m.pointer(.01f, 0); assertNotNull(s.cursorForTest()); assertTrue(arrow.shown); assertEquals("dezelfde laag", 1, Refused.layers.size());
+            Remote.Host h = org.robolectric.util.ReflectionHelpers.getField(s, "remoteHost"); h.pin("S26", "123456"); assertNotNull(s.pinForTest()); assertEquals(2, Refused.layers.size()); run(3000); assertEquals("blijft staan", 2, Refused.layers.size()); Glass pin = Refused.layers.get(1); assertTrue(pin.open); assertTrue(pin.filled() > 1000); try (java.io.OutputStream o = new java.io.FileOutputStream("/tmp/shots/laag-pincode.png")) { pin.b.compress(Bitmap.CompressFormat.PNG, 100, o); } h.pin("S26", null); assertNull(s.pinForTest()); assertFalse(pin.open);
+            DexHomeService.volumePressed(1); run(200); assertEquals(3, Refused.layers.size()); java.util.Map<View, SurfaceLayer> all = org.robolectric.util.ReflectionHelpers.getField(s, "surfaces"); SurfaceLayer vol = all.get(s.volumeForTest()); for (int i = 0; i < 300 && s.volumeForTest() != null; i++) { vol.doFrame(0); run(33); } assertNull("volume verdwijnt", s.volumeForTest()); assertFalse(Refused.layers.get(2).open); assertTrue(Refused.layers.get(2).frames > 10); vol.doFrame(0);
+            assertEquals(1, s.windows);
+        } else assertNull(s.cursorForTest());
+        // ook dat lukt niet: rustig blijven en het zeggen
+        Refused.allow = false; Refused z = Robolectric.buildService(Refused.class).create().get(); z.onServiceConnected(); run(5000); Pad.Listener n = org.robolectric.util.ReflectionHelpers.getField(z, "padListener");
+        for (int i = 0; i < 40; i++) n.pointer(.01f, 0); assertEquals(1, z.windows); assertNull(z.cursorForTest()); assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().contains(dimattie123.vistryx.link.Taal.t("De muispijl en meldingen kunnen hier niet boven andere apps. Zet de dienst van VISTRYX TV één keer uit en weer aan terwijl DeX aanstaat.")));
+        z.onDestroy(); s.onDestroy(); dex = -1; OpeningView.moving = true;
     }
     /** Een scherm met teksten; op alles behalve de eerste kan je tikken. */
     static android.view.accessibility.AccessibilityNodeInfo page(String pkg, int window, final List<String> did, String... texts) {

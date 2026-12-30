@@ -47,6 +47,8 @@ final class OpeningView extends View {
     private long start, leave, detailAt;
     private boolean large;
     private Runnable end;
+    /** Niet langs de view zelf: in een laag zonder venster komt dat er nooit van. */
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
 
     /** Zonder from (geopend vanaf de gsm) komt de kaart zacht op in het midden. */
     OpeningView(Context c, String text, Bitmap small, int color, RectF from, float u, int width, int height) {
@@ -90,11 +92,11 @@ final class OpeningView extends View {
         this.large = large;
         this.end = end;
         leave = SystemClock.uptimeMillis();
-        postDelayed(end, large ? OPEN_MS : FADE_MS);
+        main.postDelayed(end, large ? OPEN_MS : FADE_MS);
         invalidate();
     }
 
-    void stop() { if (end != null) removeCallbacks(end); }
+    void stop() { if (end != null) main.removeCallbacks(end); }
 
     private static float mix(float a, float b, float t) { return a + (b - a) * t; }
     private static float part(long ms, int from, int during) { return Math.max(0, Math.min(1, (ms - from) / (float) during)); }

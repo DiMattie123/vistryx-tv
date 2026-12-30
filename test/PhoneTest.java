@@ -233,7 +233,7 @@ public class PhoneTest {
 
     @Test public void simulation() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle();
-        assertNotNull(find("Testversie test-14 · werkt enkel met de testversie van VISTRYX TV")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("VISTRYX TV Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van VISTRYX TV. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
+        assertNotNull(find("Testversie test-17 · werkt enkel met de testversie van VISTRYX TV")); shot("p0-start"); tap("Instellingen"); assertNotNull(find("VISTRYX TV Remote, gemaakt door DiMattie123")); assertNotNull(find("Werkt enkel met de testversie van VISTRYX TV. Geen product van Samsung")); assertNull(find("Schermmodus")); assertNull(find("Updatelog")); shot("p9-instellingen"); assertNotNull(find("Trillen bij aanraken: Aan"));
         tap("Thema"); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(1, null, lv), 1, 1); idle(); assertNotNull(find("Thema: Licht")); shot("r2-licht");
         tap("Simulatiemodus"); shot("r3-licht-knoppen"); tap("Muis"); shot("r4-licht-muis"); tap("Apps"); shot("r5-licht-apps"); a.onBackPressed(); idle();
         tap("Thema"); lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(0, null, lv), 0, 0); idle(); assertNotNull(find("Thema: Donker"));
@@ -245,7 +245,7 @@ public class PhoneTest {
         tap("Muis"); View m = find("Muismat"); touch(m, 0, .5f, .5f, 0); touch(m, 2, .7f, .5f, 30); touch(m, 1, .7f, .5f, 60); assertNotNull(find("Simulatie: Muis"));
         tap("Typen"); PhoneForTest.input(a).setText("vrt nws"); assertNotNull(find("Simulatie: Typen"));
         
-        tap("Apps"); shot("q4-apps"); tap("Muziek openen"); assertNotNull(find("Simulatie: Muziek"));
+        tap("Apps"); shot("q4-apps"); tap("Muziek openen"); assertNotNull(find("Simulatie: Muziek")); tap("Knoppen"); shot("q5-volledig"); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Volledig scherm van de video")); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Volledig scherm van de video uit")); tap("Startscherm van"); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Open eerst een video")); tap("Apps");
         tap("Apps kiezen"); assertNotNull(find("Muziek, gekozen")); assertNull(find("Zelfde apps")); tap("Muziek, gekozen"); tap("Films, gekozen"); tap("Muziek, niet gekozen"); shot("s3-simulatie"); a.onBackPressed(); idle(); assertNull(find("Films openen")); assertNotNull(find("Muziek openen")); assertNotNull(find("Voorbeeld-tv"));
         tap("Apps kiezen"); tap("Zelfde apps"); assertNotNull(find("Films, gekozen")); assertNull(find("Zelfde apps")); tap("Klaar"); assertNotNull(find("Films openen"));
         ac.pause().stop(); idle(); ac.restart().resume(); idle(); assertNotNull(find("Voorbeeld-tv"));  // andere app en terug

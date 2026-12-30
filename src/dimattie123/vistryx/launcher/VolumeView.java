@@ -68,7 +68,7 @@ final class VolumeView extends View {
         last = now;
         if (open <= 0 && since >= STAY) {
             ended = true;
-            post(gone);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(gone); // ook in een laag zonder venster
             return;
         }
         frame(c);

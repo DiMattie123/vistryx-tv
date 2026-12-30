@@ -334,7 +334,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private void update() {
         updateRemote();
         if (remote != null) remote.does(Can.does(this));
-        if (targetDisplay() < 0 || screen != null && !Can.layers(this) && ourScreen() == null) {
+        if (targetDisplay() < 0) refused = noSurface = toldRefused = false;
+        if (targetDisplay() < 0 || screen != null && (inOurs || !Can.layers(this)) && ourScreen() == null) {
             closeKeyboard();
             dropScreen();
         } else if (TvActivity.focused) {
@@ -678,10 +679,13 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         cursorShown = guarding = false;
         screen = null;
         screenId = -1;
+        inOurs = false;
     }
 
     private void remove(View v) {
         if (v == null) return;
+        SurfaceLayer l = surfaces.remove(v);
+        if (l != null) { l.remove(); return; }
         if (v.getParent() instanceof android.view.ViewGroup) { ((android.view.ViewGroup) v.getParent()).removeView(v); return; }
         try { windows.removeViewImmediate(v); } catch (RuntimeException e) { Log.w("Vistryx", "Venster was al weg", e); }
     }
@@ -692,19 +696,37 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return e.getClass().getSimpleName() + ": " + (m.length() > 120 ? m.substring(0, 120) : m);
     }
 
-    @android.annotation.TargetApi(30)
-    private boolean layerBeside(View v, WindowManager.LayoutParams p) {
+    /** Weigerde Android ons venster op dit scherm? Dan niet bij elke muisbeweging opnieuw proberen; pas als DeX opnieuw start. */
+    private boolean refused, noSurface, inOurs, toldRefused;
+    private final java.util.Map<View, SurfaceLayer> surfaces = new java.util.HashMap<View, SurfaceLayer>();
+
+    void window(View v, WindowManager.LayoutParams p) { windows.addView(v, p); }
+
+    SurfaceLayer.Pane pane() { return new SurfaceLayer.Pane(); }
+
+    /** Zie SurfaceLayer: een laag zonder venster, vanaf Android 14. */
+    private boolean addSurface(View v, WindowManager.LayoutParams p) {
+        if (Can.sdk < 34 || noSurface) return false;
         try {
-            if (v.getParent() != null) return false;
-            p.token = null;
-            Context c = createDisplayContext(getSystemService(DisplayManager.class).getDisplay(screenId)).createWindowContext(p.type, null);
-            ((WindowManager) c.getSystemService(WINDOW_SERVICE)).addView(v, p);
+            SurfaceLayer l;
+            if (v instanceof Layer) {
+                int n = cursor.size();
+                l = new SurfaceLayer(pane(), this, screenId, cursor, cursor.getTranslationX(), cursor.getTranslationY(), n, n, 4, false);
+                cursor.on = l;
+                ((Layer) v).on = l;
+            } else l = new SurfaceLayer(pane(), this, screenId, v, p.x, p.y, p.width, p.height, v instanceof KeyboardView ? 1 : v instanceof OpeningView ? 2 : 3, true);
+            v.setLayoutParams(p);
+            surfaces.put(v, l);
             return true;
         } catch (RuntimeException e) {
-            Report.log("layer: window context refused too, " + why(e));
+            noSurface = true;
+            Report.log("layer: no surface either, " + why(e));
             return false;
         }
     }
+
+    /** Staat dit echt op de tv? */
+    private boolean placed(View v) { return v != null && (surfaces.containsKey(v) || v.isAttachedToWindow() && v.isShown()); }
 
     private String layerState = "";
 
@@ -727,18 +749,26 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     /** Boven alles, of zonder toestemming daarvoor enkel in ons eigen scherm. */
     private void add(View v, WindowManager.LayoutParams p) {
         if (Can.layers(this)) {
-            try { windows.addView(v, p); }
-            catch (RuntimeException e) {
-                // Op een Tab S7 FE (Android 14) kwam er zo niets op de tv. Een eigen venstercontext is de andere officiële weg.
+            if (!refused) try {
+                window(v, p);
+                checkLayer(v);
+                return;
+            } catch (RuntimeException e) {
+                refused = true;
                 Report.log("layer: refused, " + why(e));
-                if (Can.sdk < 30 || !layerBeside(v, p)) throw e;
-                Report.log("layer: accepted through a window context");
             }
-            checkLayer(v);
-            return;
+            boolean first = surfaces.isEmpty();
+            if (addSurface(v, p)) { if (first) Report.log("layer: drawn without a window"); return; }
+            inOurs = true;
         }
         TvActivity tv = ourScreen();
-        if (tv == null) throw new IllegalStateException("Geen toestemming voor lagen boven andere apps");
+        if (tv == null) {
+            if (refused && !toldRefused) {
+                toldRefused = true;
+                tell(t("De muispijl en meldingen kunnen hier niet boven andere apps. Zet de dienst van VISTRYX TV één keer uit en weer aan terwijl DeX aanstaat."));
+            }
+            throw new IllegalStateException("Geen laag boven andere apps");
+        }
         FrameLayout.LayoutParams f = new FrameLayout.LayoutParams(p.width, p.height, Gravity.TOP | Gravity.LEFT);
         f.leftMargin = p.x;
         f.topMargin = p.y;
@@ -763,6 +793,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private boolean showCursor() {
         if (!screen()) return false;
         if (cursorLayer == null) {
+            if (refused && toldRefused && (Can.sdk < 34 || noSurface) && ourScreen() == null) return false;
             FrameLayout f = new Layer(screen);
             guarding = false;
             cursor = new CursorView(screen, u);
@@ -771,7 +802,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 add(f, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
             } catch (RuntimeException e) {
                 Log.w("Vistryx", "Kon de muispijl niet tonen", e);
-                Report.log("pointer layer failed: " + e.getClass().getSimpleName());
+                if (!refused) Report.log("pointer layer failed: " + e.getClass().getSimpleName());
                 dropScreen(); // de volgende keer opnieuw beginnen
                 return false;
             }
@@ -876,7 +907,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private void guard(boolean on) {
         handler.removeCallbacks(guardLater);
-        if (on == guarding || cursorLayer == null || !(cursorLayer.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
+        if (on == guarding || cursorLayer == null || surfaces.containsKey(cursorLayer) || !(cursorLayer.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
         if (on) {
             long wait = busyUntil - SystemClock.uptimeMillis();
             if (wait > 0) { handler.postDelayed(guardLater, wait); return; }
@@ -932,7 +963,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     private final class Layer extends FrameLayout {
+        SurfaceLayer on;
         Layer(Context c) { super(c); }
+        @Override public void setVisibility(int v) { super.setVisibility(v); if (on != null) on.show(v == VISIBLE); }
         @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { return usbMouse(e) || super.dispatchGenericMotionEvent(e); }
         @Override public boolean dispatchTouchEvent(MotionEvent e) { return guarding ? caught(e) : super.dispatchTouchEvent(e); }
         @Override public android.view.PointerIcon onResolvePointerIcon(MotionEvent e, int i) { return android.view.PointerIcon.getSystemIcon(getContext(), android.view.PointerIcon.TYPE_NULL); }
@@ -1006,14 +1039,14 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     static boolean cover(App a, android.graphics.RectF from) { return instance != null && instance.showOpening(a, from); }
 
-    private boolean showOpening(App a, android.graphics.RectF from) { return Can.newDex() && showCard(a, from, t("{0} wordt geopend", a.label), NOTHING); }
+    private boolean showOpening(App a, android.graphics.RectF from) { return Can.newDex() && android.animation.ValueAnimator.areAnimatorsEnabled() && showCard(a, from, t("{0} wordt geopend", a.label), NOTHING); }
 
     private boolean showCard(final App a, android.graphics.RectF from, String text, int longest) {
         removeOpening();
-        if (targetDisplay() <= Display.DEFAULT_DISPLAY || !android.animation.ValueAnimator.areAnimatorsEnabled() || !screen()) return false;
+        if (targetDisplay() <= Display.DEFAULT_DISPLAY || !screen()) return false;
         final OpeningView v = new OpeningView(screen, text, a.card, a.color, from, u, width, height);
         try { add(v, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)); }
-        catch (RuntimeException e) { Log.w("Vistryx", "Kon de openingsanimatie niet tonen", e); return false; }
+        catch (RuntimeException e) { Log.w("Vistryx", "Kon de openingsanimatie niet tonen", e); Report.log("card: not shown, " + why(e)); return false; }
         opening = v;
         openedLarge = false;
         handler.postDelayed(uncover, longest);
@@ -1095,7 +1128,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (targetDisplay() < 0 || !reads()) return false;
         if (toClose != null) return true; // al bezig
         toClose = a;
-        showCard(a, from, t("{0} wordt gesloten", a.label), 9000);
+        // Ook als animaties uitstaan, dan zonder vlucht: hier dient de kaart om de pagina van Android te bedekken.
+        boolean covered = showCard(a, android.animation.ValueAnimator.areAnimatorsEnabled() ? from : null, t("{0} wordt gesloten", a.label), 9000);
+        Report.log("close: " + (covered ? "card on top" : "no card") + ", animations " + android.animation.ValueAnimator.areAnimatorsEnabled());
         final String pkg = a.component.getPackageName();
         final App now = a;
         handler.postDelayed(new Runnable() {
@@ -1122,7 +1157,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         // Dan kan je het zelf op de pagina van Android.
         try { startActivity(page(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.fullscreen(this, target)); } catch (RuntimeException e) { Log.w("Vistryx", "Geen App-info", e); }
         uncoverIn(400);
-        tell(t("Tik op Gedwongen stoppen om {0} te sluiten.", a.label));
+        tell(t("Tik op \"Gedwongen stoppen\" om {0} te sluiten.", a.label));
     }
 
     OpeningView openingForTest() { return opening; }
@@ -1663,7 +1698,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private final Runnable checkPin = new Runnable() {
         @Override public void run() {
             if (pinCode == null) return;
-            if (pinView != null && pinView.isAttachedToWindow() && pinView.isShown()) { pinFailed = false; return; }
+            if (placed(pinView)) { pinFailed = false; return; }
             pinFailed = pinTries > 0;
             Report.log("pin: not visible, try " + (pinTries + 1));
             if (pinTries++ == 0) { dropScreen(); placePin(); }
@@ -1924,7 +1959,37 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         GLOBAL_ACTION_DPAD_RIGHT, GLOBAL_ACTION_DPAD_CENTER, GLOBAL_ACTION_BACK, 0};
     private static final String[] PHONE_MEDIA = {"voldown", "volup", "mute", "play", "prev", "next"};
 
+    /** De speler toont zijn knoppen pas na een tik; hoe lang na die tik we nog eens kijken. */
+    private static final int[] FULL_AGAIN = {300, 500, 700};
+    private int fullTry;
+
+    /** De knop voor volledig scherm van de video zelf, zoals die van YouTube. Sluit ze ook weer: het is dezelfde knop. */
+    private void fullScreenOfVideo() {
+        final int mine = ++fullTry;
+        if (ourScreen() != null || !screen()) { remote.tellAll("nofull home"); return; }
+        int r = nodes().fullScreen();
+        boolean playing = getSystemService(AudioManager.class).isMusicActive();
+        if (r == Nodes.HIDDEN && playing) {
+            tap(nodes().player.exactCenterX(), nodes().player.exactCenterY(), false);
+            handler.postDelayed(new Runnable() {
+                int n;
+                @Override public void run() {
+                    if (mine != fullTry || remote == null) return;
+                    int now = nodes().fullScreen();
+                    if (now != Nodes.PRESSED && ++n < FULL_AGAIN.length) { handler.postDelayed(this, FULL_AGAIN[n]); return; }
+                    fullDone(now == Nodes.PRESSED, "after a tap");
+                }
+            }, FULL_AGAIN[0]);
+        } else fullDone(r == Nodes.PRESSED, playing ? "at once" : "nothing playing");
+    }
+
+    private void fullDone(boolean ok, String how) {
+        Report.log("video full screen: " + (ok ? "pressed, " : "no button found, ") + how);
+        if (!ok) remote.tellAll("nofull");
+    }
+
     private void button(String name) {
+        if (name.equals("full")) { fullScreenOfVideo(); return; }
         if (name.equals("home")) {
             closing.expect(null); // je gaat zelf weg, de app blijft open
             store.paused(false);

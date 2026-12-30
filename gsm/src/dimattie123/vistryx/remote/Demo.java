@@ -47,7 +47,7 @@ public final class Demo {
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int focus, open = -1, volume = 50;
-    private boolean mute, paused;
+    private boolean mute, paused, full;
 
     /** Voert een opdracht uit en geeft terug wat er gebeurde, of null als er niets te melden is. */
     String send(String s) {
@@ -62,7 +62,7 @@ public final class Demo {
         return c == 's' ? t("Scrollen") : c == 'l' ? t("Lang drukken") : c == 'd' ? t("Slepen") : null;
     }
 
-    private void open(int i) { focus = open = i; paused = false; }
+    private void open(int i) { focus = open = i; paused = full = false; }
 
     private String button(String b) {
         if (b.equals("volup") || b.equals("voldown")) {
@@ -72,6 +72,7 @@ public final class Demo {
         }
         if (b.equals("mute")) { mute = !mute; return mute ? t("Geluid uit") : t("Geluid aan"); }
         if (b.equals("play")) { paused = !paused; return paused ? t("Pauzeren") : t("Afspelen"); }
+        if (b.equals("full")) { if (open < 0) return t("Open eerst een video in een app op je tv."); full = !full; return full ? t("Volledig scherm van de video") : t("Volledig scherm van de video uit"); }
         if (b.equals("prev")) return t("Vorige");
         if (b.equals("next")) return t("Volgende");
         if (b.equals("menu")) return t("Lang op OK");

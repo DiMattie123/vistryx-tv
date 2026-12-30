@@ -12,6 +12,10 @@ final class CursorView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path arrow = new Path();
     private final int size;
+    /** De laag zonder venster waarin deze pijl staat, of null. */
+    SurfaceLayer on;
+
+    int size() { return size; }
 
     CursorView(Context c, float u) {
         super(c);
@@ -29,6 +33,7 @@ final class CursorView extends View {
         float o = 2 * size / 26f; // de punt van de pijl
         setTranslationX(x - o);
         setTranslationY(y - o);
+        if (on != null) on.at(x - o, y - o);
     }
 
     @Override protected void onMeasure(int w, int h) { setMeasuredDimension(size, size); }

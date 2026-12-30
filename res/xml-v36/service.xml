@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vanaf Android 16 opent DeX apps in een venster. Om te weten waar dat staat, moet een dienst dit recht hebben; tekst of knoppen in apps leest hij niet. -->
+<!-- Vanaf Android 16 opent DeX apps in een venster. Om te weten waar dat staat, moet een dienst dit recht hebben. Knoppen in een app leest hij enkel als je op je gsm op volledig scherm van een video drukt (Nodes.fullScreen). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewFocused"
     android:accessibilityFeedbackType="feedbackGeneric"

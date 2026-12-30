@@ -82,10 +82,10 @@ final class Can {
         l.add(new Item(t("Muis van je gsm in andere apps"), gestures() ? FULL : OTHER, gestures() ? t("Met de dienst van VISTRYX TV.")
                 : t("Klikken, lang drukken en scrollen gaan, slepen niet. Klikken werkt enkel op wat de app als knop aanduidt.")));
         l.add(new Item(t("Pincode, muispijl, volume en opladen boven andere apps"), asksLayers() ? OTHER : FULL, asksLayers()
-                ? t("Vraagt op dit toestel de toestemming Weergeven over andere apps. Zonder zie je ze enkel in VISTRYX TV zelf.") : t("Met de dienst van VISTRYX TV.")));
-        l.add(new Item(t("Bluetooth zoeken en koppelen"), FULL, sdk >= 31 ? t("Vraagt de toestemming Apparaten in de buurt.")
-                : t("Vraagt op dit toestel de toestemming Locatie, en locatie moet aanstaan. Zo werkt Android hier.")));
-        l.add(new Item(t("Controller laten trillen"), FULL, sdk >= 31 ? t("Beide motoren.") : t("Hangt af van je controller. Soms trilt maar een van de twee motoren.")));
+                ? t("Vraagt op dit toestel de toestemming \"Weergeven over andere apps\". Zonder zie je ze enkel in VISTRYX TV zelf.") : t("Met de dienst van VISTRYX TV.")));
+        l.add(new Item(t("Bluetooth zoeken en koppelen"), FULL, sdk >= 31 ? t("Vraagt de toestemming \"Apparaten in de buurt\".")
+                : t("Vraagt op dit toestel de toestemming \"Locatie\", en locatie moet aanstaan. Zo werkt Android hier.")));
+        l.add(new Item(t("Controller laten trillen"), FULL, sdk >= 31 ? t("Beide motoren.") : t("Hangt af van je controller. Soms trilt maar één van de twee motoren.")));
         l.add(new Item(t("Batterij van de controller tonen"), sdk >= 31 ? FULL : NO, sdk >= 31 ? t("Als de controller ze doorgeeft.") : t("Kan pas vanaf Android 12.")));
         l.add(new Item(t("Taakbalk van DeX verbergen"), sdk == 36 ? OTHER : FULL, sdk == 36 ? t("Kan vanaf One UI 8.5. In One UI 8 zelf had Samsung die keuze weggehaald.") : t("Je regelt het bij Samsung, VISTRYX TV toont de weg.")));
         return l;

@@ -100,6 +100,8 @@ public final class RemoteActivity extends Activity {
     private long linkAt;
     /** Kan deze tablet links openen? Vanaf VISTRYX TV 1.23. */
     private boolean opens;
+    /** Kan VISTRYX TV op de knop voor volledig scherm van een video drukken? Vanaf versie 17. */
+    private boolean full;
 
     /** Wat het toestel met DeX kan (Can.does van VISTRYX TV), of null zolang het dat niet zei: dan beperken we niets. */
     private java.util.List<String> can;
@@ -127,7 +129,7 @@ public final class RemoteActivity extends Activity {
             b.append(yes).append(t("Alles in VISTRYX TV zelf, apps openen, volume, afspelen, terug en startscherm")).append("\n\n");
             b.append(can("arrows") ? yes + t("Pijltjes en OK in andere apps") : other + t("Pijltjes en OK in andere apps: ze springen van knop naar knop. Lukt dat niet in een app, gebruik dan de muis.")).append("\n\n");
             b.append(can("touch") ? yes + t("Muis: klikken, lang drukken, scrollen en slepen") : other + t("Muis: klikken, lang drukken en scrollen gaan. Slepen kan daar niet.")).append("\n\n");
-            b.append(can("pointer") ? yes + t("Muispijl op de tv") : other + t("Muispijl: enkel te zien in VISTRYX TV zelf. Sta op dat toestel Weergeven over andere apps toe om hem overal te zien.")).append("\n\n");
+            b.append(can("pointer") ? yes + t("Muispijl op de tv") : other + t("Muispijl: enkel te zien in VISTRYX TV zelf. Sta op dat toestel \"Weergeven over andere apps\" toe om hem overal te zien.")).append("\n\n");
             b.append(can("arrows") ? yes + t("Typen in andere apps") : can("enter") ? other + t("Typen in andere apps gaat in de meeste apps, niet in alle.")
                     : other + t("Typen in andere apps gaat in de meeste apps. Enter bestaat daar niet, kies de zoekknop op de tv."));
         }
@@ -245,7 +247,7 @@ public final class RemoteActivity extends Activity {
         demo = null;
         if (tablet == null || !tablet.id.equals(t.id)) shortcuts = null;
         tablet = t;
-        opens = false;
+        opens = full = false;
         can = null;
         field = 0;
         if (t.secret != null) showRemote(); else showPin();
@@ -321,6 +323,14 @@ public final class RemoteActivity extends Activity {
         } else if (s.equals("can open")) {
             opens = true;
             deliver();
+        } else if (s.equals("can full")) {
+            if (full) return;
+            full = true;
+            if (page == REMOTE) { showRemote(); watch(); }
+        } else if (s.equals("nofull")) {
+            say(t("Ik vind in deze app geen knop voor volledig scherm. Speelt er geen video, start die dan eerst."));
+        } else if (s.equals("nofull home")) {
+            say(t("Open eerst een video in een app op je tv."));
         } else if (s.startsWith("choice ")) {
             if (page == CHOOSE) fillChoice(s);
         } else if (s.equals("opened")) {
@@ -489,6 +499,7 @@ public final class RemoteActivity extends Activity {
 
     private void licences() {
         StringBuilder b = new StringBuilder(t("Pictogrammen: ")).append("Material Icons, Google, Apache License 2.0. ").append(t("Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan."))
+                .append("\n\n").append(t("Koppelen met je tv: ")).append("Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0.")
                 .append("\n\n").append(t("De volledige tekst van de Apache-licentie:")).append("\n\n");
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenties/apache-2.0.txt"), "UTF-8"))) {
             for (String l = r.readLine(); l != null && !l.contains("APPENDIX: "); l = r.readLine()) b.append(l.trim()).append('\n');
@@ -616,7 +627,7 @@ public final class RemoteActivity extends Activity {
         ScrollView s = new ScrollView(this);
         s.addView(rows);
         root.addView(s, lp(-1, 0, 1));
-        follow = wide(t("Zelfde apps als de rij Jouw apps op je tv"), false, new Runnable() {
+        follow = wide(t("Zelfde apps als de rij \"Jouw apps\" op je tv"), false, new Runnable() {
             @Override public void run() { if (linked()) send("follow"); }
         });
         follow.setVisibility(View.GONE);
@@ -1035,6 +1046,7 @@ public final class RemoteActivity extends Activity {
         icon(l, R.drawable.ic_prev, t("Vorige"), "prev");
         icon(l, R.drawable.ic_play, t("Afspelen of pauzeren"), "play");
         icon(l, R.drawable.ic_next, t("Volgende"), "next");
+        if (full || demo != null) icon(l, R.drawable.ic_full, t("Volledig scherm van de video"), "full");
         icon(v, R.drawable.ic_voldown, t("Zachter"), "voldown");
         icon(v, R.drawable.ic_mute, t("Dempen"), "mute");
         icon(v, R.drawable.ic_volup, t("Luider"), "volup");
@@ -1064,7 +1076,7 @@ public final class RemoteActivity extends Activity {
         LinearLayout.LayoutParams p = lp(-1, 0, 1);
         p.setMargins(px(4), px(14), px(4), px(10));
         content.addView(touch(t("Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken")), p);
-        if (!can("pointer")) hint(t("In andere apps zie je de muispijl niet. Sta op je toestel met DeX Weergeven over andere apps toe."));
+        if (!can("pointer")) hint(t("In andere apps zie je de muispijl niet. Sta op je toestel met DeX \"Weergeven over andere apps\" toe."));
         else if (!can("touch")) hint(t("Slepen kan niet op dit toestel met DeX"));
         backAndHome();
     }

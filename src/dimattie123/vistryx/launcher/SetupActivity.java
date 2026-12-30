@@ -109,7 +109,7 @@ public class SetupActivity extends Activity {
         text(t("Het tv-scherm verschijnt enkel in Samsung DeX. Het gewone startscherm van je toestel verandert niet."), 16, 0xFFB4B9C2, 8);
 
         text(About.test(), 16, 0xFFB4B9C2, 8);
-        if (otherOn(this)) text(t("Let op: DeX TV of TV Launcher staat ook aan bij Toegankelijkheid. Zet een van de twee diensten uit, anders openen ze allebei en reageren ze allebei op je controller."), 16, 0xFFFFFFFF, 14);
+        if (otherOn(this)) text(t("Let op: DeX TV of TV Launcher staat ook aan bij Toegankelijkheid. Zet één van de twee diensten uit, anders openen ze allebei en reageren ze allebei op je controller."), 16, 0xFFFFFFFF, 14);
 
         if (hasService(this)) phone(on);
 
@@ -275,7 +275,7 @@ public class SetupActivity extends Activity {
 
         if (serviceOn(this) && !Can.sim && !getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
             text(t("Batterij"), 20, 0xFFFFFFFF, 28);
-            text(t("Opent VISTRYX TV soms niet vanzelf? Kies dan bij de batterij van deze app Onbeperkt, anders kan je toestel de dienst stilleggen om batterij te sparen."), 16, 0xFFB4B9C2, 6);
+            text(t("Opent VISTRYX TV soms niet vanzelf? Kies dan bij de batterij van deze app \"Onbeperkt\", anders kan je toestel de dienst stilleggen om batterij te sparen."), 16, 0xFFB4B9C2, 6);
             button(t("Batterij van VISTRYX TV openen"), new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())));
         }
 

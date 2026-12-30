@@ -316,6 +316,7 @@ final class Remote {
         if (!doesState.isEmpty()) c.text(doesState);
         c.text("can open");
         c.text("can choose");
+        c.text("can full");
         c.text(fieldState);
         host.clients(c.name);
         if (listener != null) listener.run();

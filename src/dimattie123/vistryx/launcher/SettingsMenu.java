@@ -508,15 +508,15 @@ final class SettingsMenu {
                 @Override public void run() { service(new Runnable() { @Override public void run() { phone(0); } }); }
             });
         } else if (on && Can.sim) {
-            p.note(t("Open de app VISTRYX TV Remote op je gsm en kies \"") + Can.simName + t("\". De eerste keer verschijnt hier een pincode.\n\n"
-                    + "Vindt je gsm dit toestel niet? Geef daar dan zelf dit adres in: ") + "192.168.0.25");
+            p.note(t("Open de app VISTRYX TV Remote op je gsm en kies \"{0}\". De eerste keer verschijnt hier een pincode.\n\n"
+                    + "Vindt je gsm dit toestel niet? Geef daar dan zelf dit adres in: ", Can.simName) + "192.168.0.25");
         } else if (on && r == null) {
             p.note(DexHomeService.remoteError() != null ? DexHomeService.remoteError() : t("De afstandsbediening werkt zodra DeX actief is."));
         } else if (on && address == null) {
             p.note(t("Je toestel met DeX zit niet op wifi. Verbind het met hetzelfde netwerk als je gsm."));
         } else if (on) {
-            p.note(t("Open de app VISTRYX TV Remote op je gsm en kies \"") + r.name() + t("\". De eerste keer verschijnt hier een pincode.\n\n"
-                    + "Vindt je gsm dit toestel niet? Geef daar dan zelf dit adres in: ") + address);
+            p.note(t("Open de app VISTRYX TV Remote op je gsm en kies \"{0}\". De eerste keer verschijnt hier een pincode.\n\n"
+                    + "Vindt je gsm dit toestel niet? Geef daar dan zelf dit adres in: ", r.name()) + address);
         }
         for (final String[] f : store.phones()) {
             p.item(f[2], r != null && r.connected(f[0]) ? t("Verbonden, kies om te vergeten") : t("Gekoppeld, kies om te vergeten"), new Runnable() {
@@ -833,7 +833,7 @@ final class SettingsMenu {
     /** Zelf kiezen welke apps in de rij Streaming en muziek horen. */
     private void media(int focus) {
         TvActivity.Panel p = a.panel(t("Streaming en muziek"), new Runnable() { @Override public void run() { apps(1); } });
-        p.note(t("Met een vinkje hoort de app bij de rij Streaming en muziek. Apps die al bij Jouw apps staan, zie je alleen daar."));
+        p.note(t("Met een vinkje hoort de app bij de rij \"Streaming en muziek\". Apps die al bij \"Jouw apps\" staan, zie je alleen daar."));
         if (a.apps() == null) p.note(t("Apps laden…"));
         p.item(t("Automatisch kiezen"), t("Vergeet je eigen keuzes"), new Runnable() {
             @Override public void run() { store.resetMedia(); a.changed(); media(0); }
@@ -858,7 +858,7 @@ final class SettingsMenu {
         if (a.apps() == null) p.note(t("Apps laden…"));
         else if (all.isEmpty()) p.note(t("Geen van je apps brengt een apart tv-scherm mee. Installeer je er later een, dan verschijnt ze hier vanzelf."));
         else p.note(t("Deze apps brengen een apart tv-scherm mee. Met een vinkje opent VISTRYX TV dat scherm, zonder vinkje het gewone."));
-        p.note(t("Sommige apps kiezen zelf hun scherm en hebben daar een eigen instelling voor. Bij VLC heet die Android TV interface."));
+        p.note(t("Sommige apps kiezen zelf hun scherm en hebben daar een eigen instelling voor. In VLC heet die Android TV interface."));
         for (final App x : all) p.app(x, store.tvScreen(x.component.getPackageName()), new TvActivity.Flip() {
             @Override public void set(boolean on) { store.tvScreen(x.component.getPackageName(), on); }
         });

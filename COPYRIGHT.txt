@@ -1,7 +1,7 @@
 VISTRYX TV Test, VISTRYX TV Remote Test en VISTRYX TV Simulatie
 © 2026 DiMattie123. Licentie van de eigen code: zie LICENSE.
 
-Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 december 2026.
+Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 en 30 december 2026.
 VISTRYX TV is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
 
 Pictogrammen (res/drawable en gsm/res/drawable)
@@ -13,6 +13,7 @@ Achtergrond 9 Blauwe planeet (bg9.jpg, live9_*)
   NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon.
   City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC).
   De beelden komen uit https://github.com/franky-adl/threejs-earth, die NASA als bron vermeldt; van de code daar is niets gebruikt.
+  Image files taken from threejs-earth, Copyright (c) 2023 franky-adl, MIT License. Tekst: assets/licenties/mit.txt
   https://www.nasa.gov/nasa-brand-center/images-and-media/ : in de VS niet auteursrechtelijk beschermd, NASA noemen, geen goedkeuring door NASA suggereren.
 
 Achtergronden 2 Avondbergen, 6 Noorderlicht, 7 Sterrennacht, 8 Bergmeer, 10 Ochtendmist (bgN.jpg, live6_*, live7_1, live8_*)
@@ -24,6 +25,12 @@ Achtergronden 2 Avondbergen, 6 Noorderlicht, 7 Sterrennacht, 8 Bergmeer, 10 Ocht
   Aangepast: tot nieuwe beelden verwerkt, met eigen licht, lucht, mist en water.
 
 Achtergronden 1 Maanlicht, 3 Duinen, 4 Nevelbos, 5 Zijde: eigen werk.
+
+Ruis in de bewegende achtergronden 6, 8 en 9 (functie uit() in assets/live/*.frag)
+  Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License. Tekst: assets/licenties/mit.txt
+
+Koppelen van de gsm (Spake.java)
+  Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0. Eigen Java, volgens die broncode.
 
 Geluid
   Instrumenten in assets/geluid en res/raw/start_*.mp4: VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0,
@@ -37,4 +44,4 @@ Letters in de opstartanimatie
   Outfit, Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1.
   Enkel als beeld gebruikt, het lettertype zelf zit niet in de apps.
 
-Er zit geen code of bibliotheek van anderen in de apps.
+Er zit geen bibliotheek van anderen in de apps. Kleine stukken die op code van anderen steunen, staan hierboven.
