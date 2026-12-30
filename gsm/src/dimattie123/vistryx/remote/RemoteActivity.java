@@ -32,6 +32,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -1046,12 +1047,34 @@ public final class RemoteActivity extends Activity {
         icon(l, R.drawable.ic_prev, t("Vorige"), "prev");
         icon(l, R.drawable.ic_play, t("Afspelen of pauzeren"), "play");
         icon(l, R.drawable.ic_next, t("Volgende"), "next");
-        if (full || demo != null) icon(l, R.drawable.ic_full, t("Volledig scherm van de video"), "full");
         icon(v, R.drawable.ic_voldown, t("Zachter"), "voldown");
         icon(v, R.drawable.ic_mute, t("Dempen"), "mute");
         icon(v, R.drawable.ic_volup, t("Luider"), "volup");
         content.addView(l, lp(-1, -2, 0));
         content.addView(v, lp(-1, -2, 0));
+        if (full || demo != null) wide(R.drawable.ic_full, t("Volledig scherm van de video"), "full");
+    }
+
+    /** Een brede knop met haar naam erbij, even breed als de rijen erboven. */
+    private void wide(int image, String name, final String button) {
+        LinearLayout l = line(LinearLayout.HORIZONTAL);
+        l.setBackground(press(Look.card, 18));
+        l.setContentDescription(name);
+        ImageView i = new ImageView(this);
+        i.setImageResource(image);
+        i.setColorFilter(Look.text);
+        l.addView(i, lp(px(22), px(22), 0));
+        TextView t = label(name, 14.5f, Look.text, true);
+        t.setPadding(px(10), 0, 0, 0);
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        l.addView(t, lp(-2, -2, 0));
+        l.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { button(button); } });
+        Tik.onDown(l);
+        LinearLayout.LayoutParams p = lp(-1, px(48), 0);
+        p.setMargins(px(4), px(4), px(4), px(4));
+        content.addView(l, p);
     }
 
     private void keys() {

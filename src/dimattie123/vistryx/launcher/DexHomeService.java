@@ -1002,8 +1002,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public boolean tap(float x, float y) { return tapTv(x, y); }
         @Override public boolean noted(String what) { return Dex.noted(DexHomeService.this, what); }
         @Override public void note(String what) { Dex.note(DexHomeService.this, what); }
-        @Override public void appeared() { uncoverIn(COVER); }
-        @Override public void finished(boolean large) { openedLarge = large; uncoverIn(large ? SETTLED : 0); }
+        @Override public void appeared() { if (!covering()) uncoverIn(COVER); }
+        @Override public void finished(boolean large) { if (covering()) return; openedLarge = large; uncoverIn(large ? SETTLED : 0); }
     }, handler);
 
     private Rect tvSize() {
@@ -1039,12 +1039,13 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     static boolean cover(App a, android.graphics.RectF from) { return instance != null && instance.showOpening(a, from); }
 
-    private boolean showOpening(App a, android.graphics.RectF from) { return Can.newDex() && android.animation.ValueAnimator.areAnimatorsEnabled() && showCard(a, from, t("{0} wordt geopend", a.label), NOTHING); }
+    private boolean showOpening(App a, android.graphics.RectF from) { return Can.newDex() && android.animation.ValueAnimator.areAnimatorsEnabled() && showCard(a, from, t("{0} wordt geopend", a.label), NOTHING, false); }
 
-    private boolean showCard(final App a, android.graphics.RectF from, String text, int longest) {
+    private boolean showCard(final App a, android.graphics.RectF from, String text, int longest, boolean closes) {
         removeOpening();
         if (targetDisplay() <= Display.DEFAULT_DISPLAY || !screen()) return false;
         final OpeningView v = new OpeningView(screen, text, a.card, a.color, from, u, width, height);
+        if (closes) v.closes();
         try { add(v, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)); }
         catch (RuntimeException e) { Log.w("Vistryx", "Kon de openingsanimatie niet tonen", e); Report.log("card: not shown, " + why(e)); return false; }
         opening = v;
@@ -1075,7 +1076,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     };
 
     /** De app kwam niet, of we staan zelf weer vooraan. */
-    static void uncover() { if (instance != null) instance.uncover.run(); }
+    static void uncover() { if (instance != null && !instance.covering()) instance.uncover.run(); }
+
+    /** De kaart van het sluiten bedekt de pagina van Android en beslist zelf wanneer ze weggaat. */
+    private boolean covering() { return toClose != null || opening != null && opening.isClosing(); }
 
     private void removeOpening() {
         handler.removeCallbacks(uncover);
@@ -1102,7 +1106,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public boolean tap(float x, float y) { return tapTv(x, y); }
         @Override public boolean stopped() { return Running.stopped(DexHomeService.this, toClose.component.getPackageName()); }
         @Override public int press(boolean confirm) { return nodes().forceStop(toClose.label, confirm); }
-        @Override public void finished(boolean closed) { closeDone(closed); }
+        @Override public void finished(boolean closed) {
+            Report.log("close: card " + (opening == null ? "gone" : "still on top") + ", " + (closed ? "closed" : "not closed"));
+            closeDone(closed);
+        }
     }, handler);
 
     /** De pagina van Android over deze app, met de knop Gedwongen stoppen. */
@@ -1129,7 +1136,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (toClose != null) return true; // al bezig
         toClose = a;
         // Ook als animaties uitstaan, dan zonder vlucht: hier dient de kaart om de pagina van Android te bedekken.
-        boolean covered = showCard(a, android.animation.ValueAnimator.areAnimatorsEnabled() ? from : null, t("{0} wordt gesloten", a.label), 9000);
+        boolean covered = showCard(a, android.animation.ValueAnimator.areAnimatorsEnabled() ? from : null, t("{0} wordt gesloten", a.label), 9000, true);
         Report.log("close: " + (covered ? "card on top" : "no card") + ", animations " + android.animation.ValueAnimator.areAnimatorsEnabled());
         final String pkg = a.component.getPackageName();
         final App now = a;
@@ -1150,8 +1157,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             Running.forget(store, a.component.getPackageName());
             Running.changed();
             Dex.openTv(this, target);
-            uncoverIn(400);
-            tell(t("{0} is gesloten", a.label));
+            if (opening == null) { tell(t("{0} is gesloten", a.label)); return; }
+            opening.done(t("{0} is gesloten", a.label));
+            uncoverIn(4000);
+            backSince = 0;
+            doneSince = SystemClock.uptimeMillis();
+            handler.post(uncoverHome);
             return;
         }
         // Dan kan je het zelf op de pagina van Android.
@@ -1159,6 +1170,18 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         uncoverIn(400);
         tell(t("Tik op \"Gedwongen stoppen\" om {0} te sluiten.", a.label));
     }
+
+    private long backSince, doneSince;
+
+    /** De kaart gaat pas weg als ons startscherm eronder klaar is, anders zie je Instellingen nog even. */
+    private final Runnable uncoverHome = new Runnable() {
+        @Override public void run() {
+            if (opening == null || toClose != null) return;
+            long now = SystemClock.uptimeMillis();
+            if (visibleScreen() == null || !TvActivity.focused) backSince = 0; else if (backSince == 0) backSince = now;
+            if (backSince > 0 && now - backSince >= 700 && now - doneSince >= OpeningView.DONE_MS) uncover.run(); else handler.postDelayed(this, 50);
+        }
+    };
 
     OpeningView openingForTest() { return opening; }
 
@@ -1959,33 +1982,69 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         GLOBAL_ACTION_DPAD_RIGHT, GLOBAL_ACTION_DPAD_CENTER, GLOBAL_ACTION_BACK, 0};
     private static final String[] PHONE_MEDIA = {"voldown", "volup", "mute", "play", "prev", "next"};
 
-    /** De speler toont zijn knoppen pas na een tik; hoe lang na die tik we nog eens kijken. */
+    /** De speler toont zijn knoppen pas na een tik; hoe lang na die tik we nog eens kijken. Na een druk krijgt de app even om groot te worden. */
     private static final int[] FULL_AGAIN = {300, 500, 700};
+    private static final int FULL_WORKS = 1100;
     private int fullTry;
 
-    /** De knop voor volledig scherm van de video zelf, zoals die van YouTube. Sluit ze ook weer: het is dezelfde knop. */
+    /**
+     * De knop voor volledig scherm van de video zelf, zoals die van YouTube. Sluit ze ook weer: het is dezelfde knop. We tikken er
+     * op zoals een vinger, kijken of er iets veranderde, en proberen het anders nog eens langs de weg voor hulpdiensten.
+     */
     private void fullScreenOfVideo() {
-        final int mine = ++fullTry;
-        if (ourScreen() != null || !screen()) { remote.tellAll("nofull home"); return; }
-        int r = nodes().fullScreen();
-        boolean playing = getSystemService(AudioManager.class).isMusicActive();
-        if (r == Nodes.HIDDEN && playing) {
-            tap(nodes().player.exactCenterX(), nodes().player.exactCenterY(), false);
-            handler.postDelayed(new Runnable() {
-                int n;
-                @Override public void run() {
-                    if (mine != fullTry || remote == null) return;
-                    int now = nodes().fullScreen();
-                    if (now != Nodes.PRESSED && ++n < FULL_AGAIN.length) { handler.postDelayed(this, FULL_AGAIN[n]); return; }
-                    fullDone(now == Nodes.PRESSED, "after a tap");
-                }
-            }, FULL_AGAIN[0]);
-        } else fullDone(r == Nodes.PRESSED, playing ? "at once" : "nothing playing");
+        if (ourScreen() != null || !screen()) { fullTry++; remote.tellAll("nofull home"); return; }
+        handler.post(new FullScreen(++fullTry));
     }
 
-    private void fullDone(boolean ok, String how) {
-        Report.log("video full screen: " + (ok ? "pressed, " : "no button found, ") + how);
-        if (!ok) remote.tellAll("nofull");
+    private final class FullScreen implements Runnable {
+        private final int mine;
+        private int looks, wakes, presses;
+        private boolean check;
+
+        FullScreen(int mine) { this.mine = mine; }
+
+        private void again(int ms) { handler.postDelayed(this, ms); }
+
+        /** Boven het midden, want daar komt de pauzeknop. */
+        private void wake() {
+            wakes++;
+            looks = 0;
+            Rect p = nodes().player;
+            tap(p.exactCenterX(), p.top + p.height() * .3f, false);
+            again(FULL_AGAIN[0]);
+        }
+
+        private void end(boolean ok, String how) {
+            Report.log("video full screen: " + how + ", presses " + presses + ", wakes " + wakes + ", " + nodes().seen);
+            if (!ok) remote.tellAll("nofull");
+        }
+
+        @Override public void run() {
+            if (mine != fullTry || remote == null) return;
+            Nodes n = nodes();
+            int r = n.fullScreen();
+            if (presses > 0) {
+                if (n.fullChanged()) { end(true, "worked"); return; }
+                if (r != Nodes.PRESSED && check) { // de knoppen zijn al weg: nog eens tonen om te zien of hij veranderde
+                    check = false;
+                    if (r == Nodes.HIDDEN) { wake(); return; }
+                }
+            }
+            if (r == Nodes.PRESSED) {
+                if (presses == 2) { end(false, "pressed, but nothing changed"); return; }
+                n.rememberFull();
+                if (presses++ == 0) tap(n.button.exactCenterX(), n.button.exactCenterY(), false); else n.pressFull();
+                check = true;
+                again(FULL_WORKS);
+                return;
+            }
+            if (wakes > 0 && ++looks < FULL_AGAIN.length) { again(FULL_AGAIN[looks]); return; }
+            if (presses > 0) { end(true, "pressed, could not see the result"); return; }
+            boolean playing = getSystemService(AudioManager.class).isMusicActive();
+            // Stonden de knoppen er toch al, dan verdwenen ze door onze tik. Eén keer opnieuw.
+            if (r == Nodes.HIDDEN && (wakes == 1 || wakes == 0 && playing)) { wake(); return; }
+            end(false, playing ? "no button found" : "no button found, nothing playing");
+        }
     }
 
     private void button(String name) {

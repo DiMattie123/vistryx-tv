@@ -1301,8 +1301,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version 17 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-18")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 17"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-18"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer test-18")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version 18 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer test-19")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 18"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer test-19"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer test-19")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // de huidige gsm-app doet er niets mee
@@ -1798,9 +1798,9 @@ public class TvTest {
         if (Can.newDex()) {
             s.may = true; OpeningView.moving = false; Running.opened(ctx, st, "t.klein"); started();
             try {
-                assertTrue(DexHomeService.close(a, null)); assertEquals("Klein wordt gesloten", s.openingForTest().getContentDescription()); assertTrue("al bezig, niets extra", DexHomeService.close(a, null)); run(600); assertEquals("t.klein", shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getPackageName());
+                assertTrue(DexHomeService.close(a, null)); assertEquals("Klein wordt gesloten", s.openingForTest().getContentDescription()); assertTrue("al bezig, niets extra", DexHomeService.close(a, null)); run(600); assertNotNull("de kaart blijft liggen", s.openingForTest()); assertEquals("t.klein", shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getPackageName());
                 event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.klein", "t.klein.Main"); run(500); assertEquals(1, shadowOf(s).getGesturesDispatched().size()); android.graphics.RectF at = new android.graphics.RectF(); shadowOf(s).getGesturesDispatched().get(0).description().getStroke(0).getPath().computeBounds(at, true); assertEquals(1449, at.left, .1f); assertEquals(220, at.top, .1f);
-                s.at = null; run(1500); assertFalse(Running.list(ctx, st).contains("t.klein")); assertEquals("terug naar ons scherm", TvActivity.class.getName(), shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getClassName()); run(1500); assertNull(s.openingForTest());
+                s.at = null; run(1500); assertFalse(Running.list(ctx, st).contains("t.klein")); assertEquals("terug naar ons scherm", TvActivity.class.getName(), shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getClassName()); run(4500); assertNull(s.openingForTest());
             } finally { OpeningView.moving = true; }
         }
         else {
@@ -1809,8 +1809,8 @@ public class TvTest {
             try {
                 org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 0f)); // ook met animaties uit moet de kaart er liggen
                 assertTrue(DexHomeService.close(a, null)); if (s.openingForTest() != null) assertEquals("Klein wordt gesloten", s.openingForTest().getContentDescription()); else assertTrue(android.os.Build.VERSION.SDK_INT < 30);
-                run(1000); assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf((android.app.Application) ctx).getNextStartedActivity().getAction()); assertEquals(Arrays.asList("Force stop"), did); s.top = page("com.android.settings", 2, did, "Force stop?", "Cancel", "OK"); run(500); assertEquals(Arrays.asList("Force stop", "OK"), did);
-                assertTrue("pas dicht als Android het zegt", Running.list(ctx, st).contains("t.klein")); stop("t.klein", true); run(500); stop("t.klein", false); assertFalse(Running.list(ctx, st).contains("t.klein")); assertEquals(TvActivity.class.getName(), shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getClassName()); run(1500); assertNull(s.openingForTest());
+                OpeningView held = s.openingForTest(); run(1000); assertTrue("de kaart blijft Instellingen bedekken", held == s.openingForTest()); DexHomeService.uncover(); run(400); assertTrue("ook als ons scherm zich meldt", held == s.openingForTest()); assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf((android.app.Application) ctx).getNextStartedActivity().getAction()); assertEquals(Arrays.asList("Force stop"), did); s.top = page("com.android.settings", 2, did, "Force stop?", "Cancel", "OK"); run(500); assertEquals(Arrays.asList("Force stop", "OK"), did);
+                assertTrue("pas dicht als Android het zegt", Running.list(ctx, st).contains("t.klein")); stop("t.klein", true); run(500); stop("t.klein", false); assertFalse(Running.list(ctx, st).contains("t.klein")); assertEquals(TvActivity.class.getName(), shadowOf((android.app.Application) ctx).getNextStartedActivity().getComponent().getClassName()); run(4500); assertNull(s.openingForTest());
             } finally { OpeningView.moving = true; org.robolectric.util.ReflectionHelpers.callStaticMethod(android.animation.ValueAnimator.class, "setDurationScale", org.robolectric.util.ReflectionHelpers.ClassParameter.from(float.class, 1f)); }
         }
         s.onDestroy(); dex = -1;
@@ -1832,15 +1832,44 @@ public class TvTest {
     @Test public void fullScreenOfAVideo() {
         final android.view.accessibility.AccessibilityNodeInfo[] top = {null}; Nodes n = new Nodes(null) { @Override android.view.accessibility.AccessibilityNodeInfo root() { return top[0]; } }; n.screen(2, 1920, 1080);
         Rect all = new Rect(0, 0, 1920, 1080), small = new Rect(1200, 600, 1260, 660); List<String> did = new ArrayList<String>(); assertEquals(Nodes.NO_BUTTON, n.fullScreen());
-        for (String x : new String[] {"Enter fullscreen", "Exit full screen", "Volledig scherm openen", "Plein écran", "Pantalla completa", "Vollbildmodus beenden"}) { did.clear(); top[0] = film(all); part(top[0], did, "x", x, small, true); assertEquals(x, Nodes.PRESSED, n.fullScreen()); assertEquals(Arrays.asList(x), did); }
+        for (String x : new String[] {"Enter fullscreen", "Exit full screen", "Volledig scherm openen", "Plein écran", "Pantalla completa", "Vollbildmodus beenden"}) { did.clear(); top[0] = film(all); part(top[0], did, "x", x, small, true); assertEquals(x, Nodes.PRESSED, n.fullScreen()); assertTrue(did.isEmpty()); assertTrue(n.pressFull()); assertEquals(Arrays.asList(x), did); }
         did.clear(); top[0] = film(all); part(top[0], did, "fullscreen_button", "", small, true); assertEquals(Nodes.PRESSED, n.fullScreen());
+        // zoals YouTube: eerst iets anders met dat woord in het id, dan de echte knop; en zien of een druk iets deed
+        Rect half = new Rect(0, 60, 1300, 790), there = new Rect(1230, 720, 1290, 780); top[0] = film(all); part(top[0], did, "watch_player", "", half, false); part(top[0], did, "fullscreen_hint", "More", small, true); part(top[0], did, "fullscreen_button", "Enter fullscreen", there, true);
+        assertEquals(Nodes.PRESSED, n.fullScreen()); assertEquals("de echte knop", there, n.button); n.rememberFull(); assertEquals(Nodes.PRESSED, n.fullScreen()); assertFalse("er gebeurde niets", n.fullChanged());
+        top[0] = film(all); part(top[0], did, "watch_player", "", half, false); part(top[0], did, "fullscreen_button", "Exit fullscreen", there, true); n.fullScreen(); assertTrue("heet nu anders", n.fullChanged());
+        top[0] = film(all); part(top[0], did, "watch_player", "", half, false); assertEquals(Nodes.HIDDEN, n.fullScreen()); assertFalse("knoppen weg, zelfde beeld", n.fullChanged()); top[0] = film(all); part(top[0], did, "watch_player", "", all, false); assertEquals(Nodes.HIDDEN, n.fullScreen()); assertTrue("beeld is groter", n.fullChanged());
+        top[0] = null; n.fullScreen(); assertFalse(n.fullChanged());
         did.clear(); top[0] = film(all); part(top[0], did, "thumb", "Full screen test", new Rect(0, 0, 900, 500), true); for (int i = 0; i < 4; i++) part(top[0], did, "row", "Video " + i, small, true); assertEquals("een video met dat woord in de titel", Nodes.NO_BUTTON, n.fullScreen()); assertTrue(did.isEmpty());
         part(top[0], did, "watch_player", "", new Rect(0, 0, 1300, 730), false); assertEquals(Nodes.HIDDEN, n.fullScreen()); assertEquals(new Rect(0, 0, 1300, 730), n.player);
         part(top[0], did, "player_control_play_pause_replay_button", "Pause video", small, true); assertEquals("knoppen staan er al", Nodes.NO_BUTTON, n.fullScreen()); assertTrue(did.isEmpty());
         top[0] = film(all); assertEquals("enkel beeld", Nodes.HIDDEN, n.fullScreen()); assertEquals(all, n.player);
         top[0] = film(new Rect(400, 200, 1500, 900)); assertEquals("een klein venster", Nodes.NO_BUTTON, n.fullScreen());
     }
+    /** Een speler zoals die van YouTube: knoppen pas na een tik, en een knop die op een tik, op een druk of nergens op reageert. */
+    @Test @Config(shadows = ShDex.class) public void fullScreenByTouch() throws Exception {
+        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); if (!Can.gestures()) { s.onDestroy(); dex = -1; return; } s.may = true; s.new2.screen(dex, 1920, 1080);
+        Remote r = new Remote(ctx, new Store(ctx), new android.os.Handler(android.os.Looper.getMainLooper()), (Remote.Host) org.robolectric.util.ReflectionHelpers.getField(s, "remoteHost")); org.robolectric.util.ReflectionHelpers.setField(s, "remote", r);
+        shadowOf(ctx.getSystemService(android.media.AudioManager.class)).setIsMusicActive(true); Rect all = new Rect(0, 0, 1920, 1080), half = new Rect(0, 60, 1300, 790), there = new Rect(1230, 720, 1290, 780);
+        for (int kind = 0; kind < 3; kind++) { // 0: de tik werkt, 1: enkel de druk, 2: niets werkt
+            List<String> did = new ArrayList<String>(); boolean shown = false, big = false; int from = shadowOf(s).getGesturesDispatched().size(), seen = from, taps = 0;
+            for (int i = 0; i <= 80; i++) {
+                List<org.robolectric.shadows.ShadowAccessibilityService.GestureDispatch> g = shadowOf(s).getGesturesDispatched();
+                for (; seen < g.size(); seen++) { android.graphics.RectF at = new android.graphics.RectF(); g.get(seen).description().getStroke(0).getPath().computeBounds(at, true); if (there.contains((int) at.left, (int) at.top)) { taps++; if (kind == 0) big = true; } else { assertEquals("niet op de pauzeknop", 279, at.top, 1); shown = true; } }
+                if (kind == 1 && did.size() > 0) big = true;
+                s.top = film(all); part(s.top, did, "watch_player", "", big ? all : half, false); if (shown) part(s.top, did, "fullscreen_button", big ? "Exit fullscreen" : "Enter fullscreen", there, true);
+                if (i == 0) org.robolectric.util.ReflectionHelpers.callInstanceMethod(DexHomeService.class, s, "fullScreenOfVideo"); run(100);
+            }
+            assertEquals("één tik op de knop, soort " + kind, 1, taps); assertEquals("soort " + kind, kind == 0 ? 0 : 1, did.size()); assertEquals(kind < 2, big);
+        }
+        org.robolectric.util.ReflectionHelpers.setField(s, "remote", null); s.onDestroy(); dex = -1;
+    }
     static android.view.accessibility.AccessibilityNodeInfo film(Rect at) { android.view.accessibility.AccessibilityNodeInfo r = node("t.film"); org.robolectric.util.ReflectionHelpers.setField(r, "mSealed", false); r.setBoundsInScreen(at); r.setVisibleToUser(true); return r; }
+    /** Beelden van het sluiten: vlucht, bezig, dicht met vinkje, en vervagen. */
+    @Test public void closingLooks() throws Exception {
+        OpeningView.moving = false; try { App a = tile("Disney+", 0xFF113CCF, 326, 186); OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Taal.t("{0} wordt gesloten", a.label), a.card, a.color, new android.graphics.RectF(80, 518, 406, 704), 2, 1920, 1080).closes(); v.layout(0, 0, 1920, 1080); int before = 0;
+            for (int t : new int[] {280, 700, 1500, 1600, 1750, 1900, 2100, 2500, 2650}) { run(t - before); before = t; if (t == 1500) { draw(v, 7, t); v.done(dimattie123.vistryx.link.Taal.t("{0} is gesloten", a.label)); assertTrue(v.getContentDescription().toString().contains("Disney+")); continue; } if (t == 2500) { draw(v, 7, t); v.leave(false, new Runnable() { public void run() {} }); continue; } draw(v, 7, t); } } finally { OpeningView.moving = true; }
+    }
     /** Zoals op de Tab S7 FE: Android weigert elk venster van de dienst op het scherm van DeX. */
     public static class Refused extends Fake { int windows; static List<Glass> layers = new ArrayList<Glass>(); static boolean allow;
         @Override void window(View v, WindowManager.LayoutParams p) { windows++; throw new WindowManager.BadTokenException("Unable to add window -- token null is not valid; is your activity running?"); }

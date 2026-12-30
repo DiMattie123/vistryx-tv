@@ -166,26 +166,77 @@ class Nodes {
     private static final String[] FULL = {"fullscreen", "volledigscherm", "pleinécran", "pantallacompleta", "vollbild"};
     /** Hier moet je tikken om de knoppen van de speler te zien, na HIDDEN. */
     final Rect player = new Rect();
+    /** Voor het rapport, zonder iets uit de app zelf. */
+    String seen = "";
+
+    /** Waar de knop staat, na PRESSED. */
+    final Rect button = new Rect();
+    private AccessibilityNodeInfo full;
+    private String word = "", oldWord;
+    private final Rect film = new Rect(), oldFilm = new Rect(), oldButton = new Rect();
 
     /**
-     * Drukt op de knop voor volledig scherm van de videospeler vooraan, als de app er een heeft. HIDDEN: er staat een speler
+     * Zoekt de knop voor volledig scherm van de videospeler vooraan, als de app er een heeft. HIDDEN: er staat een speler
      * zonder knoppen, die komen meestal na een tik op het beeld.
      */
     int fullScreen() {
+        seen = "no window";
+        full = null;
+        word = "";
+        film.setEmpty();
+        // Android bewaart wat we eerder lazen; de knoppen van een speler komen en gaan zonder dat we dat horen.
+        if (Can.sdk >= 33 && service != null) service.clearCache();
         AccessibilityNodeInfo r = root();
         if (r == null || r.getPackageName() == null || r.getPackageName().toString().equals("com.android.systemui")) return NO_BUTTON;
         Search s = new Search();
         look(r, s, 0);
-        for (AccessibilityNodeInfo n : new AccessibilityNodeInfo[] {s.byId, s.byName})
-            if (n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return PRESSED;
-        if (s.byId != null || s.byName != null || s.controls) return NO_BUTTON;
+        Rect all = bounds(r);
+        film.set(s.player != null ? s.player : all);
+        full = s.both != null ? s.both : s.byName != null ? s.byName : s.byId;
+        seen = s.buttons + " buttons, player " + (s.player == null ? "none" : s.player.width() + "x" + s.player.height()) + " in " + all.width() + "x" + all.height() + ", controls " + s.controls;
+        if (full != null) {
+            word = name(full);
+            button.set(bounds(full));
+            seen += ", button by " + (s.both != null ? "both" : s.byName != null ? "name" : "id") + " at " + button.centerX() + "," + button.centerY() + " " + button.width() + "x" + button.height();
+            return PRESSED;
+        }
+        if (s.controls) return NO_BUTTON;
         // Zonder speler enkel als er bijna niets te kiezen valt: op een gewone pagina zou een tik iets openen.
-        if (s.player == null && (s.buttons > 3 || bounds(r).width() < width * .9f || bounds(r).height() < height * .9f)) return NO_BUTTON;
-        player.set(s.player != null ? s.player : bounds(r));
+        if (s.player == null && (s.buttons > 3 || all.width() < width * .9f || all.height() < height * .9f)) return NO_BUTTON;
+        player.set(film);
         return HIDDEN;
     }
 
-    private static final class Search { AccessibilityNodeInfo byId, byName; Rect player; int buttons; boolean controls; }
+    /** Drukt op de gevonden knop langs de weg voor hulpdiensten. */
+    boolean pressFull() { return full != null && (full.performAction(AccessibilityNodeInfo.ACTION_CLICK) || act(full, AccessibilityNodeInfo.ACTION_CLICK)); }
+
+    /** Hoe het er vlak voor onze druk uitzag. */
+    void rememberFull() {
+        oldWord = word;
+        oldFilm.set(film);
+        oldButton.set(button);
+    }
+
+    /** Is er sinds rememberFull iets veranderd? De speler werd groter of kleiner, of de knop heet anders of staat elders. */
+    boolean fullChanged() {
+        if (!film.isEmpty() && far(film, oldFilm)) return true;
+        return full != null && (!word.equals(oldWord) || far(button, oldButton));
+    }
+
+    private boolean far(Rect a, Rect b) {
+        int most = Math.max(8, width / 50);
+        return Math.abs(a.left - b.left) > most || Math.abs(a.top - b.top) > most || Math.abs(a.right - b.right) > most || Math.abs(a.bottom - b.bottom) > most;
+    }
+
+    private static final class Search { AccessibilityNodeInfo both, byId, byName; Rect player; int buttons; boolean controls; }
+
+    /** Hoe de knop heet, of anders het plaatje erin. */
+    private static String name(AccessibilityNodeInfo n) {
+        String name = plain(n.getContentDescription());
+        if (name.isEmpty()) name = plain(n.getText());
+        for (int i = 0; name.isEmpty() && i < n.getChildCount(); i++) { AccessibilityNodeInfo c = n.getChild(i); if (c != null) name = plain(c.getContentDescription()); }
+        return name;
+    }
 
     private void look(AccessibilityNodeInfo n, Search s, int deep) {
         if (n == null || deep > DEEP || !n.isVisibleToUser()) return;
@@ -197,9 +248,12 @@ class Nodes {
         if (n.isClickable()) {
             s.buttons++;
             if (b.width() <= width * .2f && b.height() <= height * .2f) { // iets groters is geen knop, maar bijvoorbeeld een video met dat woord in de titel
-                for (int i = 0; name.isEmpty() && i < n.getChildCount(); i++) { AccessibilityNodeInfo c = n.getChild(i); if (c != null) name = plain(c.getContentDescription()); }
-                if (s.byId == null && id.contains("fullscreen")) s.byId = n;
-                if (s.byName == null && name.length() <= 40) for (String f : FULL) if (name.contains(f)) s.byName = n;
+                name = name(n);
+                boolean says = false, is = id.contains("fullscreen");
+                if (name.length() <= 40) for (String f : FULL) says |= name.contains(f);
+                if (is && says && s.both == null) s.both = n;
+                if (is && s.byId == null) s.byId = n;
+                if (says && s.byName == null) s.byName = n;
             }
             if (id.contains("playpause") || id.equals("exoplay") || id.equals("exopause") || name.startsWith("pauze") || name.startsWith("pause") || name.startsWith("pausa")) s.controls = true;
         }
