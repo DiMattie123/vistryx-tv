@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
 /** De kleuren van de app, donker of licht. Alles leest ze bij het tekenen of opbouwen, dus na een keuze volstaat opnieuw opbouwen. */

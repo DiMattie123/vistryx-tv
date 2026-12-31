@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import android.animation.Animator;

@@ -17,5 +17,5 @@ Wat werkt op {0}	What works on {0}	Ce qui fonctionne sur {0}	Qué funciona en {0
 ✓ werkt gewoon   ~ werkt anders   ✕ kan daar niet	✓ works as usual   ~ works differently   ✕ not possible there	✓ fonctionne normalement   ~ fonctionne autrement   ✕ impossible là	✓ funciona normal   ~ funciona de otra forma   ✕ ahí no es posible	✓ funktioniert normal   ~ funktioniert anders   ✕ geht dort nicht
 Gemaakt door DiMattie123. Geen product van Samsung.	Made by DiMattie123. Not a Samsung product.	Créé par DiMattie123. Pas un produit Samsung.	Creado por DiMattie123. No es un producto de Samsung.	Gemacht von DiMattie123. Kein Produkt von Samsung.
 Licenties	Licences	Licences	Licencias	Lizenzen
-Wat van anderen is	What was made by others	Ce qui vient d'autres auteurs	Lo que es obra de otros	Was von anderen stammt
+Van deze app en van anderen	Of this app and of others	De cette app et d'autres	De esta app y de otros	Von dieser App und von anderen
 Sluiten	Close	Fermer	Cerrar	Schließen

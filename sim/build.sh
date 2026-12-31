@@ -1,10 +1,12 @@
 #!/bin/bash
 # Gemaakt door DiMattie123 · © 2026
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Bouwt de simulatie-app uit de broncode van VISTRYX TV en de afstandsbediening. Zelfde gereedschap en variabelen als ../build.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
-VERSION_CODE=${VERSION_CODE:-21} VERSION_NAME=${VERSION_NAME:-beta-21}
+: "${ANDROID_JAR:?}"
+. ../tools/sleutel.sh
+VERSION_CODE=${VERSION_CODE:-22} VERSION_NAME=${VERSION_NAME:-beta-22}
 rm -rf out && mkdir -p out/gen out/classes out/assets
 cp -r ../assets/. out/assets/
 cp -rn ../gsm/assets/. out/assets/ || true
@@ -24,6 +26,6 @@ dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
 cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)
 zipalign -f -p 4 out/unaligned.apk out/aligned.apk
-apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KEYSTORE_PASS" \
+apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS \
   --min-sdk-version 24 --v1-signing-enabled true --v1-signer-name CERT --v2-signing-enabled true --v3-signing-enabled true --out out/simulatie.apk out/aligned.apk
 apksigner verify --min-sdk-version 26 out/simulatie.apk

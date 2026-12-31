@@ -1,0 +1,35 @@
+name: Something doesn't work / Er werkt iets niet
+description: Paste the report you copied in VISTRYX TV. / Plak het rapport dat je in VISTRYX TV kopieerde.
+title: "Problem: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **English:** In VISTRYX TV open Settings > System > About VISTRYX TV > Report about this device. Choose "Something doesn't work", write what happened, tap Copy and paste it below.
+        **Nederlands:** Open in VISTRYX TV Instellingen > Systeem > Over VISTRYX TV > Rapport over dit toestel. Kies "Er werkt iets niet", schrijf wat er gebeurde, tik op Kopiëren en plak het hieronder.
+
+        VISTRYX TV puts no personal details in the report, only technical ones such as your device, Android version and settings. Everyone can read this page, so leave personal details out of your own text too.
+        VISTRYX TV zet geen persoonlijke gegevens in het rapport, enkel technische zoals je toestel, Android-versie en instellingen. Iedereen kan deze pagina lezen, dus zet ze ook niet in je eigen tekst.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report / Rapport
+      description: Press and hold in the box and tap Paste. / Hou je vinger op het vak en tik op Plakken.
+      placeholder: "### What went wrong"
+    validations:
+      required: true
+  - type: upload
+    id: media
+    attributes:
+      label: Video or photos (optional) / Video of foto's (niet verplicht)
+      description: "A short video of your TV often shows it best. Keep it under 10 MB. Check first that no messages, names or faces are visible, because everyone can watch it. / Een korte video van je tv toont het vaak het best. Hou ze onder 10 MB. Kijk eerst na of er geen berichten, namen of gezichten op staan, want iedereen kan ze bekijken."
+    validations:
+      required: false
+      accept: ".mp4,.mov,.webm,.png,.jpg,.jpeg"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything to add? / Nog iets toe te voegen?
+      description: For example which app you were using. Optional. / Bijvoorbeeld welke app je gebruikte. Niet verplicht.
+    validations:
+      required: false

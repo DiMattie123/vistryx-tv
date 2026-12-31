@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import static dimattie123.vistryx.link.Taal.t;
@@ -63,9 +64,10 @@ final class About {
         return l.toArray(new String[0]);
     }
 
-    /** Wat van anderen is. De namen en vaste zinnen staan zoals de makers ze vragen, dus die vertalen we niet; zie ook COPYRIGHT.txt. */
+    /** Onze eigen licentie, en wat van anderen is. De namen en vaste zinnen staan zoals de makers ze vragen, dus die vertalen we niet; zie ook COPYRIGHT.txt. */
     static String[][] credits() {
         return new String[][] {
+            {t("Deze app: "), dimattie123.vistryx.link.Eigen.about()},
             {t("Achtergrond Blauwe planeet: "), "NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon. "
                 + "City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC). "
                 + "Image files taken from threejs-earth, Copyright (c) 2023 franky-adl, MIT License."},
@@ -82,13 +84,13 @@ final class About {
             {t("Pictogrammen: "), "Material Icons, Google, Apache License 2.0. " + t("De volledige tekst van de licenties staat hieronder.")}};
     }
 
-    /** De teksten van de MIT-licentie en de Apache-licentie tot en met de voorwaarden. De bijlage erna is een leeg sjabloon voor wie zelf iets onder die licentie uitbrengt. */
-    static String licence(Context c) { return text(c, "mit.txt") + "\n\n" + text(c, "apache-2.0.txt"); }
+    /** De teksten van de MIT-licentie, de Apache-licentie en onze eigen licentie. */
+    static String licence(Context c) { return text(c, "mit.txt") + "\n\n" + text(c, "apache-2.0.txt") + "\n\n" + text(c, "eigen.txt"); }
 
     private static String text(Context c, String file) {
         StringBuilder b = new StringBuilder();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("licenties/" + file), "UTF-8"))) {
-            for (String l = r.readLine(); l != null && !l.contains("APPENDIX: "); l = r.readLine()) b.append(l.trim()).append('\n');
+            for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.Eigen.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
         } catch (IOException e) {
             Log.w("Vistryx", "Geen licentietekst", e);
         }

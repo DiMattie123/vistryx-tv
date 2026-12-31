@@ -1,4 +1,5 @@
 # Gemaakt door DiMattie123 · © 2026
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Heeft elke tekst een vertaling? python3 -I test/taal.py [ontbrekend]: stopt met een fout als er iets ontbreekt of niet klopt."""
 import re, glob, sys, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))

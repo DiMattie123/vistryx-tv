@@ -1,13 +1,16 @@
 #!/bin/bash
 # Gemaakt door DiMattie123 · © 2026
-# Bouwt dex-tv.apk zonder Android Studio.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Bouwt VISTRYX TV (out/dex-tv.apk) zonder Android Studio.
 # Nodig op Ubuntu: apt install default-jdk aapt apksigner dalvik-exchange zipalign
 # ANDROID_JAR: android.jar van API 34 (of org.robolectric:android-all 14 van Maven Central)
-# KEYSTORE: je-eigen-sleutel.jks, met het wachtwoord in KEYSTORE_PASS. Bewaar dit bestand; updates moeten met dezelfde sleutel ondertekend zijn.
+# KEYSTORE en KEYSTORE_PASS: je eigen sleutel. Zonder die twee maakt tools/sleutel.sh een proefsleutel op je computer (~/.vistryx).
+# Een app met een andere sleutel kan je niet over de uitgegeven app zetten; verwijder die dan eerst.
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${ANDROID_JAR:?}" "${KEYSTORE:?}" "${KEYSTORE_PASS:?}"
-VERSION_CODE=${VERSION_CODE:-21} VERSION_NAME=${VERSION_NAME:-beta-21}
+: "${ANDROID_JAR:?}"
+. ./tools/sleutel.sh
+VERSION_CODE=${VERSION_CODE:-22} VERSION_NAME=${VERSION_NAME:-beta-22}
 python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat VISTRYX TV ze kan aanbieden aan een gsm-app die zichzelf mag bijwerken. Sinds test-14 mag de gsm-app
@@ -39,6 +42,6 @@ dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
 cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)
 zipalign -f -p 4 out/unaligned.apk out/aligned.apk
-apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KEYSTORE_PASS" \
+apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS \
   --min-sdk-version 24 --v1-signing-enabled true --v1-signer-name CERT --v2-signing-enabled true --v3-signing-enabled true --out out/dex-tv.apk out/aligned.apk
 apksigner verify --verbose --min-sdk-version 26 out/dex-tv.apk

@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
 import static dimattie123.vistryx.link.Taal.t;
@@ -432,7 +433,7 @@ public final class RemoteActivity extends Activity {
                 new AlertDialog.Builder(RemoteActivity.this).setTitle(t("Wat werkt er")).setMessage(works()).setPositiveButton(t("Sluiten"), null).show();
             }
         }, null);
-        card(t("Licenties"), t("Wat van anderen is"), new Runnable() { @Override public void run() { licences(); } }, null);
+        card(t("Licenties"), t("Van deze app en van anderen"), new Runnable() { @Override public void run() { licences(); } }, null);
         root.addView(wide(t("Terug"), false, new Runnable() { @Override public void run() { leaveSettings(); } }));
         // Dezelfde voettekst als onder de instellingen van VISTRYX TV.
         TextView maker = label(t("VISTRYX TV Remote, gemaakt door DiMattie123"), 13.5f, Look.text, true);
@@ -499,13 +500,17 @@ public final class RemoteActivity extends Activity {
     }
 
     private void licences() {
-        StringBuilder b = new StringBuilder(t("Pictogrammen: ")).append("Material Icons, Google, Apache License 2.0. ").append(t("Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan."))
+        StringBuilder b = new StringBuilder(t("Deze app: ")).append(dimattie123.vistryx.link.Eigen.about())
+                .append("\n\n").append(t("Pictogrammen: ")).append("Material Icons, Google, Apache License 2.0. ").append(t("Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan."))
                 .append("\n\n").append(t("Koppelen met je tv: ")).append("Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0.")
-                .append("\n\n").append(t("De volledige tekst van de Apache-licentie:")).append("\n\n");
-        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenties/apache-2.0.txt"), "UTF-8"))) {
-            for (String l = r.readLine(); l != null && !l.contains("APPENDIX: "); l = r.readLine()) b.append(l.trim()).append('\n');
-        } catch (java.io.IOException e) {
-            android.util.Log.w("VistryxRemote", "Geen licentietekst", e);
+                .append("\n\n").append(t("De volledige tekst van de licenties:")).append("\n\n");
+        for (String file : new String[] {"apache-2.0.txt", "eigen.txt"}) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenties/" + file), "UTF-8"))) {
+                for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.Eigen.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
+            } catch (java.io.IOException e) {
+                android.util.Log.w("VistryxRemote", "Geen licentietekst", e);
+            }
+            b.append('\n');
         }
         new AlertDialog.Builder(this).setTitle(t("Licenties")).setMessage(b.toString().replaceAll("(?<!\n)\n(?!\n)", " ")).setPositiveButton(t("Sluiten"), null).show();
     }

@@ -1,4 +1,5 @@
 # Gemaakt door DiMattie123 · © 2026
+# SPDX-License-Identifier: GPL-3.0-or-later
 # test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
 # test/runtest.sh tv <argumenten>     draait met de resources van VISTRYX TV; gsm <argumenten> met die van de gsm-app
 # LIB=<map> kiest een andere Robolectric: 4.16 voor Android 16 (S26Test, S26PhoneTest), 4.18 voor Android 17 (A17Test, A17PhoneTest)

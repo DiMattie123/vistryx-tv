@@ -1,0 +1,26 @@
+name: It works on my device / Het werkt op mijn toestel
+description: Good news helps too. / Goed nieuws helpt ook.
+title: "Works on: "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version / Toestel en Android-versie
+      placeholder: Galaxy S23, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What did you try, and what worked? / Wat probeerde je, en wat werkte?
+      description: For example opening by itself, full screen, controller, phone remote, closing apps. / Bijvoorbeeld vanzelf openen, volledig scherm, controller, gsm als afstandsbediening, apps sluiten.
+    validations:
+      required: true
+  - type: upload
+    id: media
+    attributes:
+      label: Video or photos (optional) / Video of foto's (niet verplicht)
+      description: "A short video of your TV often shows it best. Keep it under 10 MB. Check first that no messages, names or faces are visible, because everyone can watch it. / Een korte video van je tv toont het vaak het best. Hou ze onder 10 MB. Kijk eerst na of er geen berichten, namen of gezichten op staan, want iedereen kan ze bekijken."
+    validations:
+      required: false
+      accept: ".mp4,.mov,.webm,.png,.jpg,.jpeg"

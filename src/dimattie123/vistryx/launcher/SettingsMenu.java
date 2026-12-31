@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import static dimattie123.vistryx.link.Taal.t;
@@ -913,7 +914,7 @@ final class SettingsMenu {
         p.note(About.disclaimer());
         p.item(t("Wat VISTRYX TV mag, en waarom"), new Runnable() { @Override public void run() { rights(toAbout(0)); } });
         p.item(t("Wat werkt op dit toestel"), t("Android ") + Can.android() + ", " + Can.model(), new Runnable() { @Override public void run() { works(); } });
-        p.item(t("Licenties"), t("Wat van anderen is"), new Runnable() { @Override public void run() { licences(); } });
+        p.item(t("Licenties"), t("Van deze app en van anderen"), new Runnable() { @Override public void run() { licences(); } });
         p.item(t("Rapport over dit toestel"), t("Werkt er iets niet? Stuur dit dan mee"), new Runnable() {
             @Override public void run() { a.start(new Intent(a, Report.class), true); }
         });

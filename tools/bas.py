@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Gemaakt door DiMattie123 · © 2026
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Berekent uit een opstartfilmpje hoe sterk de bas is, per 60 ms, voor Logo.bass().
 Gebruik: tools/bas.py res/raw/start_en.mp4 ... (vraagt ffmpeg)"""
 import array, math, subprocess, sys

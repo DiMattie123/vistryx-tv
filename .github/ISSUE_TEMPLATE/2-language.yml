@@ -1,0 +1,36 @@
+name: Report a language mistake / Een taalfout melden
+description: A wrong word, a strange sentence or a missing translation. / Een fout woord, een vreemde zin of een ontbrekende vertaling.
+title: "Language: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **English:** In the report screen of VISTRYX TV choose "Report a language mistake", fill it in, tap Copy and paste it below. You can also just type it here.
+        **Nederlands:** Kies in het rapportscherm van VISTRYX TV "Een taalfout melden", vul het in, tik op Kopiëren en plak het hieronder. Je mag het hier ook gewoon typen.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language of the app / Taal van de app
+      options:
+        - English
+        - Nederlands
+        - Français
+        - Español
+        - Deutsch
+    validations:
+      required: true
+  - type: textarea
+    id: mistake
+    attributes:
+      label: Which text is wrong? / Welke tekst klopt niet?
+      description: The wrong text, where you saw it and what it should say. / De foute tekst, waar je ze zag en wat er zou moeten staan.
+    validations:
+      required: true
+  - type: upload
+    id: media
+    attributes:
+      label: Video or photos (optional) / Video of foto's (niet verplicht)
+      description: "A short video of your TV often shows it best. Keep it under 10 MB. Check first that no messages, names or faces are visible, because everyone can watch it. / Een korte video van je tv toont het vaak het best. Hou ze onder 10 MB. Kijk eerst na of er geen berichten, namen of gezichten op staan, want iedereen kan ze bekijken."
+    validations:
+      required: false
+      accept: ".mp4,.mov,.webm,.png,.jpg,.jpeg"

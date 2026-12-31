@@ -1,4 +1,6 @@
 #version 100
+// Gemaakt door DiMattie123, (c) 2026
+// SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Blauwe planeet, met NASA Blue Marble. tex0 = lucht en halo, tex1 = aarde (3 stroken van 120 graden onder elkaar), tex2 = wolken (2 stroken), tex3 = stadslichten
 // u_t: seconden, loopt rond op 3600 zonder sprong. Beeld wordt gecentreerd bijgesneden tot 16:9.
 precision highp float;
@@ -13,6 +15,7 @@ vec2 beeld() {
 }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 float golf(float n, float fase) { return sin(fase + n * R * u_t); }
+// Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License, see licenties/mit.txt
 void uit(vec3 c) {                             // naar scherm, met ruis tegen kleurbanden
   vec2 g = fract(gl_FragCoord.xy * vec2(0.1031, 0.1030)); 
   float a = dot(g, g.yx + 33.33); g += a; float n = fract((g.x + g.y) * g.x * 7.13 + a);

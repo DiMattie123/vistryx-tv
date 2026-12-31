@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import static org.junit.Assert.*;
@@ -1301,8 +1302,8 @@ public class TvTest {
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
         assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // ouder: OldTest.othersThroughNodes
         // een oudere gsm-app krijgt de nieuwe aangeboden, en pas op vraag het bestand
-        ph.send("version 99"); ph.send("version 20 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer beta-21")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 20"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer beta-21"); } });
-        assertEquals(1, Collections.frequency(p.got, "newer beta-21")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
+        ph.send("version 99"); ph.send("version 21 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer beta-22")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 20"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer beta-22"); } });
+        assertEquals(1, Collections.frequency(p.got, "newer beta-22")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("gsm-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("gsm/out/remote.apk")), apk.toByteArray());
         final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // de huidige gsm-app doet er niets mee
@@ -2298,7 +2299,7 @@ public class TvTest {
     @Test public void aboutPages() {
         start(); View d = a.getWindow().getDecorView(); key(KeyEvent.KEYCODE_BUTTON_START); choose("Systeem"); choose("Over VISTRYX TV"); shot("n3-over");
         List<String> t = new ArrayList<>(); texts(d, t); assertTrue(t.contains(About.disclaimer())); choose("Licenties"); t.clear(); texts(d, t); shot("n4-licenties");
-        assertTrue(t.contains("END OF TERMS AND CONDITIONS")); assertFalse("geen leeg sjabloon", t.toString().contains("[yyyy]")); assertTrue(focus(), focus().startsWith("Achtergrond Blauwe planeet")); for (String[] c : About.credits()) assertTrue(c[1], t.contains(c[1])); for (String c : new String[] {"Material Icons, Google", "Reto Stöckli", "Copernicus Sentinel data 2021, 2022, 2023", "© Kartverket", "EU-DEM", "U.S. Geological Survey", "VSCO 2", "Outfit"}) assertTrue(c, t.toString().contains(c)); for (int z = 0; z < 14; z++) key(KeyEvent.KEYCODE_DPAD_DOWN); shot("n5-licenties-verder"); key(B); assertTrue(focus(), focus().startsWith("Licenties"));
+        assertTrue(t.contains("END OF TERMS AND CONDITIONS")); assertFalse("geen leeg sjabloon", t.toString().contains("[yyyy]")); assertTrue(focus(), focus().startsWith("Deze app")); assertTrue("volledige GPL", t.toString().contains("How to Apply These Terms")); assertTrue(t.toString().contains(dimattie123.vistryx.link.Eigen.NAME)); for (String[] c : About.credits()) assertTrue(c[1], t.contains(c[1])); for (String c : new String[] {"Material Icons, Google", "Reto Stöckli", "Copernicus Sentinel data 2021, 2022, 2023", "© Kartverket", "EU-DEM", "U.S. Geological Survey", "VSCO 2", "Outfit"}) assertTrue(c, t.toString().contains(c)); for (int z = 0; z < 14; z++) key(KeyEvent.KEYCODE_DPAD_DOWN); shot("n5-licenties-verder"); key(B); assertTrue(focus(), focus().startsWith("Licenties"));
         while (started() != null) { } choose("Rapport"); assertEquals(Report.class.getName(), started().getComponent().getClassName());
         for (int i = 0; i < 4; i++) key(B); assertFalse(a.overlayForTest());
     }

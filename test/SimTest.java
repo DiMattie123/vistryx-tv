@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import static org.junit.Assert.*;
@@ -80,7 +81,7 @@ public class SimTest {
     @Test public void everyDevice() throws Exception {
         assertTrue(RuntimeEnvironment.getApplication() instanceof SimApp); dimattie123.vistryx.link.Taal.set(RuntimeEnvironment.getApplication(), "nl");
         SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); shot(a, "keuze");
-        tap(a, "Licenties"); String lic = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); for (String[] c : About.credits()) assertTrue(c[1], lic.contains(c[0] + c[1])); assertFalse(lic.contains("[yyyy]")); assertTrue(lic.contains("END OF TERMS")); org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss(); idle();
+        tap(a, "Licenties"); String lic = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); for (String[] c : About.credits()) assertTrue(c[1], lic.contains(c[0] + c[1])); assertFalse(lic.contains("[yyyy]")); assertTrue(lic.contains("END OF TERMS")); assertTrue(lic.contains(dimattie123.vistryx.link.Eigen.NAME)); assertTrue(lic.contains("How to Apply These Terms")); org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss(); idle();
         int was = SimApp.dex(a);
         for (int n = 0; n < SimApp.DEX.length; n++) {
             SimApp.Device d = SimApp.DEX[n]; pick(a, SimApp.DEX[was].toString(), n); was = n; pick(a, "Bedient het toestel hierboven", n % SimApp.PHONES.length);

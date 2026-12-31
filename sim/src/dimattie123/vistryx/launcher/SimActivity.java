@@ -1,4 +1,5 @@
 // Gemaakt door DiMattie123 · © 2026
+// SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import static dimattie123.vistryx.link.Taal.t;
@@ -81,7 +82,7 @@ public final class SimActivity extends Activity {
             text((i.state == Can.FULL ? "✓  " : i.state == Can.OTHER ? "~  " : "✕  ") + i.name, 15, i.state == Can.FULL ? GREEN : i.state == Can.OTHER ? AMBER : RED, 14);
             text(i.how, 13, GREY, 2);
         }
-        card(t("Licenties"), t("Wat van anderen is"), new Runnable() {
+        card(t("Licenties"), t("Van deze app en van anderen"), new Runnable() {
             @Override public void run() {
                 StringBuilder b = new StringBuilder();
                 for (String[] s : About.credits()) b.append(s[0]).append(s[1]).append("\n\n");

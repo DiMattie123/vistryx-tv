@@ -1,5 +1,6 @@
 #!/bin/bash
 # Gemaakt door DiMattie123 · © 2026
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Geeft de drie apps in één keer een andere naam: tools/naam.sh "Nieuwe naam" ["Oude naam"]. Daarna de drie build.sh draaien.
 # "Samsung DeX" blijft staan als uitleg. De pakketnamen, poorten en sleutel blijven gelijk, dus updaten kan gewoon.
 set -euo pipefail
