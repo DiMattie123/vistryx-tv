@@ -1,4 +1,4 @@
-# Gemaakt door DiMattie123 · © 2026
+# Made by DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Checks the translation keys: python3 -I test/check_translations.py
 

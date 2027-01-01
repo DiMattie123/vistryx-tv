@@ -1,47 +1,47 @@
-VISTRYX TV Beta, VISTRYX TV Remote Beta en VISTRYX TV Simulatie
-© 2026 DiMattie123. Uitgebracht onder de GNU General Public License v3.0 of later, zie LICENSE.
+VISTRYX TV Beta, VISTRYX TV Remote Beta and VISTRYX TV Simulation
+© 2026 DiMattie123. Released under the GNU General Public License v3.0 or later, see LICENSE.
 
-Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 en 30 december 2026.
-VISTRYX TV is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
+This applies to our own source code and images. Parts by others keep their own licence. Checked with the sources on 28 and 30 December 2026.
+VISTRYX TV is not a Samsung product. Samsung, Samsung DeX and DeX are trademarks of Samsung Electronics.
 
-Pictogrammen (res/drawable en phone/res/drawable)
-  Material Icons, Google, Apache License 2.0, zie assets/licenses/apache-2.0.txt
+Icons (res/drawable and phone/res/drawable)
+  Material Icons, Google, Apache License 2.0, see assets/licenses/apache-2.0.txt
   https://github.com/google/material-design-icons
-  Aangepast: phone/res/drawable/ic_play.xml, samengesteld uit play_arrow en pause.
+  Changed: phone/res/drawable/ic_play.xml, combined from play_arrow and pause.
 
-Achtergrond 9 Blauwe planeet (bg9.jpg, live9_*)
+Background 9 Blue planet (bg9.jpg, live9_*)
   NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon.
   City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC).
-  De beelden komen uit https://github.com/franky-adl/threejs-earth, die NASA als bron vermeldt; van de code daar is niets gebruikt.
-  Image files taken from threejs-earth, Copyright (c) 2023 franky-adl, MIT License. Tekst: assets/licenses/mit.txt
-  https://www.nasa.gov/nasa-brand-center/images-and-media/ : in de VS niet auteursrechtelijk beschermd, NASA noemen, geen goedkeuring door NASA suggereren.
+  The images come from https://github.com/franky-adl/threejs-earth, which names NASA as the source; none of the code there was used.
+  Image files taken from threejs-earth, Copyright (c) 2023 franky-adl, MIT License. Text: assets/licenses/mit.txt
+  https://www.nasa.gov/nasa-brand-center/images-and-media/ : not protected by copyright in the US, name NASA, do not suggest endorsement by NASA.
 
-Achtergronden 2 Avondbergen, 6 Noorderlicht, 7 Sterrennacht, 8 Bergmeer, 10 Ochtendmist (bgN.jpg, live6_*, live7_1, live8_*)
-  Kleuren: Contains modified Copernicus Sentinel data 2021, 2022, 2023.
-  Hoogtes via Mapzen Terrain Tiles op AWS (https://github.com/tilezen/joerd/blob/master/docs/attribution.md), volgens de bron van elke gebruikte tegel:
+Backgrounds 2 Evening mountains, 6 Northern lights, 7 Starry night, 8 Mountain lake, 10 Morning mist (bgN.jpg, live6_*, live7_1, live8_*)
+  Colours: Contains modified Copernicus Sentinel data 2021, 2022, 2023.
+  Heights through Mapzen Terrain Tiles on AWS (https://github.com/tilezen/joerd/blob/master/docs/attribution.md), according to the source of each tile used:
   6: © Kartverket, https://www.kartverket.no, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
   7: Produced using Copernicus data and information funded by the European Union - EU-DEM layers.
   2, 8, 10: 3DEP data courtesy of the U.S. Geological Survey.
-  Aangepast: tot nieuwe beelden verwerkt, met eigen licht, lucht, mist en water.
+  Changed: turned into new images, with our own light, sky, mist and water.
 
-Achtergronden 1 Maanlicht, 3 Duinen, 4 Nevelbos, 5 Zijde: eigen werk.
+Backgrounds 1 Moonlight, 3 Dunes, 4 Misty forest, 5 Silk: our own work.
 
-Ruis in de bewegende achtergronden 6, 8 en 9 (functie uit() in assets/live/*.frag)
-  Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License. Tekst: assets/licenses/mit.txt
+Noise in the moving backgrounds 6, 8 and 9 (function finish() in assets/live/*.frag)
+  Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License. Text: assets/licenses/mit.txt
 
-Koppelen van de gsm (Spake.java)
-  Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0. Eigen Java, volgens die broncode.
+Pairing the phone (Spake.java)
+  Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0. Our own Java, following that source code.
 
-Geluid
-  Instrumenten in assets/ambient en res/raw/start_*.mp4: VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0,
+Sound
+  Instruments in assets/ambient and res/raw/start_*.mp4: VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0,
   https://github.com/sgossner/VSCO-2-CE
-  Een deel van de opnames in start_*.mp4 kwam via het pakket tiny-orchestra 0.2.0, ook CC0 1.0.
-  assets/controls (zacht): eigen werk.
+  Some of the recordings in start_*.mp4 came through the package tiny-orchestra 0.2.0, also CC0 1.0.
+  assets/controls (soft): our own work.
 
-Logo, pictogrammen van de apps en opstartanimatie: eigen werk, op de letters en de instrumenten na.
+Logo, icons of the apps and startup animation: our own work, except for the letters and the instruments.
 
-Letters in de opstartanimatie
+Letters in the startup animation
   Outfit, Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1.
-  Enkel als beeld gebruikt, het lettertype zelf zit niet in de apps.
+  Only used as an image, the font itself is not in the apps.
 
-Er zit geen bibliotheek van anderen in de apps. Kleine stukken die op code van anderen steunen, staan hierboven.
+The apps contain no library by others. Small parts that build on code by others are listed above.

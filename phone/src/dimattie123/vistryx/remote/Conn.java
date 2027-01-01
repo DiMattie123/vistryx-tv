@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -24,23 +24,23 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Eén verbinding met één tablet, die zichzelf herstelt tot stop(). Alles op het netwerk gebeurt in eigen threads, en na
- * stop() komt er niets meer binnen; een nieuwe poging begint dus altijd met een schone lei.
+ * One connection to one tablet, which repairs itself until stop(). Everything on the network happens in its own
+ * threads, and after stop() nothing comes in any more; so a new attempt always starts with a clean slate.
  */
 final class Conn {
-    /** Altijd op de hoofdthread. */
+    /** Always on the main thread. */
     interface Listener {
         void connecting();
         void connected(Tablets.Tablet t);
-        /** Vraag de pincode; left is het aantal pogingen dat overblijft, of 0 bij de eerste vraag. */
+        /** Ask for the PIN; left is the number of attempts that remain, or 0 at the first question. */
         void pin(int left);
-        /** De tablet zegt dat hij deze gsm niet kent. Dat kan ook iemand anders zijn, dus nooit vanzelf opnieuw koppelen. */
+        /** The tablet says it doesn't know this phone. That may also be someone else, so never pair again automatically. */
         void unknown(Tablets.Tablet t);
-        /** Koppelen lukt niet; de tekst zegt waarom. */
+        /** Pairing fails; the text says why. */
         void failed(String why);
         void text(String s);
         void app(String id, String name, Bitmap tile);
-        /** De nieuwe versie van deze app, van het toestel met DeX. */
+        /** The new version of this app, from the DeX device. */
     }
 
     private static final int CONNECT = 1500, SILENCE = 7000, BEAT = 2500, PAUSE = 350;
@@ -57,7 +57,7 @@ final class Conn {
     private volatile Socket socket;
     private volatile Link link;
     private volatile boolean up;
-    /** De poging om te koppelen die nu loopt. */
+    /** The pairing attempt that is running now. */
     private volatile Pair attempt;
     private Finder finder;
     private boolean moved;
@@ -83,14 +83,14 @@ final class Conn {
         synchronized (wake) { wake.notifyAll(); }
     }
 
-    /** Terwijl de verbinding weg is, vervallen opdrachten: anders zou de tv straks een hele reeks inhalen. */
+    /** While the connection is gone, commands are dropped: otherwise the TV would catch up on a whole series later. */
     void send(final String s) {
         if (link == null) return;
         try { writer.execute(new Runnable() { @Override public void run() { write(s); } }); }
-        catch (RejectedExecutionException e) { /* net gestopt */ }
+        catch (RejectedExecutionException e) { /* just stopped */ }
     }
 
-    /** Eén poging met deze pincode. Ze gaat zelf niet over het netwerk, zie Pair. */
+    /** One attempt with this PIN. The PIN itself doesn't go over the network, see Pair. */
     void pin(final String code) {
         try {
             writer.execute(new Runnable() {
@@ -102,12 +102,12 @@ final class Conn {
                         attempt = p;
                         write("pake " + p.message());
                     } catch (GeneralSecurityException e) {
-                        Log.w("VistryxRemote", "Koppelen lukt niet", e);
+                        Log.w("VistryxRemote", "Pairing failed", e);
                         close(socket);
                     }
                 }
             });
-        } catch (RejectedExecutionException e) { /* net gestopt */ }
+        } catch (RejectedExecutionException e) { /* just stopped */ }
     }
 
     private void write(String s) {
@@ -117,7 +117,7 @@ final class Conn {
     }
 
     private static void close(Socket s) {
-        try { if (s != null) s.close(); } catch (IOException e) { /* al dicht */ }
+        try { if (s != null) s.close(); } catch (IOException e) { /* already closed */ }
     }
 
     private void post(final Runnable r) {
@@ -140,9 +140,9 @@ final class Conn {
                     fail(t("remote.connect.versionsDiffer"));
                     return;
                 } catch (IOException e) {
-                    if (!stopped) Log.i("VistryxRemote", "Verbinding weg: " + e);
+                    if (!stopped) Log.i("VistryxRemote", "Connection lost: " + e);
                 } catch (RuntimeException e) {
-                    Log.w("VistryxRemote", "Onverwacht bericht", e);
+                    Log.w("VistryxRemote", "Unexpected message", e);
                 } finally {
                     up = false;
                     link = null;
@@ -172,7 +172,7 @@ final class Conn {
         post(new Runnable() { @Override public void run() { stop(); out.failed(why); } });
     }
 
-    /** Misschien kreeg de tablet een ander adres van de router: zoeken op zijn id terwijl we blijven proberen. */
+    /** Perhaps the router gave the tablet another address: search by its id while we keep trying. */
     private void lookAround() {
         if (finder != null) return;
         finder = new Finder(c, new Finder.Listener() {
@@ -185,13 +185,13 @@ final class Conn {
         });
     }
 
-    /** Geeft true als de tablet antwoordde. Komt anders enkel terug met een fout. */
+    /** Returns true if the tablet answered. Otherwise it only comes back with an error. */
     private boolean session(Tablets.Tablet t) throws IOException {
         Socket s = socket = new Socket();
         if (stopped) return false;
         Network w = Finder.wifi(c);
         if (w != null) {
-            try { w.bindSocket(s); } catch (IOException e) { Log.i("VistryxRemote", "Wifi niet te kiezen: " + e); }
+            try { w.bindSocket(s); } catch (IOException e) { Log.i("VistryxRemote", "Can't choose Wi-Fi: " + e); }
         }
         s.connect(new InetSocketAddress(t.host, t.port), CONNECT);
         s.setTcpNoDelay(true);
@@ -208,27 +208,27 @@ final class Conn {
                 throw e;
             }
             if (stopped) return true;
-            if (!up && m.type != Link.TEXT) throw new IOException("Onverwacht bericht"); // eerst bewijzen, dan pas de rest
+            if (!up && m.type != Link.TEXT) throw new IOException("Unexpected message"); // first the proof, only then the rest
             if (m.type == Link.APP) app(m.data);
-            else if (m.type == Link.UPDATE) ignoredForTest = m.data.length; // deze app installeert niets
+            else if (m.type == Link.UPDATE) ignoredForTest = m.data.length; // this app installs nothing
             else if (up) { if (!m.text().equals("o")) text(m.text()); }
             else if (greeting(t, m.text())) return true;
         }
     }
 
-    /** Berichten voor we verbonden zijn. Geeft true als het hier stopt. */
+    /** Messages before we are connected. Returns true if it stops here. */
     private boolean greeting(Tablets.Tablet t, String s) throws IOException {
         boolean pairing = t.secret == null;
         if (pairing && s.startsWith("pake ")) {
             Pair p = attempt;
-            if (p == null) throw new IOException("Onverwacht bericht");
+            if (p == null) throw new IOException("Unexpected message");
             try { p.theirs(s.substring(5)); send("proof " + p.proof(true)); } catch (GeneralSecurityException e) { throw new IOException(e); }
         } else if (pairing ? s.startsWith("ok ") : s.equals("ok")) {
-            if (pairing) { // ok <bewijs> <id> <naam>: de tablet kent de pincode ook
+            if (pairing) { // ok <proof> <id> <name>: the tablet knows the PIN too
                 String[] f = s.split(" ", 4);
                 Pair p = attempt;
                 try {
-                    if (p == null || f.length < 4 || !f[2].matches("[0-9a-f]{1,64}") || !p.proves(false, f[1])) throw new IOException("De tablet bewees de pincode niet");
+                    if (p == null || f.length < 4 || !f[2].matches("[0-9a-f]{1,64}") || !p.proves(false, f[1])) throw new IOException("The tablet did not prove the PIN");
                     t = new Tablets.Tablet(f[2], Link.cleanName(f[3]), t.host, t.port, p.secret());
                 } catch (GeneralSecurityException e) { throw new IOException(e); }
                 attempt = null;
@@ -244,7 +244,7 @@ final class Conn {
             final int left = s.equals("pin") ? 0 : Integer.parseInt(s.substring(3));
             post(new Runnable() { @Override public void run() { out.pin(left); } });
         } else if (!s.equals("o")) {
-            if (!pairing) throw new IOException("Onverwacht antwoord");
+            if (!pairing) throw new IOException("Unexpected answer");
             fail(s.equals("busy") ? t("remote.pairing.busy")
                     : s.equals("menu") ? t("remote.pairing.openTvSettings")
                     : s.equals("late") ? t("remote.pairing.pinExpired")

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -42,19 +42,22 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Werkt enkel op het DeX-scherm en doet vijf dingen:
- * 1. het tv-scherm openen telkens wanneer het DeX-bureaublad vooraan komt (DeX laat niet toe
- *    zijn eigen startscherm te vervangen);
- * 2. de joystick als muis laten werken in andere apps;
- * 3. een schermtoetsenbord tonen wanneer je met de controller een tekstveld kiest;
- * 4. kort tonen dat de lader insteekt of dat de tablet vol is;
- * 5. opdrachten van je gsm uitvoeren en die het scherm tonen, als je dat aanzet (zie Remote).
+ * Only works on the DeX display and does five things:
+ * 1. open the TV screen every time the DeX desktop comes to the front (DeX doesn't allow its own home screen to be
+ *    replaced);
+ * 2. make the joystick work as a mouse in other apps;
+ * 3. show an on-screen keyboard when you choose a text field with the controller;
+ * 4. briefly show that the charger is plugged in or that the tablet is full;
+ * 5. carry out commands from your phone and show it the screen, if you turn that on (see Remote).
  */
 public class DexHomeService extends AccessibilityService implements DisplayManager.DisplayListener {
     private static final int HIDE_CURSOR = 6000, CLICK_TO_FIELD = 1500, HOLD = 600;
     private static DexHomeService instance;
 
-    /** Je kiest voor VISTRYX TV zonder de dienst. Geeft false als ze niet loopt; dan kan het enkel in Android zelf. */
+    /**
+     * You choose VISTRYX TV without the service. Returns false if it isn't running; then it can only be done in Android
+     * itself.
+     */
     static boolean turnOff() {
         if (Can.sim) { Can.simService = false; return true; }
         if (instance == null) return false;
@@ -65,12 +68,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Store store;
-    /** Zo lang moet het bureaublad vooraan blijven, en zo lang laten we een pas geopende app met rust. */
+    /** The desktop has to stay in front this long, and this long we leave an app that was just opened alone. */
     private static final int STAYS = 600, JUST_OPENED = 1500;
     private long lastOpen = -10000, lastOther = -10000;
     private boolean registered, tabletDex;
 
-    // Joystick-muis
+    // Joystick mouse
     private Pad pad;
     private Context screen;
     private WindowManager windows;
@@ -83,38 +86,38 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private float downX, downY;
     private String front = "";
     private int motionSources;
-    /** Knoppen die wij afhandelen, met de rol die ze bij het indrukken hadden. */
+    /** Buttons that we handle, with the role they had when pressed. */
     private final Map<Integer, Integer> consumed = new HashMap<Integer, Integer>();
     private Buttons buttons;
     private boolean game;
     private Closing closing;
 
-    // Schermtoetsenbord
+    // On-screen keyboard
     private KeyboardView keyboard;
     private WindowManager.LayoutParams keyboardPlace;
     private long lastA = -10000;
     private boolean homeLong;
 
-    // Gsm als afstandsbediening
+    // Phone as a remote
     private Remote remote;
     private String remoteError;
     private float scrollX, scrollY, dragX, dragY;
     private boolean dragging;
     private View pinView;
-    /** De pincode die nu te zien moet zijn, met de naam van de gsm; null als niemand koppelt. */
+    /** The PIN that has to be visible now, with the name of the phone; null if nobody is pairing. */
     private String pinName, pinCode;
-    /** Zonder laag boven de apps staat de pincode in ons eigen scherm. */
+    /** Without a layer above the apps, the PIN is in our own screen. */
     private TvActivity pinIn;
 
-    /** Het tv-scherm of de instellingen zijn veranderd. */
+    /** The TV screen or the settings have changed. */
     static void refresh() {
         if (instance != null) instance.update();
     }
 
     /**
-     * Na een start van DeX proberen we het enkele keren: DeX heeft soms langer nodig, en Android kan een eerste poging
-     * negeren terwijl het scherm nog opbouwt of het toestel vergrendeld is. We stoppen zodra ons scherm er stond of je zelf
-     * een app opende.
+     * After a start of DeX we try a few times: DeX sometimes needs longer, and Android can ignore a first attempt while
+     * the screen is still being built or the device is locked. We stop as soon as our screen was there or you opened an
+     * app yourself.
      */
     private static final int[] TRIES = {2500, 3000, 4000, 6000, 10000};
     private int tries;
@@ -132,11 +135,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     };
 
-    /** Deze start van DeX: na elke herstart van het toestel en bij elk nieuw scherm een andere, of leeg zonder DeX. */
+    /** This start of DeX: a different one after every restart of the device and with every new display, or empty without DeX. */
     private String session = "";
     private long begun;
 
-    /** Geeft true als DeX net begon. */
+    /** Returns true if DeX just began. */
     private boolean session(int d) {
         String now = d < 0 ? "" : Dex.key(this, d);
         if (now.equals(session)) return false;
@@ -146,10 +149,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return true;
     }
 
-    /** Wanneer je zelf iets opende; de schermen die Samsung bij het starten van DeX toont, tellen niet mee. */
+    /** When you opened something yourself; the screens Samsung shows when DeX starts don't count. */
     private long chosen = -10000;
 
-    /** Hoeven we voor deze start van DeX niets meer te openen? */
+    /** Is there nothing more to open for this start of DeX? */
     private boolean done(int d) {
         if (!store.auto() || store.paused()) return true;
         boolean shown = TvActivity.shownOn == d && (TvActivity.resumed || TvActivity.lastResumed >= begun);
@@ -157,19 +160,19 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return store.dexSession().equals(session);
     }
 
-    /** DeX is weg. Bij de volgende keer beginnen we opnieuw. */
+    /** DeX is gone. The next time we start again. */
     private void ended() {
         store.paused(false);
         store.dexSession("");
         session = "";
-        // Van wat op de tv stond, weten we na het loskoppelen niet meer of het nog open is.
+        // After unplugging, we no longer know whether what was on the TV is still open.
         Running.clear(store);
         closer.stop();
         toClose = null;
         Dex.stopped();
     }
 
-    /** Is DeX er plots zonder dat iemand het meldde, dan is dit de start: je koos het bijvoorbeeld pas later in een melding. */
+    /** If DeX is suddenly there without anyone reporting it, this is the start: for example, you only chose it later in a notification. */
     private void noticeStart(int d) {
         if (!session(d) || store.dexSession().equals(session)) return;
         Report.log("DeX noticed on display " + d);
@@ -178,7 +181,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         scheduleOpen();
     }
 
-    /** Het bureaublad kwam vooraan en bleef daar: er kwam intussen geen ander venster. */
+    /** The desktop came to the front and stayed there: no other window came in the meantime. */
     private final Runnable openOverDesktop = new Runnable() {
         @Override public void run() {
             int d = targetDisplay();
@@ -190,16 +193,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public void onReceive(Context c, Intent i) {
             askedTablet = -10000;
             boolean on = Dex.ENTER.equals(i.getAction());
-            // DeX meldt zijn start vaak meermaals kort na elkaar.
+            // DeX often reports its start several times shortly after each other.
             if (!on || SystemClock.uptimeMillis() - begun >= 12000) ended();
             Report.displays(c, on ? "DeX enter" : "DeX exit");
-            // Wat we voor de start al klaarzetten om op dit scherm te tekenen, geldt misschien niet meer.
+            // What we prepared before the start to draw on this display may no longer be valid.
             if (on) { dropScreen(); placePin(); Dex.started(); scheduleOpen(); }
             else update();
         }
     };
 
-    /** Met een vergrendeld toestel opent DeX pas na het ontgrendelen, en ons scherm dus ook. */
+    /** With a locked device, DeX only opens after unlocking, and so does our screen. */
     private final BroadcastReceiver unlocked = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             askedTablet = -10000;
@@ -210,7 +213,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     };
 
-    // ---------------------------------------------------------------- levensloop
+    // ---------------------------------------------------------------- life cycle
 
     @Override
     protected void onServiceConnected() {
@@ -223,15 +226,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         instance = this;
         boolean before = store.serviceSeen();
         store.serviceSeen(true);
-        store.serviceWanted(true); // aangezet is gekozen, ook als je dat rechtstreeks in Android deed
+        store.serviceWanted(true); // turned on means chosen, also if you did that directly in Android
         tabletDex = Dex.onTablet(this);
         if (before) Dex.restore(this);
         int d = targetDisplay();
         Report.log("service on, DeX display " + d);
-        // Stopte DeX terwijl de dienst niet draaide, dan telt afsluiten niet meer.
+        // If DeX stopped while the service wasn't running, closing no longer counts.
         if (d < 0) ended();
-        // Stond het scherm er al bij het opstarten van het toestel, of viel de dienst intussen stil: dan nu nog openen.
-        // Zet je de dienst voor het eerst aan, dan sta je in de instellingen en springen we er niet overheen.
+        // If the display was already there when the device started, or the service was silent in the meantime: open now after all.
+        // If you turn the service on for the first time, you are in the settings and we don't jump over them.
         else if (before) noticeStart(d);
         else { session(d); store.dexSession(session); }
         if (!registered) {
@@ -240,7 +243,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             getSystemService(DisplayManager.class).registerDisplayListener(this, handler);
             IntentFilter f = new IntentFilter(Dex.ENTER);
             f.addAction(Dex.EXIT);
-            // Het eerste bericht zegt hoe het nu is; pas een verandering daarna is het tonen waard.
+            // The first message says how it is now; only a change after that is worth showing.
             registerReceiver(unlocked, new IntentFilter(Intent.ACTION_USER_PRESENT));
             charging.first(registerReceiver(charging, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
             if (Can.sdk >= 33) registerReceiver(dexReceiver, f, RECEIVER_EXPORTED);
@@ -272,7 +275,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         super.onDestroy();
     }
 
-    /** DeX heeft even nodig om zijn bureaublad op te bouwen. */
+    /** DeX needs a moment to build its desktop. */
     private void scheduleOpen() {
         tries = 0;
         handler.removeCallbacks(openExternal);
@@ -282,7 +285,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private void autoOpen(int display) {
         if (!store.auto() || store.paused()) return;
         long now = SystemClock.uptimeMillis();
-        if (now - lastOpen < 1000) return; // nooit in een lus raken met het bureaublad
+        if (now - lastOpen < 1000) return; // never get into a loop with the desktop
         lastOpen = now;
         Dex.openTv(this, display);
     }
@@ -290,14 +293,14 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private long askedTablet = -10000;
     private boolean lastTablet;
 
-    /** Het antwoord blijft een seconde geldig: buiten DeX vragen we dit anders bij elke tik op de tablet. */
+    /** The answer stays valid for a second: outside DeX we would otherwise ask this at every tap on the tablet. */
     private boolean onTablet() {
         long now = SystemClock.uptimeMillis();
         if (now - askedTablet >= 1000) { askedTablet = now; lastTablet = Dex.onTablet(this); }
         return lastTablet;
     }
 
-    /** Scherm waarop we actief mogen zijn, of -1. */
+    /** Display on which we may be active, or -1. */
     private int targetDisplay() {
         int d = Dex.oneScreen(this) ? Display.DEFAULT_DISPLAY : Dex.externalDisplay(this);
         if (d < 0 && store.autoInternal() && onTablet()) d = Display.DEFAULT_DISPLAY;
@@ -305,7 +308,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return d;
     }
 
-    /** Moet de joystick in de app vooraan de muis zijn? */
+    /** Does the joystick have to be the mouse in the app in front? */
     private boolean mouseHere() {
         if (Can.sdk < 34 || TvActivity.focused || targetDisplay() < 0) return false;
         return mouseIn(this, store, front);
@@ -329,8 +332,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     /**
-     * Zolang wij de joystick volgen, krijgt de app ze niet. Daarom vragen we ze enkel op wanneer
-     * de joystick-muis of het toetsenbord ze nodig heeft, en nooit in games.
+     * As long as we follow the joystick, the app doesn't get it. So we only ask for it when the joystick mouse or the
+     * keyboard needs it, and never in games.
      */
     private void update() {
         updateRemote();
@@ -359,7 +362,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         setServiceInfo(i);
     }
 
-    // ---------------------------------------------------------------- gebeurtenissen
+    // ---------------------------------------------------------------- events
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
@@ -387,7 +390,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         String p = e.getPackageName().toString();
         boolean desktop = isDesktop(e);
         if (on >= 0) {
-            // Alles op het scherm van het toestel zelf met rust laten.
+            // Leave everything on the display of the device itself alone.
             if (on != target) return;
         } else if (desktop && target != Display.DEFAULT_DISPLAY && !p.equals("com.sec.android.app.desktoplauncher")) {
             return;
@@ -399,9 +402,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
         if (!p.equals(front)) {
             front = p;
-            // Eerst van de vorige app afscheid nemen, dan pas haar venster vergeten.
+            // First say goodbye to the previous app, only then forget its window.
             closing.front(p, desktop || p.equals(getPackageName()));
-            // Zonder eigen icoon is het een stuk van het systeem.
+            // Without an icon of its own, it is a part of the system.
             if (!desktop && getPackageManager().getLaunchIntentForPackage(p) != null) Running.opened(this, store, p);
             game = isGame(this, p);
             closeKeyboard();
@@ -427,7 +430,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 || Can.sdk >= 33 && e.getDisplayId() > Display.DEFAULT_DISPLAY && Dex.isHome(this, p, cls);
     }
 
-    /** Een bureaublad op een ander scherm dan dat van het toestel is DeX, ook als Samsung het niet zo noemt. */
+    /** A desktop on another display than that of the device is DeX, also if Samsung doesn't call it that. */
     private void noticeDesktop(AccessibilityEvent e) {
         if (Can.sdk < 33 || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || !isActivity(e.getPackageName(), e.getClassName())) return;
@@ -444,7 +447,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return d < 0 || d == target;
     }
 
-    /** Het scherm waar dit gebeurde, of -1: Android 8 tot 10 vertelt dat niet. */
+    /** The display where this happened, or -1: Android 8 to 10 doesn't tell. */
     private int displayOf(AccessibilityEvent e) {
         if (Can.sdk >= 33) return e.getDisplayId();
         if (Can.sdk < 30) return -1;
@@ -454,7 +457,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return -1;
     }
 
-    /** Een activity, niet de taakbalk of een pop-up. */
+    /** An activity, not the taskbar or a pop-up. */
     private boolean isActivity(CharSequence pkg, CharSequence cls) {
         if (pkg == null || cls == null) return false;
         try {
@@ -501,17 +504,17 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return true;
     }
 
-    /** Geeft de rol van de knop als wij hem afhandelen, of -1 als hij naar de app mag. */
+    /** Returns the role of the button if we handle it, or -1 if it may go to the app. */
     private int pressed(KeyEvent e, int k) {
         if (k == KeyEvent.KEYCODE_BUTTON_MODE || k == KeyEvent.KEYCODE_HOME
                 || (k == KeyEvent.KEYCODE_ESCAPE && e.isCtrlPressed())) {
             homeLong = false;
-            closing.expect(null); // je gaat zelf weg, de app blijft open
+            closing.expect(null); // you leave yourself, the app stays open
             if (k == KeyEvent.KEYCODE_BUTTON_MODE) handler.postDelayed(holdHome, HOLD);
             return k;
         }
         if (!fromPad(e)) {
-            // Een echt toetsenbord neemt het vanzelf over.
+            // A real keyboard takes over by itself.
             if (e.getDeviceId() != KeyCharacterMap.VIRTUAL_KEYBOARD && KeyEvent.keyCodeToString(k) != null
                     && !e.isSystem()) {
                 closeKeyboard();
@@ -519,19 +522,19 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             }
             return -1;
         }
-        if (TvActivity.focused) return -1; // het tv-scherm regelt dit zelf
+        if (TvActivity.focused) return -1; // the TV screen arranges this itself
         if (keyboard != null) {
             int role = buttons.keyboardRole(k);
             if (role == KeyEvent.KEYCODE_BUTTON_A && cursorShown && !overKeyboard()) { startClick(); return role; }
             if (role == 0 || keyboardKey(role)) return role;
             return Buttons.media(this, buttons.action(k)) ? 0 : -1;
         }
-        // In games blijven alle knoppen van de game, behalve als je daar de joystick-muis koos.
+        // In games, all buttons belong to the game, except if you chose the joystick mouse there.
         if (game && !pad.stickIsMouse) return -1;
         return inApp(k, buttons.action(k));
     }
 
-    /** Een knop in een gewone app. Taken die daar niets betekenen, laten we aan de app over. */
+    /** A button in an ordinary app. We leave tasks that mean nothing there to the app. */
     private int inApp(int k, int action) {
         switch (action) {
             case Buttons.OPEN:
@@ -571,7 +574,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     }
 
-    /** Xbox-knop ingedrukt houden: joystick-muis aan of uit in deze app. */
+    /** Holding the Xbox button: joystick mouse on or off in this app. */
     private final Runnable holdHome = new Runnable() {
         @Override public void run() {
             homeLong = true;
@@ -594,7 +597,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (pad != null && motionSources != 0 && Pad.isStick(e)) { Rumble.from(e); pad.feed(e); }
     }
 
-    // ---------------------------------------------------------------- joystick-muis
+    // ---------------------------------------------------------------- joystick mouse
 
     private final Pad.Listener padListener = new Pad.Listener() {
         @Override public void pointer(float dx, float dy) {
@@ -624,17 +627,17 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     };
 
-    /** In de volgorde van PHONE_BUTTONS: omhoog, omlaag, links, rechts. */
+    /** In the order of PHONE_BUTTONS: up, down, left, right. */
     private static final int[] WAYS = {View.FOCUS_UP, View.FOCUS_DOWN, View.FOCUS_LEFT, View.FOCUS_RIGHT};
 
     private void arrowInApp(int i) {
         if (Can.keys()) performGlobalAction(PHONE_ACTIONS[i]); else nodes().arrow(WAYS[i]);
     }
 
-    /** YouTube opent een video niet met de OK-toets, wel met een tik. Dat geldt niet voor YouTube op een echte tv. */
+    /** YouTube doesn't open a video with the OK key, but it does with a tap. That doesn't apply to YouTube on a real TV. */
     private boolean wantsTouch() { return Can.gestures() && reads() && youtube(front); }
 
-    /** Niet elke app meldt zich als ze terugkomt, dus kijken we bij OK ook wie er echt vooraan staat. */
+    /** Not every app reports itself when it comes back, so with OK we also look who is really in front. */
     private boolean youtubeHere() {
         if (!Can.gestures() || !reads()) return false;
         android.view.accessibility.AccessibilityNodeInfo r = nodes().root();
@@ -645,7 +648,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private int okTry;
 
-    /** OK in een andere app: op wat daar gekozen is. */
+    /** OK in another app: on what is selected there. */
     private void okInApp() {
         okTry++;
         if (youtubeHere()) {
@@ -661,8 +664,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     /**
-     * Een druk langs de weg voor hulpdiensten, dan een tik, tot er iets verandert. Na de pijltjes gebruikt YouTube de eerste tik niet,
-     * gezien op een Tab S7 FE; daarom nog eens, en ten slotte op een andere plaats.
+     * A press through the accessibility route, then a tap, until something changes. After the arrows, YouTube doesn't
+     * use the first tap, seen on a Tab S7 FE; so once more, and finally in another place.
      */
     private final class OkPress implements Runnable {
         private static final int WORKS = 1000;
@@ -692,7 +695,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return nodes;
     }
 
-    /** Bereidt tekenen op het DeX-scherm voor. */
+    /** Prepares drawing on the DeX display. */
     private boolean screen() {
         int target = targetDisplay();
         if (target < 0) return false;
@@ -701,7 +704,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         Display d = getSystemService(DisplayManager.class).getDisplay(target);
         if (d == null) return false;
         screenId = target;
-        // Voor Android 11 mag enkel de dienst zelf op het hoofdscherm tekenen; op een tweede scherm gaat het als gewone laag.
+        // Before Android 11, only the service itself may draw on the main display; on a second display it works as an ordinary layer.
         screen = Can.sdk < 30 && target == Display.DEFAULT_DISPLAY ? this : createDisplayContext(d);
         windows = (WindowManager) screen.getSystemService(WINDOW_SERVICE);
         measure(d);
@@ -743,16 +746,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         SurfaceLayer l = surfaces.remove(v);
         if (l != null) { l.remove(); return; }
         if (v.getParent() instanceof android.view.ViewGroup) { ((android.view.ViewGroup) v.getParent()).removeView(v); return; }
-        try { windows.removeViewImmediate(v); } catch (RuntimeException e) { Log.w("Vistryx", "Venster was al weg", e); }
+        try { windows.removeViewImmediate(v); } catch (RuntimeException e) { Log.w("Vistryx", "Window was already gone", e); }
     }
 
-    /** De reden van Android zelf; daar staat geen naam van een app of toestel in. */
+    /** The reason from Android itself; it contains no name of an app or device. */
     private static String why(RuntimeException e) {
         String m = String.valueOf(e.getMessage()).replaceAll("@[0-9a-f]+", "");
         return e.getClass().getSimpleName() + ": " + (m.length() > 120 ? m.substring(0, 120) : m);
     }
 
-    /** Weigerde Android ons venster op dit scherm? Dan niet bij elke muisbeweging opnieuw proberen; pas als DeX opnieuw start. */
+    /** Did Android refuse our window on this display? Then don't try again with every mouse movement; only when DeX starts again. */
     private boolean refused, noSurface, inOurs, toldRefused;
     private final java.util.Map<View, SurfaceLayer> surfaces = new java.util.HashMap<View, SurfaceLayer>();
 
@@ -760,7 +763,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     SurfaceLayer.Pane pane() { return new SurfaceLayer.Pane(); }
 
-    /** Zie SurfaceLayer: een laag zonder venster, vanaf Android 14. */
+    /** See SurfaceLayer: a layer without a window, from Android 14 on. */
     private boolean addSurface(View v, WindowManager.LayoutParams p) {
         if (Can.sdk < 34 || noSurface) return false;
         try {
@@ -781,12 +784,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     }
 
-    /** Staat dit echt op de tv? */
+    /** Is this really on the TV? */
     private boolean placed(View v) { return v != null && (surfaces.containsKey(v) || v.isAttachedToWindow() && v.isShown()); }
 
     private String layerState = "";
 
-    /** Aanvaard is nog niet getoond: noteer of de laag echt getekend werd, enkel als dat verandert. */
+    /** Accepted is not yet shown: note whether the layer was really drawn, only if that changes. */
     private void checkLayer(final View v) {
         final boolean[] drawn = {false};
         v.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -802,7 +805,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }, 350);
     }
 
-    /** Boven alles, of zonder toestemming daarvoor enkel in ons eigen scherm. */
+    /** Above everything, or without permission for that only in our own screen. */
     private void add(View v, WindowManager.LayoutParams p) {
         if (Can.layers(this)) {
             if (!refused) try {
@@ -823,7 +826,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 toldRefused = true;
                 tell(t("overlay.unavailable"));
             }
-            throw new IllegalStateException("Geen laag boven andere apps");
+            throw new IllegalStateException("No layer above other apps");
         }
         FrameLayout.LayoutParams f = new FrameLayout.LayoutParams(p.width, p.height, Gravity.TOP | Gravity.LEFT);
         f.leftMargin = p.x;
@@ -857,9 +860,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             try {
                 add(f, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
             } catch (RuntimeException e) {
-                Log.w("Vistryx", "Kon de muispijl niet tonen", e);
+                Log.w("Vistryx", "Could not show the pointer", e);
                 if (!refused) Report.log("pointer layer failed: " + e.getClass().getSimpleName());
-                dropScreen(); // de volgende keer opnieuw beginnen
+                dropScreen(); // start again the next time
                 return false;
             }
             cursorLayer = f;
@@ -879,13 +882,13 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         guard(false);
         cursorShown = fresh = false;
         handler.removeCallbacks(hideLater);
-        // De hele laag, want een onzichtbaar venster over het scherm kost ook rekenkracht, bijvoorbeeld in een game.
+        // The whole layer, because an invisible window across the screen also costs computing power, for example in a game.
         if (cursorLayer != null) cursorLayer.setVisibility(View.GONE);
     }
 
     private final Runnable longClick = new Runnable() {
         @Override public void run() {
-            if (Math.hypot(cx - downX, cy - downY) > 8 * u) return; // slepen
+            if (Math.hypot(cx - downX, cy - downY) > 8 * u) return; // dragging
             heldLong = true;
             tap(downX, downY, true);
         }
@@ -903,7 +906,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private void endClick() {
         handler.removeCallbacks(longClick);
-        if (!clicking) return; // A was een toets op ons toetsenbord
+        if (!clicking) return; // A was a key on our keyboard
         clicking = false;
         if (heldLong || !screen()) return;
         lastA = SystemClock.uptimeMillis();
@@ -914,7 +917,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private void swipeScroll(float x, float y) {
         if (cx < 0) return;
         float len = height * .22f;
-        // Wegblijven van de rand, anders opent Android daar zijn eigen balken.
+        // Stay away from the edge, or Android opens its own bars there.
         float mx = width * .06f, my = height * .08f;
         float dx = Math.abs(x) > Math.abs(y) ? -x * len : 0, dy = dx == 0 ? -y * len : 0;
         float sx = clamp(cx, mx + Math.max(0, -dx), width - mx - Math.max(0, dx));
@@ -937,18 +940,18 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (Can.gestures()) gesture(x1, y1, x2, y2, 350, null);
     }
 
-    // ---------------------------------------------------------------- één muis tegelijk
+    // ---------------------------------------------------------------- one mouse at a time
 
     /**
-     * Een usb-muis heeft haar eigen pijl, van Android. Bewegen wij de onze, dan vangt onze laag even alle muisbewegingen op:
-     * erboven is de pijl van Android onzichtbaar, en zodra de usb-muis beweegt, weten we waar ze is en verdwijnt de onze.
-     * Tikken en vegen moeten door de laag heen, dus daarvoor gaat ze telkens open.
+     * A USB mouse has its own pointer, from Android. When we move ours, our layer catches all mouse movements for a
+     * moment: above it, Android's pointer is invisible, and as soon as the USB mouse moves, we know where it is and
+     * ours disappears. Taps and swipes have to go through the layer, so it opens for those every time.
      */
     private boolean guarding, fresh;
     private float mouseX = Float.NaN, mouseY;
     private long guardedAt, busyUntil;
     private Runnable last;
-    /** Zo lang duurt het voor Android weet dat onze laag weer open is. */
+    /** It takes this long for Android to know that our layer is open again. */
     private static final int OPEN = 100;
 
     private final Runnable guardLater = new Runnable() { @Override public void run() { if (cursorShown) guard(true); } };
@@ -967,7 +970,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (on) {
             long wait = busyUntil - SystemClock.uptimeMillis();
             if (wait > 0) { handler.postDelayed(guardLater, wait); return; }
-            // Op het scherm van een tablet zelf zou de laag je vingers tegenhouden.
+            // On the screen of a tablet itself, the layer would block your fingers.
             if (Can.sdk < 30 || !Can.second || keyboard != null || !mouseConnected()) return;
             mouseX = Float.NaN;
             guardedAt = SystemClock.uptimeMillis();
@@ -975,15 +978,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         WindowManager.LayoutParams p = (WindowManager.LayoutParams) cursorLayer.getLayoutParams();
         if (on) p.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else p.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try { windows.updateViewLayout(cursorLayer, p); guarding = on; }
-        catch (RuntimeException e) { Log.w("Vistryx", "Kon de laag van de muispijl niet aanpassen", e); }
+        catch (RuntimeException e) { Log.w("Vistryx", "Could not change the layer of the pointer", e); }
     }
 
-    /** De usb-muis boven onze laag. */
+    /** The USB mouse above our layer. */
     private boolean usbMouse(MotionEvent e) {
         if (!e.isFromSource(InputDevice.SOURCE_MOUSE)) return false;
         float x = e.getRawX(), y = e.getRawY();
         int a = e.getActionMasked();
-        // Het eerste bericht komt van Android zelf, omdat er iets onder de stilstaande muis kwam.
+        // The first message comes from Android itself, because something came under the mouse while it stood still.
         if (Float.isNaN(mouseX) && (a == MotionEvent.ACTION_HOVER_ENTER || a == MotionEvent.ACTION_HOVER_MOVE)) {
             mouseX = x;
             mouseY = y;
@@ -995,7 +998,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return true;
     }
 
-    /** De usb-muis is aan zet: onze pijl weg, en straks weer vanaf haar plaats. */
+    /** It is the USB mouse's turn: our pointer goes away, and later starts again from its place. */
     private void usbMoved(float x, float y) {
         Report.pointer("USB mouse");
         if (screenId < 0 || clicking || dragging) return;
@@ -1004,10 +1007,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         cy = Math.max(0, Math.min(height - 1, y));
     }
 
-    /** Ons eigen tv-scherm ziet de usb-muis zelf. */
+    /** Our own TV screen sees the USB mouse itself. */
     static void usbMouseAt(float x, float y) { if (instance != null) instance.usbMoved(x, y); }
 
-    /** Een tik van ons bleef toch in onze eigen laag hangen: openen en één keer opnieuw. */
+    /** A tap of ours got stuck in our own layer after all: open it and try again once. */
     private boolean caught(MotionEvent e) {
         if (usbMouse(e)) return true;
         if (e.getActionMasked() != MotionEvent.ACTION_UP) return true;
@@ -1047,7 +1050,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, ms)).build(), cb, handler);
     }
 
-    // ---------------------------------------------------------------- andere apps op volledig scherm
+    // ---------------------------------------------------------------- other apps in full screen
 
     private final AppWindow appWindow = new AppWindow(new AppWindow.Screen() {
         @Override public Rect place(int window) { return placeOf(window); }
@@ -1074,24 +1077,24 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return d == null ? 1 : createDisplayContext(d).getResources().getDisplayMetrics().density;
     }
 
-    /** Ligt onze laag met de muispijl er, dan moet die eerst opzij. */
+    /** If our layer with the pointer is there, that has to move aside first. */
     private boolean tapTv(float x, float y) { return guarding && screenId == targetDisplay() ? gesture(x, y, x, y, 50, null) : tapOn(targetDisplay(), x, y); }
 
-    /** We openen nu een app. Geeft false als de dienst ze niet groot kan maken. */
+    /** We are opening an app now. Returns false if the service can't make it big. */
     static boolean expectApp(String pkg) {
         if (instance == null || !Can.newDex() || instance.targetDisplay() <= Display.DEFAULT_DISPLAY) return false;
         instance.appWindow.expect(pkg);
         return true;
     }
 
-    /** Over het kleine venster hooguit zo lang; komt er geen venster, dan zo lang; en Samsungs eigen overgang naar groot is dan ook klaar. */
+    /** At most this long over the small window; if no window comes, this long; and Samsung's own transition to big is done by then too. */
     private static final int COVER = 2000, NOTHING = 5000, SETTLED = 120;
     private OpeningView opening;
     private boolean openedLarge;
 
     /**
-     * Verbergt met de zwevende kaart dat een app eerst in een klein venster opent. Tikken gaan er gewoon door, ook die op
-     * Samsungs knop. Geeft false als dat hier niet kan of niet nodig is; dan groeit de tegel gewoon uit.
+     * Uses the floating card to hide that an app first opens in a small window. Taps simply go through it, also the one
+     * on Samsung's button. Returns false if that isn't possible or needed here; then the tile simply grows.
      */
     static boolean cover(App a, android.graphics.RectF from) { return instance != null && instance.showOpening(a, from); }
 
@@ -1099,12 +1102,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private boolean showCard(final App a, android.graphics.RectF from, String text, int longest, boolean closes) {
         removeOpening();
-        // Draait DeX op het toestel zelf, dan bedekt de kaart enkel de pagina waarmee we een app sluiten.
+        // If DeX runs on the device itself, the card only covers the page with which we close an app.
         if (targetDisplay() < (closes ? Display.DEFAULT_DISPLAY : Display.DEFAULT_DISPLAY + 1) || !screen()) return false;
         final OpeningView v = new OpeningView(screen, text, a.card, a.color, from, u, width, height);
         if (closes) v.closes();
         try { add(v, layer(width, height, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)); }
-        catch (RuntimeException e) { Log.w("Vistryx", "Kon de openingsanimatie niet tonen", e); Report.log("card: not shown, " + why(e)); return false; }
+        catch (RuntimeException e) { Log.w("Vistryx", "Could not show the opening animation", e); Report.log("card: not shown, " + why(e)); return false; }
         opening = v;
         openedLarge = false;
         handler.postDelayed(uncover, longest);
@@ -1132,10 +1135,10 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     };
 
-    /** De app kwam niet, of we staan zelf weer vooraan. */
+    /** The app didn't come, or we are in front again ourselves. */
     static void uncover() { if (instance != null && !instance.covering()) instance.uncover.run(); }
 
-    /** De kaart van het sluiten bedekt de pagina van Android en beslist zelf wanneer ze weggaat. */
+    /** The card for closing covers Android's page and decides itself when it goes away. */
     private boolean covering() { return toClose != null || opening != null && opening.isClosing(); }
 
     private void removeOpening() {
@@ -1146,7 +1149,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         opening = null;
     }
 
-    // ---------------------------------------------------------------- een app sluiten
+    // ---------------------------------------------------------------- closing an app
 
     private App toClose;
     private final CloseApp closer = new CloseApp(new CloseApp.Screen() {
@@ -1155,7 +1158,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             appWindow.stop();
             Intent i = page ? page(toClose) : App.intent(toClose.component, true);
             try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.fullscreen(DexHomeService.this, targetDisplay())); return true; }
-            catch (RuntimeException e) { Log.w("Vistryx", "Kon de app niet sluiten", e); return false; }
+            catch (RuntimeException e) { Log.w("Vistryx", "Could not close the app", e); return false; }
         }
         @Override public Rect place(int window) { return placeOf(window); }
         @Override public Rect size() { return tvSize(); }
@@ -1169,7 +1172,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     }, handler);
 
-    /** De pagina van Android over deze app, met de knop Gedwongen stoppen. */
+    /** Android's page about this app, with the Force stop button. */
     static Intent page(App a) {
         return new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", a.component.getPackageName(), null)).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
     }
@@ -1179,20 +1182,20 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return i != null && (i.getCapabilities() & AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT) != 0;
     }
 
-    /** Mogen we weten welke vensters er staan? Op Android 8 tot 10 vragen we dat niet. */
+    /** May we know which windows there are? On Android 8 to 10 we don't ask for that. */
     private boolean seesWindows() {
         AccessibilityServiceInfo i = Can.sdk < 30 ? null : getServiceInfo();
         return i != null && reads() && (i.flags & AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS) != 0;
     }
 
-    /** Sluit deze app achter de zwevende kaart. Geeft false als de dienst dat op dit toestel niet mag of kan. */
+    /** Closes this app behind the floating card. Returns false if the service may not or cannot do that on this device. */
     static boolean close(App a, android.graphics.RectF from) { return instance != null && instance.closeNow(a, from); }
 
     private boolean closeNow(App a, android.graphics.RectF from) {
         if (targetDisplay() < 0 || !reads()) return false;
-        if (toClose != null) return true; // al bezig
+        if (toClose != null) return true; // already busy
         toClose = a;
-        // Ook als animaties uitstaan, dan zonder vlucht: hier dient de kaart om de pagina van Android te bedekken.
+        // Also if animations are off, then without the flight: here the card serves to cover Android's page.
         boolean covered = showCard(a, android.animation.ValueAnimator.areAnimatorsEnabled() ? from : null, t("appWindow.closing", a.label), 9000, true);
         Report.log("close: " + (covered ? "card on top" : "no card") + ", animations " + android.animation.ValueAnimator.areAnimatorsEnabled());
         final String pkg = a.component.getPackageName();
@@ -1222,15 +1225,18 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             handler.post(uncoverHome);
             return;
         }
-        // Dan kan je het zelf op de pagina van Android.
-        try { startActivity(page(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.fullscreen(this, target)); } catch (RuntimeException e) { Log.w("Vistryx", "Geen App-info", e); }
+        // Then you can do it yourself on Android's page.
+        try { startActivity(page(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.fullscreen(this, target)); } catch (RuntimeException e) { Log.w("Vistryx", "No App info", e); }
         uncoverIn(400);
         tell(t("appWindow.tapForceStop", a.label));
     }
 
     private long backSince, doneSince;
 
-    /** De kaart gaat pas weg als ons startscherm eronder klaar is, anders zie je Instellingen nog even. */
+    /**
+     * The card only goes away when our home screen below it is ready, otherwise you would still see Settings for a
+     * moment.
+     */
     private final Runnable uncoverHome = new Runnable() {
         @Override public void run() {
             if (opening == null || toClose != null) return;
@@ -1254,7 +1260,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return n == null ? null : n.getPackageName();
     }
 
-    /** Een melding van de app zelf, binnen haar venster: de titelbalk blijft dan vrij. Android rekent bij zo'n melding soms de rand van het venster mee. */
+    /** A message of the app itself, inside its window: then the title bar stays free. With such a message, Android sometimes includes the border of the window. */
     private boolean partOf(android.view.accessibility.AccessibilityWindowInfo message, android.view.accessibility.AccessibilityWindowInfo app) {
         Rect in = new Rect(), out = new Rect();
         message.getBoundsInScreen(in);
@@ -1264,12 +1270,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         boolean inside = out.contains(in);
         CharSequence a = owner(message), b = owner(app);
         if (a == null || b == null) return inside;
-        // Van een andere app, zoals een vraag om toestemming: enkel als ze de titelbalk niet raakt.
+        // From another app, such as a question for permission: only if it doesn't touch the title bar.
         if (!a.toString().contentEquals(b)) return inside && in.top >= top + 40;
         return inside || !a.toString().equals(getPackageName());
     }
 
-    /** Zie AppWindow.Screen. De titelbalk is een smal venster van het systeem boven de melding. */
+    /** See AppWindow.Screen. The title bar is a narrow window of the system above the message. */
     @android.annotation.TargetApi(30)
     Rect behindMessage(String app) {
         android.view.accessibility.AccessibilityWindowInfo message = null;
@@ -1304,7 +1310,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return b.length() == 0 ? "no windows" : b.toString();
     }
 
-    /** Enkel de plaats van het venster: van wat erin staat vragen we niets op. */
+    /** Only the place of the window: we request nothing of what is in it. */
     @android.annotation.TargetApi(30)
     Rect placeOf(int window) {
         java.util.List<android.view.accessibility.AccessibilityWindowInfo> here = windowsHere();
@@ -1314,7 +1320,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             for (android.view.accessibility.AccessibilityWindowInfo o : here)
                 if (o.getLayer() > w.getLayer() && o.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && (o.isFocused() || o.isActive()) && !partOf(o, w)) return r;
             w.getBoundsInScreen(r);
-            // Android kan de titelbalk hier weglaten, want die is van het systeem. Het buitenste kader van de app telt hem wel mee.
+            // Android can leave out the title bar here, because it belongs to the system. The outer frame of the app does include it.
             android.view.accessibility.AccessibilityNodeInfo frame = w.getRoot();
             if (frame != null) {
                 Rect f = new Rect();
@@ -1326,7 +1332,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return null;
     }
 
-    /** Een tik op om het even welke plaats van een scherm, ook buiten onze eigen vensters. */
+    /** A tap anywhere on a display, also outside our own windows. */
     @android.annotation.TargetApi(30)
     static boolean tapOn(int display, float x, float y) {
         if (instance == null) return false;
@@ -1338,7 +1344,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private GestureDescription.Builder where(GestureDescription.Builder b) { return Can.sdk >= 30 ? b.setDisplayId(screenId) : b; }
 
-    // ---------------------------------------------------------------- schermtoetsenbord
+    // ---------------------------------------------------------------- on-screen keyboard
 
     @Override
     public android.accessibilityservice.InputMethod onCreateInputMethod() {
@@ -1353,7 +1359,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         });
     }
 
-    /** Voor Android 13 horen we enkel dat er iets anders gekozen is, niet of je er kan typen. */
+    /** Before Android 13 we only hear that something else is selected, not whether you can type there. */
     private void fieldMoved(final boolean other) {
         handler.removeCallbacks(lookAtField);
         if (other && remote != null) remote.newField();
@@ -1367,12 +1373,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     };
 
-    /** Kan er nu getypt worden in een andere app? */
+    /** Can you type in another app now? */
     boolean hasField() { return Can.keys() ? textField() != null : nodes().field() != null; }
 
     private final Runnable closeLater = new Runnable() { @Override public void run() { closeKeyboard(); tellField(); } };
 
-    /** Het actieve tekstveld, of null. */
+    /** The active text field, or null. */
     EditorInfo textField() {
         if (!Can.keys()) return null;
         android.accessibilityservice.InputMethod m = getInputMethod();
@@ -1381,7 +1387,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return e == null || e.inputType == InputType.TYPE_NULL ? null : e;
     }
 
-    /** Enkel openen als de controller net gebruikt is; met een echt toetsenbord blijft het weg. */
+    /** Only open if the controller was just used; with a real keyboard it stays away. */
     private void fieldChosen() {
         if (store == null || !store.padKeyboard() || keyboard != null || TvActivity.focused) return;
         if (SystemClock.uptimeMillis() - lastA > CLICK_TO_FIELD) return;
@@ -1407,16 +1413,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         });
         keyboardPlace = layer(v.wantWidth(), v.wantHeight(), 0);
         keyboardPlace.x = (width - v.wantWidth()) / 2;
-        // Koos je met de muis een veld onderaan, dan komt het toetsenbord bovenaan.
+        // If you chose a field at the bottom with the mouse, the keyboard comes at the top.
         place(cursorShown && cy > height * .55f);
         try {
             add(v, keyboardPlace);
         } catch (RuntimeException e) {
-            Log.w("Vistryx", "Kon het toetsenbord niet tonen", e);
+            Log.w("Vistryx", "Could not show the keyboard", e);
             return;
         }
         keyboard = v;
-        // De muispijl moet boven het toetsenbord liggen.
+        // The pointer has to be above the keyboard.
         boolean shown = cursorShown;
         remove(cursorLayer);
         cursorLayer = null;
@@ -1446,7 +1452,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 && cy >= keyboardPlace.y && cy < keyboardPlace.y + keyboardPlace.height;
     }
 
-    /** Controllerknoppen zolang het toetsenbord openstaat. */
+    /** Controller buttons as long as the keyboard is open. */
     private boolean keyboardKey(int k) {
         if (!keyboardAct(k)) return false;
         Rumble.play(store, k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT ? Rumble.MOVE : Rumble.TYPE);
@@ -1518,14 +1524,14 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     }
 
-    // ---------------------------------------------------------------- opladen
+    // ---------------------------------------------------------------- charging
 
     private ChargeView chargeView;
     private final Charging charging = new Charging(new Charging.Listener() {
         @Override public void show(int level, boolean full) { showCharging(level, full, 0); }
     });
 
-    /** Linksboven, boven elke app. Tijdens de start van DeX wachten we tot de opstartanimatie voorbij is. */
+    /** At the top left, above every app. During the start of DeX we wait until the startup animation is over. */
     private void showCharging(final int level, final boolean full, final int tries) {
         if (targetDisplay() < 0) return;
         if (Dex.starting() && tries < 8) {
@@ -1539,7 +1545,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             WindowManager.LayoutParams p = layer(v.wantWidth(), v.wantHeight(), WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
             add(v, p);
         } catch (RuntimeException e) {
-            Log.w("Vistryx", "Kon de oplaadmelding niet tonen", e);
+            Log.w("Vistryx", "Could not show the charging message", e);
             chargeView = null;
             return;
         }
@@ -1556,11 +1562,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     // ---------------------------------------------------------------- volume
 
-    /** Android meldt elke wijziging, ook die van een toetsenbord, een andere app of de knoppen van de tablet. */
+    /** Android reports every change, also from a keyboard, another app or the buttons of the tablet. */
     private static final String VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION", MUTE_CHANGED = "android.media.STREAM_MUTE_CHANGED_ACTION",
             VOLUME_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE";
     private VolumeView volumeView;
-    /** Laatst bekende stand in %, en of het geluid gedempt is. */
+    /** Last known level in %, and whether the sound is muted. */
     private int volume;
     private boolean muted;
 
@@ -1568,30 +1574,30 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public void onReceive(Context c, Intent i) {
             if (i.getIntExtra(VOLUME_STREAM, -1) != AudioManager.STREAM_MUSIC) return;
             int before = volume;
-            // Bij de start van DeX wisselt Android zelf van uitgang; dat heb jij niet gedaan.
+            // When DeX starts, Android switches the output itself; you didn't do that.
             if (readVolume() && !Dex.starting()) showVolume(before, 0);
         }
     };
 
-    /** Leest de stand. Geeft true als er iets veranderd is. */
+    /** Reads the level. Returns true if something changed. */
     private boolean readVolume() {
         AudioManager m = getSystemService(AudioManager.class);
         int max = m.getStreamMaxVolume(AudioManager.STREAM_MUSIC), was = volume;
         boolean wasMuted = muted;
         muted = m.isStreamMute(AudioManager.STREAM_MUSIC);
         int now = max <= 0 ? 0 : Math.round(100f * m.getStreamVolume(AudioManager.STREAM_MUSIC) / max);
-        // Gedempt geeft Android 0 terug; de balk blijft dan op de vorige stand staan.
+        // When muted, Android returns 0; the bar then stays at the previous level.
         if (!muted || now > 0) volume = now;
         return volume != was || muted != wasMuted;
     }
 
-    /** Staat DeX aan, en kan de tablet het volume regelen? */
+    /** Is DeX on, and can the tablet control the volume? */
     static boolean showsVolume() {
         DexHomeService s = instance;
         return s != null && s.targetDisplay() >= 0 && !s.getSystemService(AudioManager.class).isVolumeFixed();
     }
 
-    /** Na een druk op een volumeknop, ook als het al op 0% of 100% stond. way: 1 luider, -1 stiller, 0 dempen. */
+    /** After a press on a volume button, also if it was already at 0% or 100%. way: 1 louder, -1 quieter, 0 mute. */
     static void volumePressed(int way) {
         DexHomeService s = instance;
         if (s == null) return;
@@ -1613,11 +1619,11 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             try {
                 WindowManager.LayoutParams p = layer(v.wantWidth(), v.wantHeight(), WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
                 if (chargeView != null && ((WindowManager.LayoutParams) chargeView.getLayoutParams()).x == 0) {
-                    p.y = Math.round(132 * width / 1920f); // onder de oplaadmelding
+                    p.y = Math.round(132 * width / 1920f); // below the charging message
                 }
                 add(v, p);
             } catch (RuntimeException e) {
-                Log.w("Vistryx", "Kon het volume niet tonen", e);
+                Log.w("Vistryx", "Could not show the volume", e);
                 return;
             }
             volumeView = v;
@@ -1627,13 +1633,13 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     VolumeView volumeForTest() { return volumeView; }
 
-    // ---------------------------------------------------------------- gsm als afstandsbediening
+    // ---------------------------------------------------------------- phone as a remote
 
-    /** De afstandsbediening terwijl ze loopt, of null. */
+    /** The remote while it is running, or null. */
     static Remote remote() { return instance == null ? null : instance.remote; }
     static String remoteError() { return instance == null ? null : instance.remoteError; }
 
-    /** Loopt enkel terwijl DeX actief is en jij ze aanzette. */
+    /** Only runs while DeX is active and you turned it on. */
     private void updateRemote() {
         if (!store.remote() || targetDisplay() < 0) { stopRemote(); return; }
         if (remote == null) {
@@ -1641,7 +1647,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 remote = new Remote(this, store, handler, remoteHost);
                 remoteError = null;
             } catch (java.io.IOException e) {
-                Log.w("Vistryx", "Afstandsbediening start niet", e);
+                Log.w("Vistryx", "The remote does not start", e);
                 remoteError = t("phone.remoteCouldNotStart");
                 return;
             }
@@ -1651,7 +1657,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         tellField();
     }
 
-    /** Opent het aan/uit-menu van Android. False: de dienst staat uit. */
+    /** Opens Android's power menu. False: the service is off. */
     static boolean powerOff() {
         if (instance == null) return false;
         instance.powerMenu();
@@ -1659,8 +1665,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
 
     /**
-     * Het menu van Android zelf. Een app kan niet kiezen op welk scherm het komt: gewone Android neemt het hoofdscherm, dus de tablet.
-     * Merken we het niet op de tv, dan zeggen we daar waar je moet kijken.
+     * The menu of Android itself. An app can't choose on which display it comes: ordinary Android uses the main
+     * display, so the tablet. If we don't notice it on the TV, we say there where you have to look.
      */
     private void powerMenu() {
         menuOnTv = false;
@@ -1689,7 +1695,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private final Remote.Host remoteHost = new Remote.Host() {
         @Override public void command(String line) {
-            try { obey(line); } catch (IllegalArgumentException e) { Log.w("Vistryx", "Onbekende opdracht van de gsm"); }
+            try { obey(line); } catch (IllegalArgumentException e) { Log.w("Vistryx", "Unknown command from the phone"); }
         }
 
         @Override public void pin(String name, String pin) {
@@ -1721,14 +1727,14 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private View pinUnder;
     private boolean pinFailed;
 
-    /** Naam van de gsm en pincode, voor het scherm op het toestel zelf; null als niemand koppelt. */
+    /** Name of the phone and PIN, for the screen on the device itself; null if nobody is pairing. */
     static String[] pin() { return instance == null || instance.pinCode == null ? null : new String[] {instance.pinName, instance.pinCode}; }
 
     private final Runnable pinAgain = new Runnable() { @Override public void run() { placePin(); } };
 
     private void removePin() {
         handler.removeCallbacks(checkPin);
-        // In ons eigen scherm kan ze al weg zijn, als dat opnieuw opgebouwd werd.
+        // In our own screen it may already be gone, if that was built again.
         if (pinIn == null || pinView != null && pinView.getParent() != null) remove(pinView);
         pinView = null;
         pinIn = null;
@@ -1736,18 +1742,18 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         pinUnder = null;
     }
 
-    /** Ons tv-scherm als het nu echt te zien is op het DeX-scherm. */
+    /** Our TV screen if it is really visible on the DeX display now. */
     private TvActivity visibleScreen() {
         TvActivity a = TvActivity.current;
         return a != null && TvActivity.resumed && TvActivity.shownOn == targetDisplay() && !a.isFinishing() ? a : null;
     }
 
-    /** Ons scherm kwam in beeld, ging weg of werd opnieuw opgebouwd. */
+    /** Our screen came into view, went away or was built again. */
     static void screenChanged() { if (instance != null && instance.pinCode != null) instance.placePin(); }
 
     /**
-     * Zet de pincode waar je ze zeker ziet: in ons eigen scherm als dat open is, en anders in een laag boven de andere app.
-     * Op een Tab S7 FE (Android 14) kwam er met enkel die laag soms niets op de tv.
+     * Puts the PIN where you are sure to see it: in our own screen if that is open, and otherwise in a layer above the
+     * other app. On a Tab S7 FE (Android 14), with only that layer, sometimes nothing appeared on the TV.
      */
     private void placePin() {
         if (pinCode == null) return;
@@ -1760,7 +1766,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (screen()) pinView = box(null, 190, PIN_SIZES, pinLines());
             if (pinView == null) { dropScreen(); if (screen()) pinView = box(null, 190, PIN_SIZES, pinLines()); }
         }
-        // Is ons scherm wel te zien maar niet aan zet, dan staat ze ook daar: van de laag weten we niet zeker of je ze ziet.
+        // If our screen is visible but not active, it is there too: with the layer we can't be sure you see it.
         TvActivity under = in == null && TvActivity.shownOn == targetDisplay() ? TvActivity.started : null;
         if (under != null && !under.isFinishing()) pinUnder = box(under, 190, PIN_SIZES, pinLines());
         Report.log("pin: " + (in != null ? "in our own screen" : (pinView == null ? "not shown" : "above the app") + (pinUnder != null ? ", also in our own screen" : "")) + ", display " + targetDisplay());
@@ -1774,7 +1780,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 t("phone.enterPin")};
     }
 
-    /** Staat ze er echt? Zo niet, dan nog eens, en daarna openen we ons eigen scherm om ze daar te tonen. */
+    /** Is it really there? If not, try once more, and after that we open our own screen to show it there. */
     private final Runnable checkPin = new Runnable() {
         @Override public void run() {
             if (pinCode == null) return;
@@ -1786,7 +1792,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     };
 
-    /** Een venster met drie regels in het midden van de tv, in ons eigen scherm of boven alles; null als dat niet lukt. */
+    /** A window with three lines in the middle of the TV, in our own screen or above everything; null if that fails. */
     private View box(TvActivity in, int high, float[] sizes, String... lines) {
         Theme th = Theme.of(this, store);
         Context c = in != null ? in : screen;
@@ -1823,7 +1829,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             add(l, p);
             return l;
         } catch (RuntimeException e) {
-            Log.w("Vistryx", "Kon het venster niet tonen", e);
+            Log.w("Vistryx", "Could not show the window", e);
             Report.log("layer above apps failed: " + e.getClass().getSimpleName());
             return null;
         }
@@ -1831,7 +1837,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     View pinForTest() { return pinView; }
 
-    /** Ons eigen scherm als het vooraan staat. Dat krijgt opdrachten rechtstreeks, ook als je net de tablet aanraakte. */
+    /** Our own screen if it is in front. That gets commands directly, also if you just touched the tablet. */
     private TvActivity ourScreen() {
         return TvActivity.current != null && (TvActivity.focused || front.equals(getPackageName())) ? TvActivity.current : null;
     }
@@ -1857,9 +1863,9 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         return clamp(v, lo, hi);
     }
 
-    /** Eén regel van de gsm; de letters staan ook in de gsm-app (Conn.java). Plaatsen zijn een deel van het scherm, 0 tot 1. */
+    /** One line from the phone; the letters are also in the phone app (Conn.java). Positions are a fraction of the screen, 0 to 1. */
     private void obey(String line) {
-        if (line.startsWith("t ")) { // t <aantal wissen> <tekst>
+        if (line.startsWith("t ")) { // t <number to erase> <text>
             int i = line.indexOf(' ', 2);
             if (i < 0) throw new IllegalArgumentException();
             typeFromPhone(Math.max(0, Math.min(500, Integer.parseInt(line.substring(2, i)))), line.substring(i + 1));
@@ -1895,7 +1901,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
     }
 
-    /** Android voert één veeg tegelijk uit; wat intussen bijkomt, zit in de volgende. */
+    /** Android carries out one swipe at a time; what is added in the meantime goes into the next one. */
     private void scrollFromPhone() {
         if (swiping || remote == null || !screen()) return;
         float dx = Math.abs(scrollX) > Math.abs(scrollY) ? scrollX : 0, dy = dx == 0 ? scrollY : 0;
@@ -1903,7 +1909,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (!Can.gestures()) {
             TvActivity tv = ourScreen();
             if (tv != null) { tv.scrollAt(cx, cy, dy); scrollX = scrollY = 0; return; }
-            if (Math.abs(dx + dy) < height * .12f) return; // een app schuift hier telkens een heel stuk
+            if (Math.abs(dx + dy) < height * .12f) return; // an app moves a large step here every time
             scrollX = scrollY = 0;
             nodes().scroll(cx, cy, dx + dy < 0);
             return;
@@ -1920,14 +1926,14 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         });
     }
 
-    /** Er is een andere soort tegels gekozen: een verbonden gsm krijgt ze meteen. */
+    /** Another kind of tiles was chosen: a connected phone gets them right away. */
     static void tilesChanged() { if (instance != null && instance.remote != null) instance.sendApps(); }
 
-    /** De gekozen apps als tegels naar de gsm. */
+    /** The chosen apps as tiles to the phone. */
     private void sendApps() {
         final Remote to = remote;
         final java.util.List<String> ids = store.phoneApps();
-        new Thread("tegels") {
+        new Thread("tiles") {
             @Override public void run() {
                 final java.util.List<byte[]> out = new java.util.ArrayList<byte[]>();
                 for (App a : App.some(getApplicationContext(), ids, 360, 202)) {
@@ -1939,16 +1945,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }.start();
     }
 
-    /** Telt de vragen om de keuzelijst: een nieuwe vraag stopt de beelden van de vorige. */
+    /** Counts the requests for the list of choices: a new request stops the images of the previous one. */
     private volatile int listing;
 
-    /** Alle apps om uit te kiezen op de gsm: eerst de gekozen apps in hun volgorde, dan de rest op naam. De beelden volgen een voor een. */
+    /** All apps to choose from on the phone: first the chosen apps in their order, then the rest by name. The images follow one by one. */
     private void sendChoice() {
         final Remote to = remote;
         final int mine = ++listing;
         final java.util.List<String> chosen = store.phoneApps();
         final boolean own = store.ownPhoneApps();
-        new Thread("keuzelijst") {
+        new Thread("choice-list") {
             @Override public void run() {
                 final java.util.List<String> ids = new java.util.ArrayList<String>();
                 final StringBuilder s = new StringBuilder("choice ").append(own ? 1 : 0);
@@ -1967,7 +1973,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }.start();
     }
 
-    /** "choose" met de ids in volgorde. Enkel echte apps van deze tablet tellen. */
+    /** "choose" with the ids in order. Only real apps of this tablet count. */
     private void choose(String[] p) {
         java.util.Set<String> known = new java.util.HashSet<String>();
         for (String[] a : App.names(this, java.util.Collections.<String>emptyList())) known.add(a[0]);
@@ -1976,7 +1982,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store.phoneApps(out);
     }
 
-    /** Enkel apps die in het tabblad Apps staan. */
+    /** Only apps that are in the Apps tab. */
     private void openApp(String id) {
         ComponentName n = ComponentName.unflattenFromString(id);
         if (n == null || !store.phoneApps().contains(id)) throw new IllegalArgumentException();
@@ -1990,12 +1996,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                     Dex.fullscreen(this, targetDisplay()));
             coverFor(id);
         } catch (RuntimeException e) {
-            Log.w("Vistryx", "Kon de app niet openen", e);
+            Log.w("Vistryx", "Could not open the app", e);
             if (remote != null) remote.tellAll("noapp");
         }
     }
 
-    /** Vanaf de gsm is er geen tegel om vanaf te vertrekken: dan komt de kaart zacht op. Een tegel maken kost tijd, dus niet hier. */
+    /** From the phone there is no tile to start from: then the card fades in. Making a tile takes time, so not here. */
     private void coverFor(final String id) {
         if (!Can.newDex() || !appWindow.waiting()) return;
         final Object now = covering = new Object();
@@ -2009,7 +2015,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
     private Object covering;
 
-    /** Gedeeld op de gsm. Enkel YouTube: in de app, of anders in wat de tablet voor die link gebruikt. */
+    /** Shared on the phone. Only YouTube: in the app, or otherwise in whatever the tablet uses for that link. */
     private void openVideo(String shared) {
         String url = dimattie123.vistryx.link.Video.find(shared);
         if (url == null || !url.equals(shared)) throw new IllegalArgumentException();
@@ -2026,7 +2032,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 startActivity(new Intent(i).setPackage(n == 0 ? "com.google.android.youtube" : null), where);
                 ok = true;
             } catch (RuntimeException e) {
-                Log.w("Vistryx", "Kon de video niet openen", e);
+                Log.w("Vistryx", "Could not open the video", e);
             }
         }
         if (remote != null) remote.tellAll(ok ? "opened" : "noapp");
@@ -2039,14 +2045,15 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         GLOBAL_ACTION_DPAD_RIGHT, GLOBAL_ACTION_DPAD_CENTER, GLOBAL_ACTION_BACK, 0};
     private static final String[] PHONE_MEDIA = {"voldown", "volup", "mute", "play", "prev", "next"};
 
-    /** De speler toont zijn knoppen pas na een tik; hoe lang na die tik we nog eens kijken. Na een druk krijgt de app even om groot te worden. */
+    /** The player only shows its buttons after a tap; how long after that tap we look again. After a press, the app gets a moment to become big. */
     private static final int[] FULL_AGAIN = {300, 400, 500};
     private static final int FULL_WORKS = 1100;
     private int fullTry;
 
     /**
-     * De knop voor volledig scherm van de video zelf, zoals die van YouTube. Sluit ze ook weer: het is dezelfde knop. We tikken er
-     * op zoals een vinger, kijken of er iets veranderde, en proberen het anders nog eens langs de weg voor hulpdiensten.
+     * The full screen button of the video itself, such as the one of YouTube. Also leaves it again: it is the same
+     * button. We tap it like a finger, look whether something changed, and otherwise try again through the
+     * accessibility route.
      */
     private void fullScreenOfVideo() {
         if (ourScreen() != null || !screen()) { fullTry++; remote.tellAll("nofull home"); return; }
@@ -2062,7 +2069,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
 
         private void again(int ms) { handler.postDelayed(this, ms); }
 
-        /** Boven het midden, want daar komt de pauzeknop. */
+        /** Above the middle, because the pause button comes there. */
         private void wake() {
             wakes++;
             looks = 0;
@@ -2082,7 +2089,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             int r = n.fullScreen();
             if (presses > 0) {
                 if (n.fullChanged()) { end(true, "worked"); return; }
-                if (r != Nodes.PRESSED && check) { // de knoppen zijn al weg: nog eens tonen om te zien of hij veranderde
+                if (r != Nodes.PRESSED && check) { // the buttons are already gone: show them again to see whether it changed
                     check = false;
                     if (r == Nodes.HIDDEN) { wake(); return; }
                 }
@@ -2098,7 +2105,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             if (wakes > 0 && ++looks < FULL_AGAIN.length) { again(FULL_AGAIN[looks]); return; }
             if (presses > 0) { end(true, "pressed, could not see the result"); return; }
             boolean playing = getSystemService(AudioManager.class).isMusicActive();
-            // Stonden de knoppen er toch al, dan verdwenen ze door onze tik, en de eerste tik gebruikt een app soms niet. Dus nog eens.
+            // If the buttons were already there, our tap made them disappear, and an app sometimes doesn't use the first tap. So once more.
             if (r == Nodes.HIDDEN && (wakes == 0 ? playing : wakes < 3)) { wake(); return; }
             end(false, playing ? "no button found" : "no button found, nothing playing");
         }
@@ -2107,7 +2114,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private void button(String name) {
         if (name.equals("full")) { fullScreenOfVideo(); return; }
         if (name.equals("home")) {
-            closing.expect(null); // je gaat zelf weg, de app blijft open
+            closing.expect(null); // you leave yourself, the app stays open
             store.paused(false);
             Dex.openTv(this, targetDisplay());
             return;
@@ -2153,7 +2160,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         else if (hasField()) keyboardAction(enter ? KeyboardView.ENTER : KeyboardView.BACKSPACE);
     }
 
-    // ---------------------------------------------------------------- schermen
+    // ---------------------------------------------------------------- displays
 
     @Override public void onDisplayAdded(int id) {
         Report.displays(this, "display " + id + " added");
@@ -2172,16 +2179,16 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     }
     @Override public void onDisplayChanged(int id) {
         if (id != Display.DEFAULT_DISPLAY) Report.changed(this, id);
-        // Eerst gespiegeld en dan pas DeX: het scherm blijft soms hetzelfde.
+        // First mirrored and only then DeX: the display sometimes stays the same.
         if (id != screenId && id != Display.DEFAULT_DISPLAY && Dex.externalDisplay(this) == id) noticeStart(id);
         if (id != screenId) return;
         int w = width, h = height;
         Display d = getSystemService(DisplayManager.class).getDisplay(id);
         if (d == null) return;
         measure(d);
-        if (w != width || h != height) dropScreen(); // andere resolutie: opnieuw opbouwen
+        if (w != width || h != height) dropScreen(); // another resolution: build again
     }
-    /** DeX op het tabletscherm zelf voegt geen scherm toe, maar verandert wel de configuratie. */
+    /** DeX on the tablet screen itself doesn't add a display, but does change the configuration. */
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         if (store == null) return;

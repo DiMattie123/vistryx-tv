@@ -1,11 +1,11 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import org.junit.runner.*;
 import org.junit.runner.manipulation.Filter;
 
-/** One <klasse> <deel>/<aantal> of <naam,naam>: draait een deel van de tests, zodat ze naast elkaar kunnen lopen. */
+/** One <class> <part>/<count> or <name,name>: runs a part of the tests, so they can run side by side. */
 public class One {
     public static void main(String[] a) throws Exception {
         final String w = a[1];

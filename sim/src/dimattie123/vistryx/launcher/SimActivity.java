@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -19,7 +19,7 @@ import android.widget.TextView;
 import dimattie123.vistryx.link.Language;
 import dimattie123.vistryx.remote.RemoteActivity;
 
-/** Kies een toestel en bekijk de schermen van VISTRYX TV en de afstandsbediening zoals ze zich daar aanpassen. Zonder DeX, dienst of netwerk. */
+/** Choose a device and view the screens of VISTRYX TV and the remote as they adapt to it. Without DeX, service or network. */
 public final class SimActivity extends Activity {
     private static final int TEXT = 0xFFE8EAED, GREY = 0xFFB4B9C2, CARD = 0xFF1C2029, BLUE = 0xFF8AB4F8, GREEN = 0xFF81C995, AMBER = 0xFFFDD663, RED = 0xFFF28B82;
     private LinearLayout box;

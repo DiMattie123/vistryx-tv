@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13 tot 15. Het leesrecht dient om een app te sluiten (zie CloseApp): dan zoekt de dienst Gedwongen stoppen in Instellingen. En voor de knop op de gsm voor volledig scherm van een video (Nodes.fullScreen). -->
+<!-- Android 13 to 15. The permission to read is for closing an app (see CloseApp): the service then looks for Force
+     stop in Settings. And for the button on the phone for full screen of a video (Nodes.fullScreen). -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewFocused"
     android:accessibilityFeedbackType="feedbackGeneric"

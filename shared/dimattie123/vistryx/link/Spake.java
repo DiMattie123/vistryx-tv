@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.link;
 
@@ -9,8 +9,9 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 
 /**
- * SPAKE2 over edwards25519, precies zoals BoringSSL (crypto/curve25519/spake25519.c), omdat Android dat bij het koppelen
- * met een code gebruikt. Het koppelen van een gsm (Pair) gebruikt het ook. Beide kanten bewijzen dat ze de code kennen, zonder ze te versturen.
+ * SPAKE2 over edwards25519, exactly like BoringSSL (crypto/curve25519/spake25519.c), because Android uses that for
+ * pairing with a code. Pairing a phone (Pair) uses it too. Both sides prove that they know the code, without sending
+ * it.
  */
 public final class Spake {
     private static final BigInteger P = BigInteger.ONE.shiftLeft(255).subtract(BigInteger.valueOf(19));
@@ -27,10 +28,10 @@ public final class Spake {
     private final boolean alice;
     private final byte[] me, other, hash;
     private final BigInteger secret, password;
-    /** Wat naar de andere kant gaat. */
+    /** What goes to the other side. */
     public final byte[] message;
 
-    /** De gsm of computer die koppelt is alice, het toestel waarmee gekoppeld wordt is bob. */
+    /** The phone or computer that pairs is alice, the device that is paired with is bob. */
     public Spake(boolean alice, byte[] me, byte[] other, byte[] pass) throws GeneralSecurityException {
         this.alice = alice;
         this.me = me;
@@ -45,7 +46,7 @@ public final class Spake {
         message = encode(add(times(BASE, secret), times(alice ? M : N, password)));
     }
 
-    /** De gedeelde sleutel van 64 bytes. Bij een foute code hebben beide kanten een andere. */
+    /** The shared key of 64 bytes. With a wrong code, both sides have a different one. */
     public byte[] key(byte[] theirs) throws GeneralSecurityException {
         BigInteger[] mask = times(alice ? N : M, password);
         mask = new BigInteger[] {P.subtract(mask[0]), mask[1], mask[2], P.subtract(mask[3])};
@@ -58,7 +59,7 @@ public final class Spake {
         return MessageDigest.getInstance("SHA-512").digest(all.toByteArray());
     }
 
-    // Punten als (X, Y, Z, T) met x = X/Z, y = Y/Z en xy = T/Z.
+    // Points as (X, Y, Z, T) with x = X/Z, y = Y/Z and xy = T/Z.
 
     private static BigInteger[] point(BigInteger x, BigInteger y) { return new BigInteger[] {x, y, BigInteger.ONE, x.multiply(y).mod(P)}; }
 
@@ -93,14 +94,14 @@ public final class Spake {
     }
 
     private static BigInteger[] decode(byte[] b) throws GeneralSecurityException {
-        if (b.length != 32) throw new GeneralSecurityException("Geen punt");
+        if (b.length != 32) throw new GeneralSecurityException("Not a point");
         BigInteger y = number(b);
         boolean odd = y.testBit(255);
         y = y.clearBit(255);
         BigInteger yy = y.multiply(y).mod(P), xx = yy.subtract(BigInteger.ONE).multiply(yy.multiply(D).add(BigInteger.ONE).modInverse(P)).mod(P);
         BigInteger x = xx.modPow(P.add(BigInteger.valueOf(3)).shiftRight(3), P);
         if (!x.multiply(x).mod(P).equals(xx)) x = x.multiply(ROOT).mod(P);
-        if (y.compareTo(P) >= 0 || !x.multiply(x).mod(P).equals(xx)) throw new GeneralSecurityException("Geen punt op de kromme");
+        if (y.compareTo(P) >= 0 || !x.multiply(x).mod(P).equals(xx)) throw new GeneralSecurityException("Not a point on the curve");
         if (x.testBit(0) != odd) x = P.subtract(x).mod(P);
         return point(x, y);
     }

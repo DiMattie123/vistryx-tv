@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -24,12 +24,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Rustgevend achtergrondgeluid zolang het tv-scherm vooraan staat. Het gaat altijd opzij voor geluid van een andere app
- * en komt terug als die zwijgt.
+ * Calming background sound while the TV screen is in front. It always gives way to sound of another app and returns
+ * when that is silent.
  */
 final class Ambient implements AudioManager.OnAudioFocusChangeListener {
     static final String DIR = "ambient/";
-    /** Na elke stilte van een andere app wachten we even: tussen twee nummers valt ook een stilte. */
+    /** After every silence of another app we wait a moment: there is a silence between two tracks too. */
     private static final int RETRY = 1500, AFTER_LOSS = 8000;
 
     static final class Kind {
@@ -37,7 +37,7 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
         Kind(String file, String name, String about) { this.file = file; this.name = name; this.about = about; }
     }
 
-    /** De geluiden uit assets/ambient/index.txt: bestand=naam=uitleg. */
+    /** The sounds from assets/ambient/index.txt: file=name=explanation, the last two as translation keys. */
     static List<Kind> kinds(Context c) {
         List<Kind> out = new ArrayList<Kind>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open(DIR + "index.txt"), "UTF-8"))) {
@@ -46,12 +46,12 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
                 if (p.length == 3) out.add(new Kind(p[0].trim(), p[1].trim(), p[2].trim()));
             }
         } catch (IOException e) {
-            Log.w("Vistryx", "Geen achtergrondgeluiden", e);
+            Log.w("Vistryx", "No background sounds", e);
         }
         return out;
     }
 
-    /** Het gekozen geluid, of null als het uit staat of niet meer bestaat. */
+    /** The chosen sound, or null if it is off or no longer exists. */
     static Kind chosen(Context c, Store s) {
         String f = s.ambient();
         if (!f.isEmpty()) for (Kind k : kinds(c)) if (k.file.equals(f)) return k;
@@ -79,7 +79,7 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     }
 
-    /** Speelt dit bestand, of vloeit uit bij null. De sterkte gaat van 1 tot 10. */
+    /** Plays this file, or fades out with null. The strength goes from 1 to 10. */
     void play(String file, int strength) {
         volume = (float) Math.pow(strength / 10f, 1.5);
         if (player != null) player.volume = volume;
@@ -94,7 +94,7 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
         @Override public void run() {
             handler.removeCallbacks(this);
             if (want == null || player != null) return;
-            // Muziek die al speelt, bijvoorbeeld Spotify op de achtergrond, gaat voor.
+            // Music that is already playing, for example Spotify in the background, goes first.
             if (!held && (manager.isMusicActive() || manager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED)) {
                 handler.postDelayed(this, RETRY);
                 return;
@@ -115,7 +115,7 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
             release();
             if (want != null) handler.postDelayed(attempt, AFTER_LOSS);
         } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            silence(); // Android meldt zelf wanneer het weer mag
+            silence(); // Android itself reports when it is allowed again
         }
     }
 
@@ -133,8 +133,8 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
     String playingForTest() { return player == null ? null : player.file; }
 
     /**
-     * Speelt een bestand eindeloos af. MediaPlayer laat bij het herhalen soms een korte stilte horen; daarom decoderen we
-     * zelf en schrijven we begin en einde zonder onderbreking achter elkaar.
+     * Plays a file endlessly. MediaPlayer sometimes leaves a short silence when repeating; that is why we decode it
+     * ourselves and write the end and the start one after the other without a break.
      */
     private final class Player extends Thread {
         private static final int FADE_IN = 3000, FADE_OUT = 900;
@@ -142,7 +142,7 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
         volatile boolean stopping;
         volatile float volume;
 
-        Player(String file) { super("achtergrondgeluid"); this.file = file; }
+        Player(String file) { super("background-sound"); this.file = file; }
 
         @Override public void run() {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
@@ -163,15 +163,15 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
                 track = new AudioTrack.Builder().setAudioAttributes(attributes())
                         .setAudioFormat(new AudioFormat.Builder().setSampleRate(rate).setChannelMask(mask)
                                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
-                        .setBufferSizeInBytes(Math.max(min * 2, rate * channels)).build(); // een halve seconde
+                        .setBufferSizeInBytes(Math.max(min * 2, rate * channels)).build(); // half a second
                 track.setVolume(0);
                 track.play();
-                // De decoder kan het laatste blok te lang maken; de duur van het bestand is wel juist.
+                // The decoder can make the last block too long; the duration of the file is right.
                 long length = m.containsKey(MediaFormat.KEY_DURATION)
                         ? Math.round(m.getLong(MediaFormat.KEY_DURATION) * (double) rate / 1e6) * channels * 2 : Long.MAX_VALUE;
                 loop(in, codec, track, length);
             } catch (IOException | RuntimeException e) {
-                Log.w("Vistryx", "Achtergrondgeluid " + file + " speelt niet af", e);
+                Log.w("Vistryx", "Background sound " + file + " does not play", e);
             } finally {
                 if (track != null) track.release();
                 if (codec != null) codec.release();
@@ -210,7 +210,7 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
                 }
                 codec.releaseOutputBuffer(o, false);
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0) continue;
-                if (written == 0) throw new IllegalStateException("Leeg geluid");
+                if (written == 0) throw new IllegalStateException("Empty sound");
                 codec.flush();
                 in.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
                 ended = false;

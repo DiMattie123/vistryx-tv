@@ -1,7 +1,7 @@
 #!/bin/bash
-# Gemaakt door DiMattie123 · © 2026
+# Made by DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Bouwt de simulatie-app uit de broncode van VISTRYX TV en de afstandsbediening. Zelfde gereedschap en variabelen als ../build.sh.
+# Builds the simulation app from the source code of VISTRYX TV and the remote. Same tools and variables as ../build.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}"

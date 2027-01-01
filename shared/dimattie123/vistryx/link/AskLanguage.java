@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.link;
 
@@ -6,11 +6,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 
-/** De eerste keer: eerst een taal kiezen, met Engels al aangeduid. */
+/** The first time: choose a language first, with English already selected. */
 public final class AskLanguage {
     private AskLanguage() {}
 
-    /** Doet niets als er al een taal gekozen is. Na de keuze loopt done. */
+    /** Does nothing if a language was already chosen. After the choice, done runs. */
     public static void show(final Activity a, final Runnable done) {
         if (Language.chosen(a)) return;
         String[] names = new String[Language.ORDER.length];

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -20,7 +20,7 @@ import org.robolectric.*;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 
-/** De simulatie-app: elk toestel kiezen, en de drie echte schermen openen. Op een nieuwe en op een oude gsm. */
+/** The simulation app: choose every device, and open the three real screens. On a new and on an old phone. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
@@ -48,7 +48,7 @@ public class SimTest {
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) every(((ViewGroup) v).getChildAt(i), s);
     }
 
-    /** Een echte gsm weigert dit zonder de toestemming voor de netwerkstatus; Robolectric laat het gewoon toe. */
+    /** A real phone refuses this without the permission for the network state; Robolectric simply allows it. */
     @Implements(android.net.ConnectivityManager.class) public static class Strict extends org.robolectric.shadows.ShadowConnectivityManager {
         static SecurityException no() { return new SecurityException("ConnectivityService: requires android.permission.ACCESS_NETWORK_STATE"); }
         @Implementation protected android.net.Network getActiveNetwork() { throw no(); }
@@ -58,7 +58,7 @@ public class SimTest {
         @Implementation protected android.net.LinkProperties getLinkProperties(android.net.Network n) { throw no(); }
     }
 
-    /** Met de vinger op het tandwiel, zoals op een gsm. */
+    /** With a finger on the gear, as on a phone. */
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void gear() throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Language.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
         TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start();
@@ -66,7 +66,7 @@ public class SimTest {
         for (int act : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) { MotionEvent e = MotionEvent.obtain(now, now + 60 * act, act, at[0] + v.getWidth() / 2f, at[1] + v.getHeight() / 2f, 0); e.setSource(InputDevice.SOURCE_TOUCHSCREEN); t.a.dispatchTouchEvent(e); idle(); }
         assertTrue("venster open", t.a.overlayForTest()); String s = all(t.a); assertTrue(s, s.contains("Wifi-netwerk kiezen") && s.contains("Verbonden via wifi")); shot(t.a, "tandwiel");
         t.ac.pause().stop().destroy();
-        // en het tandwiel van de afstandsbediening, met elke regel erachter
+        // and the gear of the remote, with every line behind it
         dimattie123.vistryx.remote.RemoteActivity r = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup().get(); idle(); tap(r, "Instellingen"); assertTrue(all(r).contains("Trillen bij aanraken")); shot(r, "remote-instellingen");
         for (String x : new String[] {"Volumeknoppen", "Tegel in snelle", "Trillen", "Taal van de app", "Thema", "Wat werkt er", "Licenties"}) { tap(r, x); android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); if (d != null) d.dismiss(); idle(); }
         tap(r, "Terug"); for (String x : new String[] {"Muis", "Apps", "Knoppen"}) tap(r, x);
@@ -86,7 +86,7 @@ public class SimTest {
         for (int n = 0; n < SimApp.DEX.length; n++) {
             SimApp.Device d = SimApp.DEX[n]; pick(a, SimApp.DEX[was].toString(), n); was = n; pick(a, "Bedient het toestel hierboven", n % SimApp.PHONES.length);
             assertEquals(d.sdk, Can.sdk); String t = all(a); assertTrue(t, t.contains("Wat werkt op " + d)); assertEquals(d.sdk < 34, t.contains("✕  Joystick als muis"));
-            // de drie schermen
+            // the three screens
             tap(a, "Instellen en toestemmingen"); Intent i = shadowOf(a).getNextStartedActivity(); assertEquals(SetupActivity.class.getName(), i.getComponent().getClassName());
             ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); t = all(sc.get()); assertEquals(t, d.sdk < 30 && d.second, t.contains("Weergeven over andere apps  ✓")); if (n % 3 == 0) shot(sc.get(), "instellen-" + d.sdk); sc.pause().stop().destroy();
             tap(a, "Afstandsbediening bekijken"); assertEquals("dimattie123.vistryx.remote.RemoteActivity", shadowOf(a).getNextStartedActivity().getComponent().getClassName());
@@ -101,7 +101,7 @@ public class SimTest {
         assertNull("geen toestemmingen", a.getPackageManager().getPackageInfo(a.getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions);
     }
 
-    /** Het tv-scherm met alle instellingen, op een oud en een nieuw toestel; er mag niets buiten de app openen. */
+    /** The TV screen with all settings, on an old and a new device; nothing outside the app may open. */
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void tvScreen() throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Language.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
         for (int n : new int[] {0, 3, 9, 10}) {
@@ -112,7 +112,7 @@ public class SimTest {
         }
     }
 
-    /** Elk toestel in elke taal: de schermen openen, er staat geen Nederlands meer in, en op de tv past alles in zijn vak. */
+    /** Every device in every language: the screens open, there is no Dutch left in them, and on the TV everything fits in its box. */
     void all(int from, int to) throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); new Store(c).intro(0); new Store(c).noticeSeen(true); int done = 0;
         for (int n = from; n < to; n++) for (String code : dimattie123.vistryx.link.Language.CODES) {

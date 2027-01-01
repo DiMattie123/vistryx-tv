@@ -1,11 +1,11 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
 import android.content.Context;
 import android.graphics.Bitmap;
 
-/** Een gsm zonder scherm, voor de test met de echte dienst. */
+/** A phone without a screen, for the test with the real service. */
 public final class PhoneForTest {
     public static int ignored() { return Conn.ignoredForTest; }
     public interface Events { void on(String s); void image(Bitmap b); }

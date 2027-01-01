@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * De instellingen achter het tandwiel, per rubriek. Wat Android niet aan gewone apps toelaat
- * (wifi kiezen, bluetooth uitzetten), opent het scherm van Android zelf.
+ * The settings behind the gear icon, per section. What Android doesn't allow ordinary apps to do (choosing Wi-Fi,
+ * turning off Bluetooth) opens the screen of Android itself.
  */
 final class SettingsMenu {
     private static final int NETWORK = 0, BLUETOOTH = 1, CONTROLLER = 2, PHONE = 3, SOUND = 4, LOOK = 5, APPS = 6, DEX = 7, SYSTEM = 8;
@@ -41,10 +41,10 @@ final class SettingsMenu {
     private final TvActivity a;
     private final Store store;
     private final Bt bt;
-    /** Welke rubriek openstaat en later ververst mag worden. */
+    /** Which section is open and may be refreshed later. */
     private boolean btOpen;
     private Runnable page;
-    /** Regel met de stand van de joysticks, als de dode zone openstaat. */
+    /** Line with the position of the joysticks, if the dead zone is open. */
     private android.widget.TextView live;
     private int stickL, stickR;
 
@@ -54,18 +54,18 @@ final class SettingsMenu {
         bt = new Bt(a, new Runnable() { @Override public void run() { if (btOpen) bluetooth(-1); } });
     }
 
-    /** Het paneel is gesloten of vervangen. */
-    /** Het venster is dicht: niet verder naar bluetooth zoeken, want dat stoort de controller. */
+    /** The panel was closed or replaced. */
+    /** The window is closed: don't keep searching for Bluetooth, because that disturbs the controller. */
     void shut() { bt.close(); }
 
     void closed() { btOpen = false; page = null; live = null; Remote.listener = null; }
 
-    /** Terug van een Android-scherm: toon de nieuwe toestand. */
+    /** Back from an Android screen: show the new state. */
     void refresh() { if (page != null) page.run(); }
 
     void destroy() { bt.close(); loader.shutdownNow(); }
 
-    /** Eerste pagina van een rubriek; terug gaat naar de lijst met rubrieken. */
+    /** First page of a section; back goes to the list of sections. */
     private TvActivity.Panel top(final int section) {
         TvActivity.Panel p = a.panel(t(SECTIONS[section]), new Runnable() { @Override public void run() { main(section); } });
         p.section = section;
@@ -80,15 +80,15 @@ final class SettingsMenu {
         };
     }
 
-    // ---------------------------------------------------------------- hoofdmenu
+    // ---------------------------------------------------------------- main menu
 
-    /** Opent het venster met de keuze op een rubriek. */
+    /** Opens the window with a section selected. */
     void main(int section) {
         a.toRail();
         page(section);
     }
 
-    /** Toont een rubriek naast de lijst, als die er nog niet staat. */
+    /** Shows a section next to the list, if it isn't there yet. */
     void open(int section) { if (!a.windowShows(section)) page(section); }
 
     private void page(int section) {
@@ -137,7 +137,7 @@ final class SettingsMenu {
         return new Runnable() { @Override public void run() { dex(focus); } };
     }
 
-    /** Toont de stappen, met de keuze op de stap die nu nodig is; na een bezoek aan Android kijken we opnieuw. */
+    /** Shows the steps, with the step that is needed now selected; after a visit to Android we look again. */
     void service(final Runnable back) {
         boolean on = SetupActivity.serviceOn(a);
         if (!on && !store.serviceWanted()) { choice(back); return; }
@@ -164,7 +164,7 @@ final class SettingsMenu {
         if (back == null) a.closeOverlay(); else back.run();
     }
 
-    /** Eerst uitleggen wat je kiest, met de zin over bank-apps, en dan pas de stappen. */
+    /** First explain what you choose, with the sentence about banking apps, and only then the steps. */
     private void choice(final Runnable back) {
         TvActivity.Panel p = a.panel(t("service.extras"), back);
         p.note(About.choice());
@@ -179,7 +179,7 @@ final class SettingsMenu {
         page = null;
     }
 
-    /** Enkel Samsung kan de taakbalk regelen, dus leggen we de weg uit en openen we hun instellingen. */
+    /** Only Samsung can control the taskbar, so we explain the way and open their settings. */
     private void taskbar(final Runnable back, int focus) {
         TvActivity.Panel p = a.panel(t("taskbar.title"), back);
         p.note(t("taskbar.samsungSetting"));
@@ -201,10 +201,10 @@ final class SettingsMenu {
         page = new Runnable() { @Override public void run() { taskbar(back, a.panelFocus()); } };
     }
 
-    // ---------------------------------------------------------------- netwerk
+    // ---------------------------------------------------------------- network
 
     private String network() {
-        // De simulatie vraagt geen enkele toestemming, en zonder weigert Android deze vraag met een crash.
+        // The simulation asks for no permission at all, and without one Android refuses this request with a crash.
         if (Can.sim) return t("network.connectedViaPrefix") + t("network.wifi");
         ConnectivityManager m = a.getSystemService(ConnectivityManager.class);
         Network n = m.getActiveNetwork();
@@ -229,7 +229,7 @@ final class SettingsMenu {
 
     // ---------------------------------------------------------------- bluetooth
 
-    /** focus -1: verversen met behoud van de plaats. */
+    /** focus -1: refresh and keep the place. */
     private void bluetooth(int focus) {
         if (focus < 0) focus = a.panelFocus();
         bt.open();
@@ -275,7 +275,7 @@ final class SettingsMenu {
         return true;
     }
 
-    /** Aangesloten controllers, met batterij als die bekend is. */
+    /** Connected controllers, with battery if that is known. */
     private static List<String> controllers() {
         List<String> out = new ArrayList<String>();
         for (int id : InputDevice.getDeviceIds()) {
@@ -295,7 +295,7 @@ final class SettingsMenu {
 
     private interface Choice { void set(int v); }
 
-    /** Regel met een waarde die je met links en rechts verandert; kiezen gaat een stap verder en begint weer vooraan. */
+    /** Line with a value that you change with left and right; choosing goes one step further and starts again at the front. */
     private void slider(TvActivity.Panel p, String label, String shown, String about, final int now, final int min, final int max,
             final int step, final Choice c) {
         p.item(label + "  ◀ " + shown + " ▶", about, new Runnable() {
@@ -449,7 +449,7 @@ final class SettingsMenu {
         page = new Runnable() { @Override public void run() { deadZones(a.panelFocus()); } };
     }
 
-    /** Toont op het scherm van de dode zone hoe ver de joysticks nu uitwijken. */
+    /** Shows on the screen of the dead zone how far the joysticks are deflected now. */
     void stick(android.view.MotionEvent e) {
         stickL = Pad.deflection(e, false);
         stickR = Pad.deflection(e, true);
@@ -490,7 +490,7 @@ final class SettingsMenu {
         page = new Runnable() { @Override public void run() { rumble(a.panelFocus()); } };
     }
 
-    // ---------------------------------------------------------------- gsm
+    // ---------------------------------------------------------------- phone
 
     private void phone(int focus) {
         TvActivity.Panel p = top(PHONE);
@@ -541,7 +541,7 @@ final class SettingsMenu {
         page = null;
     }
 
-    // ---------------------------------------------------------------- geluid
+    // ---------------------------------------------------------------- sound
 
     private int volume() {
         AudioManager m = a.getSystemService(AudioManager.class);
@@ -583,7 +583,7 @@ final class SettingsMenu {
         p.show(focus);
     }
 
-    /** Kies je een geluid, dan hoor je het meteen. */
+    /** If you choose a sound, you hear it right away. */
     private void ambient(int focus, final int from) {
         TvActivity.Panel p = a.panel(t("sound.ambient"), new Runnable() { @Override public void run() { sound(from); } });
         p.note(t("sound.ambientAbout"));
@@ -607,7 +607,7 @@ final class SettingsMenu {
         page = null;
     }
 
-    /** Er is één stijl: enkel aan of uit, en hoe luid. */
+    /** There is one style: only on or off, and how loud. */
     private void effects(int focus, final int from) {
         TvActivity.Panel p = a.panel(t("sound.effects"), new Runnable() { @Override public void run() { sound(from); } });
         p.note(t("sound.effectsAbout"));
@@ -616,7 +616,7 @@ final class SettingsMenu {
             @Override public void run() {
                 store.sounds(on ? "" : Sounds.styles(a).get(0).file);
                 Sounds.prepare(a, store);
-                if (!on) Sounds.test(store.sounds(), Sounds.OPEN); // zo hoor je meteen dat ze aanstaan
+                if (!on) Sounds.test(store.sounds(), Sounds.OPEN); // so you hear right away that they are on
                 effects(0, from);
             }
         });
@@ -634,7 +634,7 @@ final class SettingsMenu {
         sound(0);
     }
 
-    // ---------------------------------------------------------------- uiterlijk
+    // ---------------------------------------------------------------- appearance
 
     private void look(int focus) {
         TvActivity.Panel p = top(LOOK);
@@ -675,13 +675,13 @@ final class SettingsMenu {
         p.show(focus);
     }
 
-    // In de volgorde van App.FLOW en App.ICON.
+    // In the order of App.FLOW and App.ICON.
     private static final String[] TILES = {"tiles.seamless", "tiles.iconOnColor"};
     private int tileRow;
-    /** De voorbeelden per soort, opnieuw gemaakt telkens je de pagina opent. */
+    /** The examples per kind, made again every time you open the page. */
     private final java.util.Map<Integer, Bitmap> examples = new java.util.HashMap<Integer, Bitmap>();
 
-    /** Elke soort met een voorbeeld van je eigen apps. */
+    /** Every kind with an example of your own apps. */
     private void tiles(int focus) {
         TvActivity.Panel p = a.panel(t("tiles.title"), new Runnable() { @Override public void run() { look(tileRow); } });
         p.note(t("tiles.about"));
@@ -714,7 +714,7 @@ final class SettingsMenu {
         });
     }
 
-    /** Vier tegels, twee aan twee. */
+    /** Four tiles, two by two. */
     private static Bitmap mosaic(java.util.List<App> apps) {
         int gap = 16;
         Bitmap out = Bitmap.createBitmap(640 + 3 * gap, 360 + 3 * gap, Bitmap.Config.ARGB_8888);
@@ -747,7 +747,7 @@ final class SettingsMenu {
         p.show(Math.max(0, focus));
     }
 
-    /** Verkleinde beelden, één keer geladen. */
+    /** Reduced images, loaded once. */
     private final java.util.Map<Integer, Bitmap> previews = new java.util.HashMap<Integer, Bitmap>();
     private final java.util.concurrent.ExecutorService loader = java.util.concurrent.Executors.newSingleThreadExecutor();
 
@@ -764,7 +764,7 @@ final class SettingsMenu {
         });
     }
 
-    // ---------------------------------------------------------------- apps en systeem
+    // ---------------------------------------------------------------- apps and system
 
     private static String storage() {
         StatFs s = new StatFs(Environment.getDataDirectory().getPath());
@@ -800,7 +800,7 @@ final class SettingsMenu {
         return n;
     }
 
-    /** Alle apps met een schakelaar; deelt de lijst met "Verbergen" op een tegel. */
+    /** All apps with a switch; shares the list with "Hide" on a tile. */
     private void visibility(int focus) {
         TvActivity.Panel p = a.panel(t("apps.showOrHide"), new Runnable() { @Override public void run() { apps(0); } });
         p.note(t("apps.showOrHideAbout"));
@@ -826,7 +826,7 @@ final class SettingsMenu {
         page = new Runnable() { @Override public void run() { visibility(a.panelFocus()); } };
     }
 
-    /** Zelf kiezen welke apps in de rij Streaming en muziek horen. */
+    /** Choose yourself which apps belong in the Streaming and music row. */
     private void media(int focus) {
         TvActivity.Panel p = a.panel(t("apps.rowStreaming"), new Runnable() { @Override public void run() { apps(1); } });
         p.note(t("apps.streamingAbout"));
@@ -847,7 +847,7 @@ final class SettingsMenu {
         return out;
     }
 
-    /** Apps die een apart tv-scherm meebrengen, met per app de keuze. */
+    /** Apps that come with a separate TV screen, with the choice per app. */
     private void tvScreens(int focus) {
         TvActivity.Panel p = a.panel(t("tvScreen.title"), new Runnable() { @Override public void run() { apps(2); } });
         List<App> all = tvApps();
@@ -858,13 +858,13 @@ final class SettingsMenu {
         for (final App x : all) p.app(x, store.tvScreen(x.component.getPackageName()), new TvActivity.Flip() {
             @Override public void set(boolean on) { store.tvScreen(x.component.getPackageName(), on); }
         });
-        // Zonder iets om te kiezen zou de focus naar het startscherm achter dit venster springen.
+        // Without anything to choose, the focus would jump to the home screen behind this window.
         if (all.isEmpty()) p.item(t("common.back"), new Runnable() { @Override public void run() { apps(2); } });
         p.show(focus);
         page = new Runnable() { @Override public void run() { tvScreens(a.panelFocus()); } };
     }
 
-    /** Enkel de taal van VISTRYX TV en VISTRYX TV Remote, nooit die van de tablet of de gsm. */
+    /** Only the language of VISTRYX TV and VISTRYX TV Remote, never that of the tablet or the phone. */
     private void language(int focus) {
         TvActivity.Panel p = a.panel(t("language.app"), new Runnable() { @Override public void run() { system(1); } });
         p.note(t("language.appAbout"));
@@ -873,8 +873,8 @@ final class SettingsMenu {
             p.item(dimattie123.vistryx.link.Language.NAMES[i] + (i == dimattie123.vistryx.link.Language.index() ? "  ✓" : ""), new Runnable() {
                 @Override public void run() {
                     dimattie123.vistryx.link.Language.set(a, dimattie123.vistryx.link.Language.CODES[n]);
-                    DexHomeService.refresh(); // ook naar een verbonden gsm
-                    a.rebuildLanguage(); // eerst het venster van de instellingen terug, daarin hoort deze pagina
+                    DexHomeService.refresh(); // also to a connected phone
+                    a.rebuildLanguage(); // first the settings window back, this page belongs in it
                     a.toPane();
                     a.menu.language(n);
                 }
@@ -917,7 +917,7 @@ final class SettingsMenu {
         page = null;
     }
 
-    /** Welke rechten VISTRYX TV vraagt. */
+    /** Which permissions VISTRYX TV asks for. */
     void rights(final Runnable back) {
         TvActivity.Panel p = a.panel(t("rights.title"), back);
         for (String s : About.rights()) p.note(s);
@@ -926,7 +926,7 @@ final class SettingsMenu {
         page = null;
     }
 
-    /** Elke functie, en hoe ze hier werkt. */
+    /** Every function, and how it works here. */
     private void works() {
         TvActivity.Panel p = a.panel(t("works.title"), toAbout(1));
         p.note(t("works.legend"));
@@ -938,7 +938,7 @@ final class SettingsMenu {
 
     private void licences() {
         TvActivity.Panel p = a.panel(t("licenses.title"), toAbout(2));
-        // Elk stuk is te kiezen, zodat je er met de pijltjes door bladert en bovenaan begint.
+        // Every part can be selected, so you go through it with the arrows and start at the top.
         Runnable none = new Runnable() { @Override public void run() { } };
         for (String[] s : About.credits()) p.item(s[0].trim(), s[1], none);
         for (String s : About.licence(a).split("\n\n+")) p.item("", s.trim(), none);

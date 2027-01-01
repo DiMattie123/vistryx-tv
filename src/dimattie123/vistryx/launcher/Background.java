@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -9,7 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.util.Log;
 
-/** Achtergrond van het tv-scherm: een van de ingebouwde, 1 en verder. */
+/** Background of the TV screen: one of the built-in ones, 1 and up. */
 final class Background {
     static final int[] IMAGES = {R.drawable.bg1, R.drawable.bg2, R.drawable.bg3, R.drawable.bg4, R.drawable.bg5,
             R.drawable.bg6, R.drawable.bg7, R.drawable.bg8, R.drawable.bg9, R.drawable.bg10};
@@ -24,7 +24,7 @@ final class Background {
 
     static final int STARS = 7;
 
-    /** Heeft deze ingebouwde achtergrond een getekende bewegende versie (assets/live/live6.frag enzovoort)? */
+    /** Does this built-in background have a drawn moving version (assets/live/live6.frag and so on)? */
     static boolean live(Context c, int n) {
         try {
             c.getAssets().open(LiveView.DIR + "live" + n + ".frag").close();
@@ -34,12 +34,12 @@ final class Background {
         }
     }
 
-    /** De volgende in de rij bij het afwisselen. */
+    /** The next one in line when rotating. */
     static int after(int n) { return n >= IMAGES.length ? 1 : n + 1; }
 
     static boolean moves(Context c, int n) { return n == STARS || live(c, n); }
 
-    /** Laadt de gekozen achtergrond. */
+    /** Loads the chosen background. */
     static Bitmap load(Context c, int n, boolean small) {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inScaled = false;
@@ -47,7 +47,7 @@ final class Background {
         try {
             return n < 1 || n > IMAGES.length ? null : BitmapFactory.decodeResource(c.getResources(), IMAGES[n - 1], o);
         } catch (RuntimeException | OutOfMemoryError e) {
-            Log.w("Vistryx", "Achtergrond laden mislukt", e);
+            Log.w("Vistryx", "Could not load background", e);
             return null;
         }
     }

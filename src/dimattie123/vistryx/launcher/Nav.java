@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -7,13 +7,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Focusverplaatsing met pijltjes of controller. Het scherm bestaat uit banen onder elkaar;
- * elke baan onthoudt waar je was. Voorspelbaarder dan de ingebouwde zoektocht naar "dichtstbij".
+ * Moving the focus with arrows or a controller. The screen consists of lanes below each other; every lane remembers
+ * where you were. More predictable than the built-in search for "nearest".
  */
 final class Nav {
     static final class Lane {
         final List<View> views = new ArrayList<View>();
-        /** Vaste kolommen: bij omhoog of omlaag dezelfde kolom houden. */
+        /** Fixed columns: keep the same column when going up or down. */
         final boolean columns;
         int last;
         Lane(boolean columns) { this.columns = columns; }
@@ -37,7 +37,7 @@ final class Nav {
         if (l >= 0) lanes.get(l).last = lanes.get(l).views.indexOf(v);
     }
 
-    /** Geeft de view waar de focus heen moet, of null als er in die richting niets is. */
+    /** Returns the view the focus has to go to, or null if there is nothing in that direction. */
     View next(View from, int dx, int dy) {
         int l = laneOf(from);
         if (l < 0) return first();
@@ -56,7 +56,7 @@ final class Nav {
         return null;
     }
 
-    /** Eerste view onder de bovenbalk, anders de bovenbalk zelf. */
+    /** First view below the top bar, otherwise the top bar itself. */
     View first() {
         for (int i = 1; i < lanes.size(); i++) {
             if (!lanes.get(i).views.isEmpty()) return lanes.get(i).views.get(0);

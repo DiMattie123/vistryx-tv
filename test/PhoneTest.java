@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -20,7 +20,9 @@ import org.robolectric.*;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 
-/** De gsm-app met haar echte scherm, tegen de echte kant van de tablet (Remote). Draait met APP=gsm. */
+/**
+ * The phone app with its real screen, against the real side of the tablet (Remote). Run it with test/runtest.sh phone.
+ */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
@@ -78,7 +80,7 @@ public class PhoneTest {
 
     void language(int n) { tap(dimattie123.vistryx.link.Language.t("language.app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
     interface Look { void at(String page) throws Exception; }
-    /** Langs elke pagina van de app, zonder tablet. */
+    /** Past every page of the app, without a tablet. */
     void pages(Look l) throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("remote", 0).edit().clear().commit(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); l.at("start");
         String set = tr("common.settings"); tap(set); l.at("instellingen");
@@ -103,7 +105,7 @@ public class PhoneTest {
     }
     @Test public void fitsAll() throws Exception { for (String c : dimattie123.vistryx.link.Language.CODES) fits(c); }
 
-    /** De eerste keer: Engels, met de vraag welke taal je wil. */
+    /** The first time: English, with the question which language you want. */
     @Test public void firstLanguage() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("taal", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false);
         ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); assertEquals("en", dimattie123.vistryx.link.Language.code()); assertNotNull(find("Settings")); shot("p-taalvraag"); android.app.AlertDialog q = dialog(); assertNotNull(q);
@@ -111,7 +113,7 @@ public class PhoneTest {
         assertEquals("de", dimattie123.vistryx.link.Language.code()); assertNotNull(find("Einstellungen")); assertFalse("de tv beslist bij het verbinden", ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false)); dimattie123.vistryx.link.Language.set(ctx, "nl");
     }
 
-    /** Elke gsm met elk toestel met DeX, oud en nieuw door elkaar: koppelen met pincode, wat het toestel kan, een opdracht en de taal. */
+    /** Every phone with every device with DeX, old and new mixed: pairing with a PIN, what the device can do, a command and the language. */
     @Test public void oldAndNew() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); int was = Can.sdk, phone = dimattie123.vistryx.remote.PhoneForTest.sdk(); boolean second = Can.second; int done = 0;
         try {
@@ -129,7 +131,7 @@ public class PhoneTest {
         assertEquals(55, done);
     }
 
-    /** De taal gaat naar beide kanten mee, ook als ze zonder tablet gekozen is; die van het toestel blijft. */
+    /** The language goes along to both sides, also if it was chosen without a tablet; that of the device stays. */
     @Test public void languages() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Language.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
         st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneForTest.local(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
@@ -138,10 +140,10 @@ public class PhoneTest {
         wait("verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle(); assertTrue(spoken.isEmpty());
         tv.language("en"); wait("Engels van de tablet", new Ok() { public boolean yes() { return find("Connected") != null && find("Mouse") != null; } }); assertTrue(spoken.isEmpty());
         ac.pause().stop(); idle(); ac.restart().resume(); final int j = joined; wait("terug", new Ok() { public boolean yes() { return joined > j || find("Connected") != null; } });
-        // op de gsm gekozen, met verbinding
+        // chosen on the phone, with a connection
         tap("Settings"); language(2); wait("Frans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[fr]"); } }); assertNotNull(find("Paramètres"));
         wait("wens vervuld", new Ok() { public boolean yes() { return !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
-        // zonder verbinding gekozen: de tablet volgt bij het verbinden, ook al zegt hij eerst zijn eigen taal
+        // chosen without a connection: the tablet follows when connecting, even though it first says its own language
         tv.stop(); final int w = joined; idle(); language(3); assertNotNull(find("Ajustes")); assertTrue(ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false));
         a.onBackPressed(); idle(); spoken.clear(); tablet(); tv.language("fr"); dimattie123.vistryx.link.Language.set(ctx, "es");
         for (int i = 0; i < 40 && joined == w; i++) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1)); Thread.sleep(50); }
@@ -161,7 +163,7 @@ public class PhoneTest {
         wait("fout", new Ok() { public boolean yes() { return find("Die pincode klopt niet") != null; } });
         PhoneForTest.pin(a).setText(pin);
         wait("verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle(); shot("p3-knoppen");
-        assertNull(find("Scherm"));                                                   // geen beeld in de testversie
+        assertNull(find("Scherm"));                                                   // no image in the test version
         View pad = find("Pijltjes en OK");
         touch(pad, 0, .5f, .15f, 0); touch(pad, 1, .5f, .15f, 50); touch(pad, 0, .5f, .5f, 100); touch(pad, 1, .5f, .5f, 150); tap("Terug"); tap("Startscherm"); tap("Luider");
         a.onKeyDown(KeyEvent.KEYCODE_VOLUME_DOWN, new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_DOWN));
@@ -170,13 +172,13 @@ public class PhoneTest {
         tap("Muis"); shot("p4-muis"); View m = find("Muismat");
         touch(m, 0, .5f, .5f, 0); touch(m, 1, .5f, .5f, 60); touch(m, 0, .5f, .5f, 1000); touch(m, 2, .7f, .5f, 1030); touch(m, 1, .7f, .5f, 1060);
         wait("muis", new Ok() { public boolean yes() { return cmd.size() >= 2; } }); assertEquals("c", cmd.get(0)); assertTrue(cmd.get(1).startsWith("m 0.")); cmd.clear();
-        // typen, met autocorrectie
+        // typing, with autocorrect
         tv.field(1); wait("typen", new Ok() { public boolean yes() { return find("Typen op de tv") != null; } });
         android.widget.EditText e = PhoneForTest.input(a); e.setText("vrt"); e.setText("vrt nws"); e.setText("VRT"); shot("p5-typen");
         wait("tekst", new Ok() { public boolean yes() { return cmd.size() == 3; } }); assertEquals("[t 0 vrt, t 0  nws, t 7 VRT]", cmd.toString()); cmd.clear();
         tv.field(3); wait("wachtwoord", new Ok() { public boolean yes() { return find("Wachtwoord op de tv") != null; } });
         assertEquals("", PhoneForTest.input(a).getText().toString()); tv.field(0);
-        // snelknoppen
+        // shortcuts
         tap("Apps"); wait("vraag", new Ok() { public boolean yes() { return cmd.contains("q"); } });
         List<byte[]> tiles = new ArrayList<byte[]>(); int[] col = {0xFFB20710, 0xFF0B3BA8, 0xFF1DB954}; String[] nm = {"Netflix", "Disney+", "Spotify"};
         for (int i = 0; i < 3; i++) {
@@ -186,7 +188,7 @@ public class PhoneTest {
         }
         tv.apps(tiles); wait("tegels", new Ok() { public boolean yes() { return find("Spotify openen") != null; } }); idle(); shot("p8-apps");
         cmd.clear(); tap("Disney+ openen"); wait("open", new Ok() { public boolean yes() { return cmd.contains("g t.1/.Main"); } });
-        // zelf kiezen
+        // choose yourself
         cmd.clear(); tap("Apps kiezen"); wait("lijst gevraagd", new Ok() { public boolean yes() { return cmd.contains("list"); } }); assertNotNull(find("Apps laden"));
         StringBuilder many = new StringBuilder("choice 0\n1 t.0/.Main Netflix\n1 t.1/.Main Disney+\n1 t.2/.Main Spotify"); for (String n : new String[] {"Bestanden", "Chrome", "Een app met een heel erg lange naam die niet past", "Gmail", "Kodi", "Rekenmachine", "Stremio", "VRT MAX", "YouTube"}) many.append("\n0 t.").append(n.split(" ")[0]).append("/.Main ").append(n);
         tv.tellAll(many.toString()); wait("keuzelijst", new Ok() { public boolean yes() { return find("Kodi, niet gekozen") != null; } });
@@ -196,18 +198,18 @@ public class PhoneTest {
         assertNotNull(find("Disney+, niet gekozen")); assertNotNull(find("Zelfde apps")); idle(); shot("s1-kiezen"); cmd.clear(); tap("Zelfde apps"); wait("volgen", new Ok() { public boolean yes() { return cmd.contains("follow"); } });
         cmd.clear(); tap("Klaar"); wait("terug naar Apps", new Ok() { public boolean yes() { return cmd.contains("q"); } }); assertNotNull(find("Spotify openen")); shot("s2-apps");
         tv.apps(new ArrayList<byte[]>()); wait("leeg", new Ok() { public boolean yes() { return find("Hier komen") != null; } }); cmd.clear();
-        // volumeknoppen uit en aan
+        // volume buttons off and on
         tap("Knoppen"); cmd.clear();
         KeyEvent vk = new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_UP); tap("Instellingen"); shot("t2-instellingen"); assertNotNull(find("Volumeknoppen: Aan")); tap("Volumeknoppen"); tap("Terug"); cmd.clear();
         assertFalse(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); tap("Instellingen"); tap("Volumeknoppen"); tap("Terug"); assertTrue(a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, vk)); wait("volume", new Ok() { public boolean yes() { return cmd.contains("b volup"); } }); cmd.remove("q"); assertEquals("[b volup]", cmd.toString()); cmd.clear();
-        // delen naar tv: verbonden, vanuit de instellingen, en terwijl de app dicht was
+        // share to TV: connected, from the settings, and while the app was closed
         String yt = "https://youtu.be/dQw4w9WgXcQ?si=a_B-1"; ac.newIntent(share("Kijk eens: " + yt)); wait("link", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("[open " + yt + "]", cmd.toString()); cmd.clear();
         ac.newIntent(share("https://voorbeeld.be/x")); idle(); assertEquals("Je kan enkel een YouTube-link naar je tv sturen.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast()); assertTrue(cmd.isEmpty());
         tap("Instellingen"); ac.newIntent(share("http://WWW.youtube.com/watch?v=abc&t=5")); wait("link 2", new Ok() { public boolean yes() { return cmd.size() > 0; } }); assertEquals("open https://www.youtube.com/watch?v=abc&t=5", cmd.get(0)); assertNotNull(find("Verbonden")); cmd.clear();
         ac.pause().stop(); idle(); ac.newIntent(share(yt)); ac.restart().resume(); wait("link 3", new Ok() { public boolean yes() { return cmd.contains("open " + yt); } }); cmd.clear();
-        // de tegel verbindt meteen, ook als je zelf naar de lijst ging
+        // the tile connects right away, also if you went to the list yourself
         tap("Toestellen"); assertNull(find("Verbonden")); ac.newIntent(new android.content.Intent("dimattie123.vistryx.remote.OPEN")); wait("tegel", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); assertTrue(cmd.isEmpty()); cmd.clear();
-        // app naar de achtergrond en terug, en helemaal opnieuw
+        // app to the background and back, and completely anew
         for (int i = 0; i < 5; i++) {
             final int was = joined; ac.pause().stop(); idle();
             long t = System.nanoTime(); ac.restart().resume();
@@ -216,17 +218,17 @@ public class PhoneTest {
         }
         final int was = joined; ac.pause().stop().destroy(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
         wait("nieuwe start", new Ok() { public boolean yes() { return joined > was && find("Verbonden") != null; } });
-        // DeX stopt: de app blijft bruikbaar en komt vanzelf terug
+        // DeX stops: the app stays usable and comes back by itself
         tv.stop(); wait("weg", new Ok() { public boolean yes() { return find("Verbinden met") != null; } });
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(8));
         wait("uitleg", new Ok() { public boolean yes() { return find("Mijn tablet antwoordt niet") != null; } }); shot("p7-weg");
         tablet(); final int w2 = joined; wait("weer daar", new Ok() { public boolean yes() { return joined > w2 && find("Verbonden") != null; } });
-        // Een oudere tv-app biedt nog een nieuwe versie aan: daar gebeurt niets mee, en de app mag niets installeren.
+        // An older TV app still offers a new version: nothing happens with that, and the app may not install anything.
         tv.tellAll("newer 1.1"); idle(); idle(); assertNull(dialog());
         String[] asks = ctx.getPackageManager().getPackageInfo("dimattie123.vistryx.remote", android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
         assertFalse(Arrays.toString(asks), Arrays.asList(asks).contains("android.permission.REQUEST_INSTALL_PACKAGES"));
         final Ok back = new Ok() { public boolean yes() { return find("Verbonden") != null; } }; wait("nog verbonden", back);
-        // op de tablet vergeten
+        // forgotten on the tablet
         tv.forget(st.phones().get(0)[0]); wait("melding", new Ok() { public boolean yes() { return dialog() != null; } }); assertNull(pin); dialog().getButton(-1).performClick(); wait("nieuwe pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } });
         tap("Annuleren"); wait("lijst", new Ok() { public boolean yes() { return find("Zelf een adres") != null && pin == null; } });
         ac.pause().stop().destroy(); tv.stop();
@@ -249,15 +251,15 @@ public class PhoneTest {
         tap("Apps"); shot("q4-apps"); tap("Muziek openen"); assertNotNull(find("Simulatie: Muziek")); tap("Knoppen"); shot("q5-volledig"); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Volledig scherm van de video")); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Volledig scherm van de video uit")); tap("Startscherm van"); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Open eerst een video")); tap("Apps");
         tap("Apps kiezen"); assertNotNull(find("Muziek, gekozen")); assertNull(find("Zelfde apps")); tap("Muziek, gekozen"); tap("Films, gekozen"); tap("Muziek, niet gekozen"); shot("s3-simulatie"); a.onBackPressed(); idle(); assertNull(find("Films openen")); assertNotNull(find("Muziek openen")); assertNotNull(find("Voorbeeld-tv"));
         tap("Apps kiezen"); tap("Zelfde apps"); assertNotNull(find("Films, gekozen")); assertNull(find("Zelfde apps")); tap("Klaar"); assertNotNull(find("Films openen"));
-        ac.pause().stop(); idle(); ac.restart().resume(); idle(); assertNotNull(find("Voorbeeld-tv"));  // andere app en terug
+        ac.pause().stop(); idle(); ac.restart().resume(); idle(); assertNotNull(find("Voorbeeld-tv"));  // another app and back
         a.onBackPressed(); idle(); assertNotNull(find("Simulatiemodus")); tap("Terug"); assertNotNull(find("Zelf een adres"));
-        // trillen: aan, uit en weer aan
+        // vibrating: on, off and on again
         for (int want : new int[] {3, -1, 3}) {
             tap("Instellingen"); if (find("Trillen bij aanraken: " + (want == 3 ? "Aan" : "Uit")) == null) tap("Trillen bij aanraken"); assertNotNull(find("Trillen bij aanraken: " + (want == 3 ? "Aan" : "Uit")));
             tap("Simulatiemodus"); for (String n : new String[] {"Pijltjes en OK", "Startscherm", "Muis"}) { View v = find(n); touch(v, 0, .5f, .5f, 0); assertEquals(n, want, shadowOf(v).lastHapticFeedbackPerformed()); touch(v, 3, .5f, .5f, 50); idle(); }
             tap("Muis"); View v = find("Muismat"); touch(v, 0, .5f, .5f, 0); assertEquals(-1, shadowOf(v).lastHapticFeedbackPerformed()); touch(v, 1, .5f, .5f, 50); assertEquals(want, shadowOf(v).lastHapticFeedbackPerformed()); tap("Knoppen"); a.onBackPressed(); idle(); tap("Terug");
         }
-        assertNull(find("Voorbeeld-tv")); assertEquals("", ctx.getSharedPreferences("remote", 0).getString("tablets", ""));  // niets bewaard
+        assertNull(find("Voorbeeld-tv")); assertEquals("", ctx.getSharedPreferences("remote", 0).getString("tablets", ""));  // nothing saved
         ac.pause().stop().destroy();
     }
 

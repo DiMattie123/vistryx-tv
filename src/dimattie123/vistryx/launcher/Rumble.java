@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -11,13 +11,13 @@ import android.util.Log;
 import android.view.InputDevice;
 import android.view.InputEvent;
 
-/** Laat de controller trillen. De tablet zelf trilt nooit mee. */
+/** Makes the controller vibrate. The tablet itself never vibrates along. */
 final class Rumble {
     static final int CLICK = 0, TYPE = 1, MOVE = 2, INTRO = 3;
     private static final int[] LENGTH = {45, 30, 22}, FORCE = {170, 110, 80};
     private static final float[] STRENGTH = {0, .5f, .75f, 1};
 
-    /** De tests vervangen dit. */
+    /** The tests replace this. */
     interface Motor {
         void play(long[] ms, int[] force);
         void stop();
@@ -28,7 +28,7 @@ final class Rumble {
 
     private Rumble() {}
 
-    /** Onthoudt welke controller je gebruikt, zodat enkel die trilt. */
+    /** Remembers which controller you use, so only that one vibrates. */
     static void from(InputEvent e) { if (e.getDeviceId() > 0) device = e.getDeviceId(); }
 
     static void play(Store s, int kind) {
@@ -37,7 +37,7 @@ final class Rumble {
         if (f > 0) motor.play(new long[] {LENGTH[kind]}, new int[] {f});
     }
 
-    /** De sterkte van de bas in stappen van 60 ms, van 0 tot 9. */
+    /** The strength of the bass in steps of 60 ms, from 0 to 9. */
     static void intro(Store s, String bass) {
         if (!s.rumble(INTRO) || s.rumbleStrength() == 0) return;
         long[] ms = new long[bass.length()];
@@ -59,7 +59,7 @@ final class Rumble {
         return Math.min(255, Math.round(f * STRENGTH[Math.max(0, Math.min(3, s.rumbleStrength()))]));
     }
 
-    /** Is er een controller verbonden die zijn trilmotor aan Android doorgeeft? */
+    /** Is a controller connected that passes its vibration motor on to Android? */
     static boolean available() { return find() != null; }
 
     private static InputDevice find() {
@@ -80,10 +80,10 @@ final class Rumble {
     private static final class Controller implements Motor {
         private Handler worker;
 
-        /** Bluetooth mag het scherm nooit ophouden. */
+        /** Bluetooth must never hold up the screen. */
         private void post(Runnable r) {
             if (worker == null) {
-                HandlerThread t = new HandlerThread("trillen");
+                HandlerThread t = new HandlerThread("vibrate");
                 t.start();
                 worker = new Handler(t.getLooper());
             }
@@ -97,7 +97,7 @@ final class Rumble {
                         InputDevice d = find();
                         if (d != null) vibrate(d, VibrationEffect.createWaveform(ms, force, -1));
                     } catch (RuntimeException e) {
-                        Log.w("Vistryx", "Trillen mislukt", e);
+                        Log.w("Vistryx", "Could not vibrate", e);
                     }
                 }
             });
@@ -106,7 +106,7 @@ final class Rumble {
         @SuppressWarnings("deprecation")
         private static void vibrate(InputDevice d, VibrationEffect e) {
             if (Build.VERSION.SDK_INT < 31) { d.getVibrator().vibrate(e); return; }
-            // Beide motoren in één keer: aparte opdrachten zouden elkaar afbreken.
+            // Both motors in one go: separate commands would cut each other off.
             d.getVibratorManager().vibrate(CombinedVibration.createParallel(e));
         }
 
@@ -120,7 +120,7 @@ final class Rumble {
                         if (d == null) return;
                         if (Build.VERSION.SDK_INT >= 31) d.getVibratorManager().cancel(); else d.getVibrator().cancel();
                     } catch (RuntimeException e) {
-                        Log.w("Vistryx", "Trillen stoppen mislukt", e);
+                        Log.w("Vistryx", "Could not stop vibrating", e);
                     }
                 }
             });

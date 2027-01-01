@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -7,13 +7,13 @@ import android.content.Intent;
 import android.os.Build;
 import android.service.quicksettings.TileService;
 
-/** Tegel in de snelle instellingen: opent de afstandsbediening en verbindt meteen met de laatste tablet. */
+/** Quick settings tile: opens the remote and connects to the last tablet right away. */
 public final class Tile extends TileService {
     @Override
     public void onStartListening() {
         android.service.quicksettings.Tile t = getQsTile();
         if (t == null) return;
-        t.setState(android.service.quicksettings.Tile.STATE_INACTIVE); // een knop, geen schakelaar
+        t.setState(android.service.quicksettings.Tile.STATE_INACTIVE); // a button, not a switch
         t.updateTile();
     }
 

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -11,47 +11,51 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Wat kan er op dit toestel? Alle verschillen tussen Android- en DeX-versies staan hier, zodat de app, de
- * afstandsbediening en de simulatie dezelfde regels volgen.
+ * What is possible on this device? All differences between Android and DeX versions are here, so the app, the remote
+ * and the simulation follow the same rules.
  *
- * Android 8: DeX neemt het hoofdscherm over. Vanaf Android 9 (en op enkele toestellen vanaf 8.1) is DeX een tweede scherm.
- * Android 9 en 10: een dienst kan op een tweede scherm niet tikken of tekenen, wel de app vooraan laten kiezen en klikken.
- * Android 11: tikken en tekenen op elk scherm. Android 13: pijltjes en typen zonder de inhoud van apps te lezen.
- * Android 14: de joystick volgen in andere apps. Android 16: DeX is het bureaublad van Android zelf.
- * One UI 8 had daar geen verborgen taakbalk meer; vanaf One UI 8.5 (Android 16) en in One UI 9 (Android 17) kan het weer.
+ * Android 8: DeX takes over the main display. From Android 9 on (and on a few devices from 8.1) DeX is a second
+ * display. Android 9 and 10: a service can't tap or draw on a second display, but it can let the app in front choose
+ * and click. Android 11: tapping and drawing on every display. Android 13: arrows and typing without reading the
+ * content of apps. Android 14: following the joystick in other apps. Android 16: DeX is the desktop of Android itself.
+ * One UI 8 no longer had a hidden taskbar there; from One UI 8.5 (Android 16) and in One UI 9 (Android 17) it is
+ * possible again.
  */
 final class Can {
     static final int FULL = 0, OTHER = 1, NO = 2;
 
-    /** De simulatie zet hier een ander toestel; in de gewone app is dit altijd het echte. */
+    /** The simulation puts another device here; in the normal app this is always the real one. */
     static int sdk = Build.VERSION.SDK_INT;
     static boolean sim, simService = true;
     static String simName = "", simAndroid = "";
 
-    /** Staat DeX op een ander scherm dan dat van het toestel? De dienst past dit aan zodra ze het weet. */
+    /** Is DeX on another display than that of the device? The service adjusts this as soon as it knows. */
     static boolean second = sdk >= 28;
 
     private Can() {}
 
-    /** Pijltjes en typen in andere apps langs Android zelf. Daaronder langs de knoppen en velden die een app aanduidt. */
+    /**
+     * Arrows and typing in other apps through Android itself. Below that version, through the buttons and fields that
+     * an app marks.
+     */
     static boolean keys() { return sdk >= 33; }
     static boolean stick() { return sdk >= 34; }
-    /** Echte tikken en vegen op het DeX-scherm. */
+    /** Real taps and swipes on the DeX display. */
     static boolean gestures() { return sdk >= 30 || !second; }
     static boolean enter() { return sdk >= 30; }
     static boolean newDex() { return sdk >= 36; }
-    /** Moet je "Weergeven over andere apps" toestaan om de muispijl en meldingen te zien? */
+    /** Do you have to allow "Appear on top" to see the pointer and messages? */
     static boolean asksLayers() { return sdk < 30 && second; }
     static boolean layers(Context c) { return !asksLayers() || (sim ? simService : Settings.canDrawOverlays(c)); }
-    /** Beperkte instellingen bestaan vanaf Android 13. */
+    /** Restricted settings exist from Android 13 on. */
     static boolean restricts() { return sdk >= 33; }
-    /** Geavanceerde beveiliging laat vanaf Android 17 enkel nog diensten toe die als hulpmiddel erkend zijn. */
+    /** From Android 17 on, Advanced Protection only allows services that are recognised as an accessibility tool. */
     static boolean advanced() { return sdk >= 37; }
 
     static String android() { return sim ? simAndroid : Build.VERSION.RELEASE; }
     static String model() { return sim ? simName : Build.MODEL; }
 
-    /** Voor de gsm, na het koppelen: wat ze op dit toestel mag verwachten. Een woord dat ze niet kent, slaat ze over. */
+    /** For the phone, after pairing: what it can expect on this device. It skips a word it doesn't know. */
     static String does(Context c) {
         return "does " + (keys() ? "arrows " : "") + (gestures() ? "touch " : "") + (keys() || enter() ? "enter " : "")
                 + (layers(c) ? "pointer " : "") + "android=" + android().replace(' ', '_') + " model=" + model();
@@ -63,11 +67,11 @@ final class Can {
         Item(String name, int state, String how) { this.name = name; this.state = state; this.how = how; }
     }
 
-    /** Het overzicht voor dit toestel, in gewone woorden. */
+    /** The overview for this device, in plain words. */
     static List<Item> list() {
         List<Item> l = new ArrayList<Item>();
         l.add(new Item(t("works.homeScreen"), FULL, t("works.everyDevice")));
-        // Bevestigd op een echte S26 met Android 17; op Android 16 nog niet geprobeerd.
+        // Confirmed on a real S26 with Android 17; not tried on Android 16 yet.
         l.add(new Item(t("works.opensWithDex"), sdk == 36 ? OTHER : FULL, newDex()
                 ? t("works.opensWithNewDex") : t("works.withService")));
         l.add(new Item(t("works.fullScreen"), newDex() ? OTHER : FULL, newDex()

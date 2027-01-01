@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -6,7 +6,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 
-/** Het app-icoon: in DeX opent het tv-scherm, op de tablet zelf de instellingen. */
+/** The app icon: in DeX it opens the TV screen, on the tablet itself the settings. */
 public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {

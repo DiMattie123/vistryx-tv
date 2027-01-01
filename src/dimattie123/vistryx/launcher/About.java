@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Calendar;
 
-/** Wie VISTRYX TV maakt, wat het mag en wat van anderen is. */
+/** Who makes VISTRYX TV, what it may do and what belongs to others. */
 final class About {
     private About() {}
 
@@ -31,12 +31,12 @@ final class About {
         return t("about.beta");
     }
 
-    /** Staat bij elke plek waar je de dienst aanzet. We weten niet waar een bank precies op let, dus beloven we niets. */
+    /** Shown wherever you turn on the service. We don't know what exactly a bank looks at, so we promise nothing. */
     static String bank() {
         return t("about.bankApps");
     }
 
-    /** Wat je krijgt en mist: de dienst is een keuze. */
+    /** What you get and miss: the service is a choice. */
     static String choice() {
         return t("service.choiceOn") + "\n\n"
                 + t("service.choiceOff");
@@ -64,7 +64,7 @@ final class About {
         return l.toArray(new String[0]);
     }
 
-    /** Onze eigen licentie, en wat van anderen is. De namen en vaste zinnen staan zoals de makers ze vragen, dus die vertalen we niet; zie ook COPYRIGHT.txt. */
+    /** Our own licence, and what belongs to others. The names and fixed sentences are as their makers ask, so we don't translate those; see also COPYRIGHT.txt. */
     static String[][] credits() {
         return new String[][] {
             {t("licenses.thisApp"), dimattie123.vistryx.link.AppLicense.about()},
@@ -84,7 +84,7 @@ final class About {
             {t("licenses.icons"), "Material Icons, Google, Apache License 2.0. " + t("licenses.fullTextBelow")}};
     }
 
-    /** De teksten van de MIT-licentie, de Apache-licentie en onze eigen licentie. */
+    /** The texts of the MIT licence, the Apache licence and our own licence. */
     static String licence(Context c) { return text(c, "mit.txt") + "\n\n" + text(c, "apache-2.0.txt") + "\n\n" + text(c, "app-license.txt"); }
 
     private static String text(Context c, String file) {
@@ -92,9 +92,9 @@ final class About {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("licenses/" + file), "UTF-8"))) {
             for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.AppLicense.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
         } catch (IOException e) {
-            Log.w("Vistryx", "Geen licentietekst", e);
+            Log.w("Vistryx", "No licence text", e);
         }
-        // Alinea's weer aan elkaar, zodat ze op elk scherm passen.
+        // Joins paragraphs again, so they fit on every screen.
         return b.toString().trim().replaceAll("(?<!\n)\n(?!\n)", " ");
     }
 }

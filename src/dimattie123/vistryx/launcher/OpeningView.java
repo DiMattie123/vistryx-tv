@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -21,16 +21,20 @@ import android.view.View;
 import android.view.animation.PathInterpolator;
 
 /**
- * De zwevende kaart: ligt over een app zolang ze op het nieuwe DeX nog in een klein venster staat. De tegel vliegt naar het
- * midden, een glans loopt erover, en zodra de app groot is, gaat de kaart open tot het hele scherm en zie je de app erin.
- * Bij het sluiten dooft de tegel uit, met een balkje eronder; is de app dicht, dan komt er een vinkje en vervaagt alles naar het startscherm.
+ * The floating card: lies over an app as long as it is still in a small window on the new DeX. The tile flies to the
+ * middle, a shine runs across it, and as soon as the app is big, the card opens up to the whole screen and you see the
+ * app in it. When closing, the tile fades, with a small bar below it; once the app is closed, a check mark comes and
+ * everything fades into the home screen.
  */
 final class OpeningView extends View {
-    /** Eerst licht de tegel kort op bij de klik, dan vertrekt ze. Vanaf DARK is alles erachter bedekt en mag de app openen. */
+    /**
+     * First the tile lights up briefly at the click, then it leaves. From DARK on, everything behind it is covered and
+     * the app may open.
+     */
     static final int PRESS = 160, DARK = PRESS + 300;
     static final int OPEN_MS = 420, FADE_MS = 200, HOME_MS = 340, DONE_MS = 950;
     private static final int FLY = 380, TEXT = 420, TEXT_MS = 240, SHINE = 1300, SHARP = 160;
-    /** De tests zetten dit uit, anders loopt hun klok mee met elk beeld. */
+    /** The tests turn this off, otherwise their clock runs along with every frame. */
     static boolean moving = true;
 
     private final float u, wide, high;
@@ -54,10 +58,10 @@ final class OpeningView extends View {
     private final android.graphics.PathMeasure along = new android.graphics.PathMeasure();
     private boolean large;
     private Runnable end;
-    /** Niet langs de view zelf: in een laag zonder venster komt dat er nooit van. */
+    /** Not through the view itself: in a layer without a window that never happens. */
     private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
 
-    /** Zonder from (geopend vanaf de gsm) komt de kaart zacht op in het midden. */
+    /** Without from (opened from the phone), the card fades in softly in the middle. */
     OpeningView(Context c, String text, Bitmap small, int color, RectF from, float u, int width, int height) {
         super(c);
         this.u = u;
@@ -85,7 +89,7 @@ final class OpeningView extends View {
     Bitmap detailForTest() { return detail; }
     int cardWidth() { return Math.round(wide); }
 
-    /** Dezelfde tegel op ware grootte; tot die klaar is, rekken we de kleine uit. */
+    /** The same tile at full size; until that is ready, we stretch the small one. */
     void detail(Bitmap b) {
         detail = b;
         sharp.setShader(new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
@@ -96,7 +100,7 @@ final class OpeningView extends View {
     OpeningView closes() { closes = true; return this; }
     boolean isClosing() { return closes; }
 
-    /** De app is dicht. */
+    /** The app is closed. */
     void done(String text) {
         if (doneAt != 0 || leave != 0) return;
         doneAt = SystemClock.uptimeMillis();
@@ -107,7 +111,7 @@ final class OpeningView extends View {
 
     private int fade() { return doneAt != 0 ? HOME_MS : FADE_MS; }
 
-    /** Is de app groot, dan gaat de kaart open; anders vervagen we gewoon. */
+    /** If the app is big, the card opens; otherwise we simply fade. */
     void leave(boolean large, Runnable end) {
         if (leave != 0) return;
         this.large = large;
@@ -142,7 +146,7 @@ final class OpeningView extends View {
         float cw = mix(from.width(), wide, fly), ch = mix(from.height(), high, fly);
         card.set(mix(x - cw / 2, 0, open), mix(y - ch / 2, 0, open), mix(x + cw / 2, w, open), mix(y + ch / 2, h, open));
         float r = mix(mix(8, 17, fly) * u, 0, open);
-        // Sluiten: de tegel wordt eerst wat kleiner en donkerder, en verdwijnt als de app dicht is.
+        // Closing: the tile first becomes a bit smaller and darker, and disappears when the app is closed.
         float over = doneAt == 0 ? 0 : ease.getInterpolation(part(now - doneAt, 0, 300)), off = closes ? part(ms, FLY, 700) : 0;
         if (closes) {
             float s = (1 - .06f * ease.getInterpolation(off)) * (1 - .35f * over), mx = card.centerX(), my = card.centerY();
@@ -151,7 +155,7 @@ final class OpeningView extends View {
         }
 
         c.save();
-        if (open > 0) { // door het gat zie je de app
+        if (open > 0) { // you see the app through the hole
             hole.rewind();
             hole.addRoundRect(card, r, r, Path.Direction.CW);
             c.clipOutPath(hole);
@@ -200,7 +204,7 @@ final class OpeningView extends View {
         if (moving) postInvalidateOnAnimation();
     }
 
-    /** Het balkje onder de tekst zolang het duurt, en daarna het vinkje. */
+    /** The small bar below the text as long as it takes, and after that the check mark. */
     private void closing(Canvas c, long now, long ms, float x, float y, float all) {
         float text = y + high / 2 + 46 * u, busy = part(ms, TEXT + 200, 300) * all * (doneAt == 0 ? 1 : 1 - part(now - doneAt, 0, 140));
         line.setColor(0xFFFFFFFF);

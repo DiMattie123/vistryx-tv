@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -9,30 +9,31 @@ import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 
 /**
- * Merkt dat je zelf een app sluit, met het kruisje van het DeX-venster, via de taakbalk of met Alt+F4. Android meldt dat niet
- * aan gewone apps, maar de dienst krijgt wel te horen op welke knop je klikt. Kom je op het startscherm zonder dat jij daarheen
- * ging (Xbox-knop, taakbalk, minimaliseren), dan sloot de app zichzelf, bijvoorbeeld na Terug: ook dan staat ze niet meer open.
+ * Notices that you close an app yourself, with the cross of the DeX window, from the taskbar or with Alt+F4. Android
+ * doesn't report that to ordinary apps, but the service does hear which button you click. If you arrive at the home
+ * screen without going there yourself (Xbox button, taskbar, minimising), the app closed itself, for example after
+ * Back: then it is no longer open either.
  */
 class Closing {
-    /** Zo lang na de klik mag het duren voor een ander venster vooraan komt. */
+    /** This long after the click, another window may take to come to the front. */
     private static final int GONE = 3000, NAMED = 20000, LEFT = 3000, BACK = 2500, CHECK = 800;
 
     private final Context context;
     private final Store store;
     private String pending, named;
     private long pendingAt, namedAt, leftAt = -LEFT, backAt = -BACK;
-    /** De app die nu of net vooraan stond, en haar venster. */
+    /** The app that is or was just in front, and its window. */
     private String last;
     private int window = -1;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     Closing(Context c, Store s) { context = c; store = s; }
 
-    /** Een klik ergens op het DeX-scherm; front is de app die vooraan staat. */
+    /** A click somewhere on the DeX display; front is the app that is in front. */
     void clicked(AccessibilityEvent e, String front) {
         String pkg = String.valueOf(e.getPackageName()), said = said(e);
         boolean system = system(pkg), close = close(said) || system && button(e).endsWith("close_window");
-        // Wat je in apps zelf aanklikt, houden we nooit bij.
+        // We never keep track of what you click in apps themselves.
         if (!system && !(close && pkg.equals(front))) return;
         if (system) Report.log("click on the system: " + (close ? "close" : "other") + (button(e).isEmpty() ? "" : ", " + button(e)));
         String app = system ? label(said) : null;
@@ -47,29 +48,31 @@ class Closing {
             return;
         }
         if (app == null && system && !pkg.equals("com.android.systemui") && !pkg.equals("android")) {
-            // Een knop in de taakbalk zonder naam erbij: dan gaat het over het pictogram dat je net aanklikte.
+            // A button in the taskbar without a name: then it is about the icon you just clicked.
             if (named == null || SystemClock.uptimeMillis() - namedAt >= NAMED) return;
             app = named;
         }
         if (app != null) closed(app); else expect(front);
     }
 
-    /** Deze app gaat waarschijnlijk dicht; zeker is het pas als er iets anders vooraan komt. */
+    /** This app is probably closing; it is only certain when something else comes to the front. */
     void expect(String pkg) {
         pending = pkg;
         pendingAt = SystemClock.uptimeMillis();
         if (pkg == null) left();
     }
 
-    /** Jij gaat zelf ergens anders heen; wat openstond, blijft open. */
+    /** You are going somewhere else yourself; what was open stays open. */
     private void left() { leftAt = SystemClock.uptimeMillis(); }
 
     void back() { backAt = SystemClock.uptimeMillis(); }
 
-    /** Staat dit venster er nog? De dienst weet dat enkel als hij vensters mag zien. */
+    /** Is this window still there? The service only knows that if it is allowed to see windows. */
     boolean there(int window) { return false; }
 
-    /** Zo heet deze knop bij het systeem zelf, in elke taal gelijk; leeg als we dat niet mogen zien. */
+    /**
+     * What the system itself calls this button, the same in every language; empty if we are not allowed to see that.
+     */
     String button(AccessibilityEvent e) {
         try {
             android.view.accessibility.AccessibilityNodeInfo n = Can.newDex() ? e.getSource() : null;
@@ -78,10 +81,10 @@ class Closing {
         } catch (RuntimeException x) { return ""; }
     }
 
-    /** Het venster van de app die nu vooraan staat. */
+    /** The window of the app that is now in front. */
     void window(int id) { window = id; }
 
-    /** Dit pakket staat nu vooraan. */
+    /** This package is now in front. */
     void front(String pkg, boolean home) {
         String was = last;
         final int old = window;
@@ -93,13 +96,13 @@ class Closing {
         if (SystemClock.uptimeMillis() - pendingAt <= GONE) closed(p);
     }
 
-    /** Kwam er iets anders vooraan zonder dat jij wegging, dan is deze app dicht. */
+    /** If something else came to the front without you leaving, this app is closed. */
     private void gone(final String app, final int old, boolean home) {
         long now = SystemClock.uptimeMillis();
         if (now - leftAt < LEFT || now - TvActivity.lastLaunch < LEFT) return;
         final boolean back = now - backAt < BACK;
         if (!back && !home || !Running.list(context, store).contains(app)) return;
-        // Klikte je enkel naast een klein venster, dan staat dat er straks nog.
+        // If you only clicked next to a small window, it will still be there in a moment.
         handler.postDelayed(new Runnable() {
             @Override public void run() {
                 if (app.equals(last) || there(old)) return;
@@ -114,7 +117,7 @@ class Closing {
         Running.changed();
     }
 
-    /** Vensterranden, taakbalk en recente apps. */
+    /** Window borders, taskbar and recent apps. */
     private static boolean system(String pkg) {
         return pkg.equals("com.android.systemui") || pkg.equals("android") || pkg.contains("desktoplauncher")
                 || pkg.contains("desktopmode") || pkg.equals("com.sec.android.app.launcher");
@@ -127,12 +130,12 @@ class Closing {
         return App.plain(b.toString());
     }
 
-    /** "Close", "Disney+ sluiten", maar niet "Close menu" of een zin waarin het toevallig voorkomt. */
+    /** "Close", "Close Disney+", but not "Close menu" or a sentence in which it happens to appear. */
     static boolean close(String said) {
         return said.length() < 60 && said.matches("(.*\\W)?(close|sluiten|afsluiten|sluit|fermer|cerrar|schlie(ß|ss)en|beenden)(\\W.*)?") && !said.matches(".*\\b(menu|panel|paneel|keyboard|toetsenbord|clavier|teclado|tastatur)\\b.*");
     }
 
-    /** De open app waarvan de naam in deze tekst staat. */
+    /** The open app whose name is in this text. */
     private String label(String said) {
         PackageManager pm = context.getPackageManager();
         String best = null;
@@ -141,7 +144,7 @@ class Closing {
             try {
                 String l = App.plain(String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0))));
                 if (l.length() > length && (" " + said.replace(',', ' ') + " ").contains(" " + l + " ")) { best = p; length = l.length(); }
-            } catch (PackageManager.NameNotFoundException x) { /* net verwijderd */ }
+            } catch (PackageManager.NameNotFoundException x) { /* just removed */ }
         }
         return best;
     }

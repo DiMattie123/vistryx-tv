@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -9,13 +9,13 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 
 /**
- * Een nagebootste tv op de gsm zelf, om de app te bekijken zonder tablet. Begrijpt dezelfde opdrachten als
- * DexHomeService.obey van VISTRYX TV, maar gebruikt geen netwerk en bewaart niets.
+ * An imitation TV on the phone itself, to look at the app without a tablet. Understands the same commands as
+ * DexHomeService.obey of VISTRYX TV, but uses no network and saves nothing.
  */
 public final class Demo {
     static final String[] APPS = {"remote.demo.films", "remote.demo.series", "remote.demo.music", "remote.demo.photos", "common.games", "remote.demo.news"};
     private static final int[] COLORS = {0xFFB20710, 0xFF0B3BA8, 0xFF6B3FC4, 0xFF1E2A78, 0xFF1DB954, 0xFFC4302B};
-    /** Wat je in de simulatie koos voor het tabblad Apps; in het begin alles. */
+    /** What you chose in the simulation for the Apps tab; everything at first. */
     java.util.List<String> chosen = all();
     boolean own;
 
@@ -25,7 +25,7 @@ public final class Demo {
         return l;
     }
 
-    /** Dezelfde keuzelijst als DexHomeService.sendChoice. */
+    /** The same list to choose from as DexHomeService.sendChoice. */
     String choice() {
         java.util.List<String> l = new java.util.ArrayList<String>(chosen);
         for (String i : all()) if (!l.contains(i)) l.add(i);
@@ -34,10 +34,10 @@ public final class Demo {
         return s.toString();
     }
 
-    /** De losse simulatie-app doet hiermee een bepaald toestel met DeX na, zie SimActivity. */
+    /** The separate simulation app uses this to imitate a particular DeX device, see SimActivity. */
     static String does, name;
 
-    /** Voor de simulatie-app, die in een ander pakket zit. */
+    /** For the simulation app, which is in another package. */
     public static void imitate(String does, String name, int phone) {
         Demo.does = does;
         Demo.name = name;
@@ -50,7 +50,7 @@ public final class Demo {
     private int focus, open = -1, volume = 50;
     private boolean mute, paused, full;
 
-    /** Voert een opdracht uit en geeft terug wat er gebeurde, of null als er niets te melden is. */
+    /** Carries out a command and returns what happened, or null if there is nothing to report. */
     String send(String s) {
         String[] f = s.split(" ");
         char c = f[0].charAt(0);

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Gemaakt door DiMattie123 · © 2026
+# Made by DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Bouwt de gsm-app VISTRYX TV Remote. Zelfde gereedschap en variabelen als ../build.sh.
+# Builds the phone app VISTRYX TV Remote. Same tools and variables as ../build.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}"

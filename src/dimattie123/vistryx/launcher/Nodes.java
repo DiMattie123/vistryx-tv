@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -11,14 +11,15 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.List;
 
 /**
- * Andere apps bedienen op Android 8 tot 12, langs de knoppen en velden die een app zelf aan hulpdiensten aanduidt.
- * Nieuwere toestellen gebruiken hiervan enkel forceStop, om een app te sluiten, en fullScreen, als je op je gsm op die knop drukt.
+ * Operating other apps on Android 8 to 12, through the buttons and fields that an app itself marks for accessibility
+ * services. Newer devices only use forceStop from this, to close an app, and fullScreen, if you press that button on
+ * your phone.
  */
 class Nodes {
     private static final int DEEP = 60;
     private final AccessibilityService service;
     private int display = -1, width, height;
-    /** Van een wachtwoordveld krijgen we de tekst niet terug, dus onthouden we zelf wat we er net in typten. */
+    /** We don't get the text of a password field back, so we remember what we just typed in it ourselves. */
     private AccessibilityNodeInfo secretField;
     private String secret = "";
 
@@ -30,7 +31,7 @@ class Nodes {
         this.height = height;
     }
 
-    /** De app vooraan op het DeX-scherm. */
+    /** The app in front on the DeX display. */
     AccessibilityNodeInfo root() {
         if (Can.sdk >= 30 && display >= 0) {
             SparseArray<List<AccessibilityWindowInfo>> all = service.getWindowsOnAllDisplays();
@@ -40,14 +41,14 @@ class Nodes {
                 for (AccessibilityWindowInfo w : here) {
                     if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
                     if (w.isFocused()) { best = w; break; }
-                    if (best == null) best = w; // de bovenste komt eerst
+                    if (best == null) best = w; // the top one comes first
                 }
                 return best == null ? null : best.getRoot();
             }
         }
         AccessibilityNodeInfo r = service.getRootInActiveWindow();
         if (r == null || display <= 0) return r;
-        // Android 9 en 10 zeggen niet op welk scherm dit staat. Groter dan de tv betekent: het staat op het toestel zelf.
+        // Android 9 and 10 don't say on which display this is. Bigger than the TV means: it is on the device itself.
         Rect b = bounds(r);
         return b.right > width || b.bottom > height ? null : r;
     }
@@ -62,7 +63,7 @@ class Nodes {
         return root == null ? null : root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
     }
 
-    /** Naar de volgende knop in deze richting (View.FOCUS_...), of scrollen als er geen meer is. */
+    /** To the next button in this direction (View.FOCUS_...), or scroll if there is none left. */
     boolean arrow(int way) {
         AccessibilityNodeInfo root = root(), f = focus(root);
         if (root == null) return false;
@@ -88,23 +89,23 @@ class Nodes {
         return null;
     }
 
-    /** Op wat nu gekozen is. */
+    /** On what is selected now. */
     boolean press(boolean hold) {
         AccessibilityNodeInfo f = focus(root());
         return f != null && act(f, hold ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK);
     }
 
-    /** Wat YouTube het laatst als gekozen meldde. */
+    /** What YouTube last reported as selected. */
     AccessibilityNodeInfo lastFocus;
-    /** Waarop we tikken, na choose. */
+    /** What we tap, after choose. */
     final Rect pick = new Rect();
-    /** Voor het rapport, zonder iets uit de app zelf. */
+    /** For the report, without anything from the app itself. */
     String about = "";
     private AccessibilityNodeInfo picked;
     private final Rect pickedAt = new Rect(), playerBefore = new Rect();
     private int windowBefore, pickedWords;
 
-    /** Staat hetzelfde stuk er nog, met dezelfde tekst? We onthouden enkel een getal, niet de tekst. */
+    /** Is the same part still there, with the same text? We only remember a number, not the text. */
     private boolean there(AccessibilityNodeInfo n, int deep) {
         if (n == null || deep > DEEP || !n.isVisibleToUser()) return false;
         if (!far(bounds(n), pickedAt) && words(n, 0) == pickedWords) return true;
@@ -119,7 +120,7 @@ class Nodes {
         return h;
     }
 
-    /** Zoekt wat nu gekozen is. Geeft null als we daarop kunnen tikken, en anders voor het rapport waarom niet. */
+    /** Looks for what is selected now. Returns null if we can tap it, and otherwise why not, for the report. */
     String choose() {
         if (Can.sdk >= 33 && service != null) service.clearCache();
         about = "";
@@ -135,9 +136,9 @@ class Nodes {
         String size = at.width() + "x" + at.height();
         String id = f.getViewIdResourceName();
         if (id != null && id.contains("player") && at.width() >= width * .5f) return "the player, " + size;
-        // Zo groot is geen video in een lijst maar de hele pagina: daar zou een tik iets anders raken.
+        // No video in a list is this big, this is the whole page: a tap there would hit something else.
         if (at.width() >= width * .9f && at.height() >= height * .8f) return "chosen item is the whole page, " + size;
-        // Soms is een doos rond de video gekozen: dan tikken we op het grootste stuk erin waarop dat kan.
+        // Sometimes a box around the video is selected: then we tap the largest part in it where that is possible.
         picked = f.isClickable() ? f : largest(f, 0);
         boolean inner = picked != null && picked != f;
         if (picked == null) picked = f;
@@ -181,10 +182,10 @@ class Nodes {
         if (s.player == null) out.setEmpty(); else out.set(s.player);
     }
 
-    /** Dezelfde druk als die van een schermlezer. */
+    /** The same press as that of a screen reader. */
     boolean pressPick() { return picked != null && act(picked, AccessibilityNodeInfo.ACTION_CLICK); }
 
-    /** Opende er iets? Het gekozen stuk is dan weg of verschoven, er kwam een speler bij, of er staat een ander venster vooraan. */
+    /** Did something open? Then the selected part is gone or moved, a player was added, or another window is in front. */
     boolean pickChanged() {
         if (Can.sdk >= 33 && service != null) service.clearCache();
         AccessibilityNodeInfo r = root();
@@ -203,8 +204,8 @@ class Nodes {
     private int stopPage;
 
     /**
-     * Tikt op Gedwongen stoppen bij App-info, of met confirm op de bevestiging. Enkel in Instellingen zelf, en de eerste keer enkel
-     * als de naam van de app op die pagina staat, zodat we nooit een andere app stoppen. Zie CloseApp voor wat dit teruggeeft.
+     * Taps Force stop in App info, or with confirm the confirmation. Only in Settings itself, and the first time only
+     * if the name of the app is on that page, so we never stop another app. See CloseApp for what this returns.
      */
     int forceStop(String label, boolean confirm) {
         AccessibilityNodeInfo r = root();
@@ -234,13 +235,13 @@ class Nodes {
         return i == null ? "com.android.settings" : i.activityInfo.packageName;
     }
 
-    /** Hoe Instellingen deze knop op dit toestel noemt, in de taal van het toestel; anders de namen die we kennen. */
+    /** What Settings calls this button on this device, in the language of the device; otherwise the names we know. */
     private List<String> names(String pkg, String[] ids, String[] known) {
         List<String> l = new java.util.ArrayList<String>();
         try {
             android.content.res.Resources r = service.getPackageManager().getResourcesForApplication(pkg);
             for (String id : ids) { int n = r.getIdentifier(id, "string", pkg); if (n != 0) l.add(App.plain(r.getString(n))); }
-        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException e) { /* dan de bekende namen */ }
+        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException e) { /* then the known names */ }
         for (String k : known) l.add(App.plain(k));
         return l;
     }
@@ -256,7 +257,9 @@ class Nodes {
         return null;
     }
 
-    /** Zoals find, maar enkel iets waarop je kan tikken: de titel van de vraag heet soms net als de knop. */
+    /**
+     * Like find, but only something you can tap: the title of the question sometimes has the same name as the button.
+     */
     private static AccessibilityNodeInfo button(AccessibilityNodeInfo n, List<String> names, int deep) {
         if (n == null || deep > DEEP) return null;
         if (n.isClickable() && says(n, names)) return n;
@@ -266,27 +269,27 @@ class Nodes {
 
     static final int NO_BUTTON = 0, PRESSED = 1, HIDDEN = 2;
     private static final String[] FULL = {"fullscreen", "volledigscherm", "pleinécran", "pantallacompleta", "vollbild"};
-    /** Hier moet je tikken om de knoppen van de speler te zien, na HIDDEN. */
+    /** You have to tap here to see the buttons of the player, after HIDDEN. */
     final Rect player = new Rect();
-    /** Voor het rapport, zonder iets uit de app zelf. */
+    /** For the report, without anything from the app itself. */
     String seen = "";
 
-    /** Waar de knop staat, na PRESSED. */
+    /** Where the button is, after PRESSED. */
     final Rect button = new Rect();
     private AccessibilityNodeInfo full;
     private String word = "", oldWord;
     private final Rect film = new Rect(), oldFilm = new Rect(), oldButton = new Rect();
 
     /**
-     * Zoekt de knop voor volledig scherm van de videospeler vooraan, als de app er een heeft. HIDDEN: er staat een speler
-     * zonder knoppen, die komen meestal na een tik op het beeld.
+     * Looks for the full screen button of the video player in front, if the app has one. HIDDEN: there is a player
+     * without buttons, they usually come after a tap on the image.
      */
     int fullScreen() {
         seen = "no window";
         full = null;
         word = "";
         film.setEmpty();
-        // Android bewaart wat we eerder lazen; de knoppen van een speler komen en gaan zonder dat we dat horen.
+        // Android keeps what we read earlier; the buttons of a player come and go without us hearing about it.
         if (Can.sdk >= 33 && service != null) service.clearCache();
         AccessibilityNodeInfo r = root();
         if (r == null || r.getPackageName() == null || r.getPackageName().toString().equals("com.android.systemui")) return NO_BUTTON;
@@ -302,25 +305,25 @@ class Nodes {
             seen += ", button by " + (s.both != null ? "both" : s.byName != null ? "name" : "id") + " at " + button.centerX() + "," + button.centerY() + " " + button.width() + "x" + button.height();
             return PRESSED;
         }
-        // Knoppen zonder die voor volledig scherm: ze komen of gaan net. Ook dan helpt een tik op het beeld.
+        // Buttons without the one for full screen: they are just coming or going. A tap on the image helps then too.
         if (s.controls && s.player == null) return NO_BUTTON;
-        // Zonder speler enkel als er bijna niets te kiezen valt: op een gewone pagina zou een tik iets openen.
+        // Without a player, only if there is almost nothing to choose: on an ordinary page, a tap would open something.
         if (s.player == null && (s.buttons > 3 || all.width() < width * .9f || all.height() < height * .9f)) return NO_BUTTON;
         player.set(film);
         return HIDDEN;
     }
 
-    /** Drukt op de gevonden knop langs de weg voor hulpdiensten. */
+    /** Presses the button that was found, through the accessibility route. */
     boolean pressFull() { return full != null && (full.performAction(AccessibilityNodeInfo.ACTION_CLICK) || act(full, AccessibilityNodeInfo.ACTION_CLICK)); }
 
-    /** Hoe het er vlak voor onze druk uitzag. */
+    /** What it looked like just before our press. */
     void rememberFull() {
         oldWord = word;
         oldFilm.set(film);
         oldButton.set(button);
     }
 
-    /** Is er sinds rememberFull iets veranderd? De speler werd groter of kleiner, of de knop heet anders of staat elders. */
+    /** Has anything changed since rememberFull? The player became bigger or smaller, or the button has another name or is elsewhere. */
     boolean fullChanged() {
         if (!film.isEmpty() && far(film, oldFilm)) return true;
         return full != null && (!word.equals(oldWord) || far(button, oldButton));
@@ -333,7 +336,7 @@ class Nodes {
 
     private static final class Search { AccessibilityNodeInfo both, byId, byName; Rect player; int buttons; boolean controls; }
 
-    /** Hoe de knop heet, of anders het plaatje erin. */
+    /** What the button is called, or otherwise the picture in it. */
     private static String name(AccessibilityNodeInfo n) {
         String name = plain(n.getContentDescription());
         if (name.isEmpty()) name = plain(n.getText());
@@ -350,7 +353,7 @@ class Nodes {
         Rect b = bounds(n);
         if (n.isClickable()) {
             s.buttons++;
-            if (b.width() <= width * .2f && b.height() <= height * .2f) { // iets groters is geen knop, maar bijvoorbeeld een video met dat woord in de titel
+            if (b.width() <= width * .2f && b.height() <= height * .2f) { // anything bigger is not a button, but for example a video with that word in the title
                 name = name(n);
                 boolean says = false, is = id.contains("fullscreen");
                 if (name.length() <= 40) for (String f : FULL) says |= name.contains(f);
@@ -367,13 +370,13 @@ class Nodes {
 
     private static String plain(CharSequence c) { return c == null ? "" : c.toString().toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s\\u00a0-]", ""); }
 
-    /** Een stap verder of terug in de lijst onder de muis. */
+    /** One step further or back in the list below the mouse. */
     boolean scroll(float x, float y, boolean on) {
         AccessibilityNodeInfo n = at(root(), Math.round(x), Math.round(y), 0);
         return n != null && act(n, on ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
     }
 
-    /** Het kleinste onderdeel onder dit punt. */
+    /** The smallest part below this point. */
     private static AccessibilityNodeInfo at(AccessibilityNodeInfo n, int x, int y, int deep) {
         if (n == null || deep > DEEP || !n.isVisibleToUser() || !bounds(n).contains(x, y)) return null;
         for (int i = n.getChildCount() - 1; i >= 0; i--) {
@@ -383,7 +386,7 @@ class Nodes {
         return n;
     }
 
-    /** Dit onderdeel, of het eerste eromheen dat dit kan. */
+    /** This part, or the first one around it that can do this. */
     @SuppressWarnings("deprecation")
     private static boolean act(AccessibilityNodeInfo n, int action) {
         for (int i = 0; n != null && i < DEEP; i++, n = n.getParent()) {
@@ -392,9 +395,9 @@ class Nodes {
         return false;
     }
 
-    // ---------------------------------------------------------------- typen
+    // ---------------------------------------------------------------- typing
 
-    /** Het gekozen tekstveld, of null. */
+    /** The selected text field, or null. */
     AccessibilityNodeInfo field() {
         AccessibilityNodeInfo f = focus(root());
         return f != null && f.isEditable() ? f : null;
@@ -415,7 +418,7 @@ class Nodes {
         String old = text(f);
         int to = f.isPassword() || f.getTextSelectionEnd() < 0 ? old.length() : Math.min(old.length(), f.getTextSelectionEnd());
         int from = f.isPassword() || f.getTextSelectionStart() < 0 ? to : Math.min(to, f.getTextSelectionStart());
-        // Is er tekst geselecteerd, dan vervangt de eerste letter of het wissen die, zoals bij elk toetsenbord.
+        // If text is selected, the first letter or erasing replaces it, as with any keyboard.
         if (from == to || erase > 1) from = Math.max(0, from - erase);
         if (from > 0 && from < old.length() && Character.isLowSurrogate(old.charAt(from))) from--;
         String now = old.substring(0, from) + add + old.substring(to);
@@ -441,7 +444,7 @@ class Nodes {
         return f.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, b);
     }
 
-    /** Bestaat vanaf Android 11. */
+    /** Exists from Android 11 on. */
     boolean enter() {
         AccessibilityNodeInfo f = Can.sdk >= 30 ? field() : null;
         return f != null && f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());

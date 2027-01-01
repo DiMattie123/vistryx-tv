@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -11,7 +11,7 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 import android.view.View;
 
-/** Batterij van de tablet naast de klok: hoe vol ze is, en een bliksem zolang de lader insteekt. */
+/** Battery of the tablet next to the clock: how full it is, and a lightning bolt while the charger is plugged in. */
 final class BatteryView extends View {
     private static final int LOW = 15;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -26,7 +26,7 @@ final class BatteryView extends View {
         setVisibility(GONE);
     }
 
-    /** level in procent, of -1 als de tablet het niet zegt. */
+    /** level in percent, or -1 if the tablet doesn't say. */
     void set(int level, boolean plugged) {
         this.level = level;
         this.plugged = plugged;

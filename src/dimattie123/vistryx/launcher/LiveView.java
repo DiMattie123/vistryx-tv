@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -30,14 +30,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Tekent een bewegende achtergrond met een shader (assets/live/live6.frag enzovoort) onder het tv-scherm.
- * Een SurfaceView heeft een eigen laag, zodat de rest van het scherm niet bij elk beeld opnieuw getekend wordt.
- * Tot het eerste beeld er is, en als er iets misgaat, toont Backdrop gewoon de stilstaande versie.
+ * Draws a moving background with a shader (assets/live/live6.frag and so on) below the TV screen. A SurfaceView has its
+ * own layer, so the rest of the screen isn't drawn again with every frame. Until the first frame is there, and if
+ * something goes wrong, Backdrop simply shows the still version.
  */
 final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
     static final String DIR = "live/";
     private static final int FRAME = 33, MAX_TEXTURES = 4;
-    /** Kan het toestel niet volgen, dan gaan we een stap kleiner tekenen; na de laatste stap blijft het beeld stil. */
+    /** If the device can't keep up, we draw one step smaller; after the last step the image stays still. */
     private static final int[] WIDTHS = {1920, 1280, 960};
     private static int level;
 
@@ -54,12 +54,12 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
         setVisibility(GONE);
     }
 
-    /** Beweegt dit toestel nu graag? Niet als de batterij gespaard wordt of animaties uit staan. */
+    /** Does this device like to move now? Not if the battery is being saved or animations are off. */
     static boolean allowed(Context c) {
         return ValueAnimator.areAnimatorsEnabled() && !c.getSystemService(PowerManager.class).isPowerSaveMode();
     }
 
-    /** Kiest de achtergrond, 0 = geen. */
+    /** Chooses the background, 0 = none. */
     void scene(int n) {
         if (n == scene) return;
         release();
@@ -77,19 +77,19 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
         if (!running || scene == 0 || painter != null || !created || getWidth() == 0 || level >= WIDTHS.length) return;
         int w = Math.min(WIDTHS[level], getWidth()), h = Math.round(getHeight() * (w / (float) getWidth()));
         android.graphics.Rect now = getHolder().getSurfaceFrame();
-        if (now.width() != w || now.height() != h) { getHolder().setFixedSize(w, h); return; } // surfaceChanged volgt
+        if (now.width() != w || now.height() != h) { getHolder().setFixedSize(w, h); return; } // surfaceChanged follows
         painter = new Painter(scene, getHolder(), w, h);
         painter.run(true);
     }
 
-    /** Stopt en geeft het geheugen van de grafische chip vrij; de stilstaande achtergrond komt terug. */
+    /** Stops and frees the memory of the graphics chip; the still background comes back. */
     void release() {
         still.reveal(false);
         if (painter != null) { painter.quit(); painter = null; }
     }
 
     private void tooSlow() {
-        Log.i("Vistryx", "Bewegende achtergrond haalt het niet op " + WIDTHS[level] + " breed");
+        Log.i("Vistryx", "Moving background can't keep up at " + WIDTHS[level] + " wide");
         level++;
         release();
         open();
@@ -115,13 +115,13 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
         } finally { in.close(); }
     }
 
-    /** Alles met OpenGL gebeurt op een eigen draad, zodat het menu vlot blijft. */
+    /** Everything with OpenGL happens on its own thread, so the menu stays smooth. */
     private final class Painter implements Runnable {
         private final int n, w, h;
         private final SurfaceHolder target;
-        private final HandlerThread thread = new HandlerThread("achtergrond");
+        private final HandlerThread thread = new HandlerThread("background");
         private final Handler gl;
-        // Enkel gebruikt op de draad zelf.
+        // Only used on the thread itself.
         private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
         private EGLContext context = EGL14.EGL_NO_CONTEXT;
         private EGLSurface surface = EGL14.EGL_NO_SURFACE;
@@ -129,7 +129,7 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
         private boolean on, ready, broken, shown;
         private long last;
         private double seconds;
-        /** Aantal beelden, en hoeveel daarvan te lang duurden. */
+        /** Number of frames, and how many of those took too long. */
         private int frames, slow;
 
         Painter(int n, SurfaceHolder target, int w, int h) {
@@ -153,7 +153,7 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
             });
         }
 
-        /** Wacht tot de draad het oppervlak losgelaten heeft; daarna mag Android het weghalen. */
+        /** Waits until the thread has let go of the surface; after that Android may remove it. */
         void quit() {
             final CountDownLatch done = new CountDownLatch(1);
             gl.removeCallbacksAndMessages(null);
@@ -179,7 +179,7 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
                 if (!EGL14.eglSwapBuffers(display, surface)) throw new IllegalStateException("eglSwapBuffers " + EGL14.eglGetError());
             } catch (IOException | RuntimeException | OutOfMemoryError e) {
-                Log.w("Vistryx", "Bewegende achtergrond " + n + " stopt", e);
+                Log.w("Vistryx", "Moving background " + n + " stops", e);
                 broken = true;
                 close();
                 report(false);
@@ -187,7 +187,7 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
             }
             if (!shown) { shown = true; report(true); }
             long took = SystemClock.uptimeMillis() - start;
-            // De eerste beelden tellen niet mee: dan is de tablet nog met het openen bezig.
+            // The first frames don't count: the tablet is still busy opening then.
             if (++frames > 30 && took > FRAME + 5) slow++;
             if (frames == 150) {
                 if (slow > 60) {
@@ -214,7 +214,7 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
                     EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT, EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
                     EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_NONE}, 0, configs, 0, configs.length, v, 0)
                     && v[0] > 0, "eglChooseConfig");
-            // Android zet soms een indeling met meer bits vooraan; wij willen precies 8 per kleur.
+            // Android sometimes puts a configuration with more bits first; we want exactly 8 per colour.
             int found = v[0], pick = 0;
             for (int i = found - 1; i >= 0; i--) if (bits(configs[i], EGL14.EGL_RED_SIZE) == 8 && bits(configs[i], EGL14.EGL_ALPHA_SIZE) == 8) pick = i;
             context = EGL14.eglCreateContext(display, configs[pick], EGL14.EGL_NO_CONTEXT,
@@ -251,16 +251,16 @@ final class LiveView extends SurfaceView implements SurfaceHolder.Callback {
             GLES20.glViewport(0, 0, w, h);
             GLES20.glDisable(GLES20.GL_BLEND);
             int e = GLES20.glGetError();
-            check(e == GLES20.GL_NO_ERROR, "OpenGL-fout " + e);
+            check(e == GLES20.GL_NO_ERROR, "OpenGL error " + e);
         }
 
         private void texture(int program, int i, String file) throws IOException {
             byte[] data = read(getContext(), file);
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inScaled = false;
-            o.inPremultiplied = false; // alfa kan gewone gegevens bevatten
+            o.inPremultiplied = false; // alpha can contain ordinary data
             Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
-            if (b == null) throw new IOException("Onleesbaar: " + file);
+            if (b == null) throw new IOException("Unreadable: " + file);
             int[] id = new int[1];
             GLES20.glGenTextures(1, id, 0);
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + i);

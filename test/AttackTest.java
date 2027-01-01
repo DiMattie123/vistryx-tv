@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -14,7 +14,7 @@ import org.robolectric.*;
 import org.robolectric.annotation.*;
 import org.robolectric.shadows.*;
 
-/** Speelt de aanvallen uit de veiligheidscontrole na, met de echte dienst en de echte verbinding van de gsm. */
+/** Replays the attacks from the security check, with the real service and the real connection of the phone. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi", shadows = TvTest.ShDex.class)
 @LooperMode(LooperMode.Mode.PAUSED)
@@ -33,14 +33,14 @@ public class AttackTest {
     void until(String what, final String has) throws Exception { TvTest.wait(what, new TvTest.Ok() { public boolean yes() { return p.has(has); } }); }
     String pin() { return s.pinForTest() == null ? null : ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""); }
     void pair() throws Exception { ph.open("127.0.0.1", port); until("pincode", "pin 0"); ph.send("pin " + pin()); until("verbonden", "can open"); }
-    /** Leest tot er iets anders dan een levensteken komt; de hoofdthread loopt intussen verder. */
+    /** Reads until something other than a sign of life comes; the main thread keeps running meanwhile. */
     String next(final Link l) throws Exception {
         final String[] got = {null}; Thread w = new Thread() { @Override public void run() { try { do got[0] = l.read().text(); while (got[0].equals("o")); } catch (Exception e) { got[0] = "dicht"; } } }; w.start();
         TvTest.wait("antwoord", new TvTest.Ok() { public boolean yes() { return got[0] != null; } }); w.join(); return got[0];
     }
     Socket socket() throws Exception { Socket x = new Socket("127.0.0.1", port); x.setSoTimeout(9000); return x; }
 
-    /** Een tablet die zich nog niet bewees, krijgt geen beeld, app of update op de gsm. */
+    /** A tablet that hasn't proven itself yet gets no image, app or update onto the phone. */
     @Test public void early() throws Exception {
         for (final int type : new int[] {2, Link.APP, 4, 5}) {
             final ServerSocket fake = new ServerSocket(0);
@@ -54,7 +54,7 @@ public class AttackTest {
         pair();
     }
 
-    /** 1: een neptablet zegt "ken je niet", en daarna "ok". */
+    /** 1: a fake tablet says "don't know you", and then "ok". */
     @Test public void fakeTablet() throws Exception {
         pair(); final String before = ph.saved(); ph.close(); final int[] calls = {0}; final List<String> heard = Collections.synchronizedList(new ArrayList<String>());
         final ServerSocket fake = new ServerSocket(0);
@@ -66,12 +66,12 @@ public class AttackTest {
         } }.start();
         p.got.clear(); ph.at("127.0.0.1", fake.getLocalPort()); until("melding", "onbekend"); t.run(1500); Thread.sleep(500); t.run(100);
         assertEquals(1, calls[0]); assertFalse(p.got.toString(), p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
-        // ook als je zelf opnieuw koppelt met de neptablet: "ok" zonder bewijs telt niet
+        // also if you pair again with the fake tablet yourself: "ok" without proof doesn't count
         p.got.clear(); dimattie123.vistryx.remote.PhoneForTest two = ph; two.open("127.0.0.1", fake.getLocalPort()); until("afgebroken", "mislukt"); assertFalse(p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
         fake.close(); p.got.clear(); ph.at("127.0.0.1", port); until("echte tablet werkt nog", "can open");
     }
 
-    /** 2: iemand ertussen geeft alles door en wil meeliften. */
+    /** 2: someone in between passes everything on and wants to ride along. */
     @Test public void between() throws Exception {
         final ServerSocket mid = new ServerSocket(0); final List<String> seen = Collections.synchronizedList(new ArrayList<String>());
         new Thread() { @Override public void run() {
@@ -84,9 +84,12 @@ public class AttackTest {
         assertFalse(p.got.toString().contains("verbonden")); assertEquals("", ph.saved()); assertTrue(st.phones().isEmpty()); assertFalse("pincode gelezen: " + seen, seen.toString().contains(code)); assertTrue(seen.toString().contains("pake")); mid.close();
     }
 
-    /** 3: raden, met verbreken na elke poging. Hoogstens drie pogingen voor er een pauze komt, die telkens langer wordt. */
+    /**
+     * 3: guessing, with disconnecting after every attempt. At most three attempts before a pause comes, which gets
+     * longer every time.
+     */
     @Test public void guessing() throws Exception {
-        Remote.listener = new Runnable() { public void run() { } }; // het slechtste geval: de instellingen staan open, dus geen grens op het aantal pincodes
+        Remote.listener = new Runnable() { public void run() { } }; // the worst case: the settings are open, so no limit on the number of PINs
         int tries = 0; long[] pauses = {30000, 60000, 300000, 300000};
         for (int round = 0; round < 4; round++) {
             int here = 0;
@@ -94,17 +97,17 @@ public class AttackTest {
                 Socket x = socket(); Link l = Link.connect(x, String.format("%032x", tries * 100 + i + 1), null); l.write("hi gast"); String a = next(l);
                 if (a.equals("wait") || a.equals("menu")) { x.close(); break; }
                 assertEquals("pin", a); Pair g = new Pair(true, "12345x", l); l.write("pake " + g.message()); a = next(l); assertTrue(a, a.startsWith("pake ")); here++; tries++;
-                if (i % 2 == 0) { x.close(); t.run(200); Thread.sleep(100); t.run(200); continue; } // verbreken zonder bewijs
+                if (i % 2 == 0) { x.close(); t.run(200); Thread.sleep(100); t.run(200); continue; } // disconnect without proof
                 g.theirs(a.substring(5)); l.write("proof " + g.proof(true)); a = next(l); assertTrue(a, a.startsWith("no ") || a.equals("wait")); x.close(); t.run(200); Thread.sleep(100); t.run(200);
             }
             assertTrue("pogingen in ronde " + round + ": " + here, here <= 3); t.run((int) pauses[round] - 5000);
             Socket x = socket(); Link l = Link.connect(x, ME, null); l.write("hi gast"); assertEquals("nog in pauze, ronde " + round, "wait", next(l)); x.close(); t.run(6000); Thread.sleep(50);
         }
         assertTrue("" + tries, tries <= 12);
-        pair(); Remote.listener = null; // de echte gsm kan nadien
+        pair(); Remote.listener = null; // the real phone can afterwards
     }
 
-    /** 4: vreemden nemen geen plaatsen in, en berichten voor het koppelen worden niet opgespaard. */
+    /** 4: strangers take no places, and messages before pairing are not saved up. */
     @Test public void flood() throws Exception {
         pair(); List<Socket> open = new ArrayList<Socket>(); int alive = 0; for (int i = 0; i < 20; i++) open.add(socket()); Thread.sleep(400);
         for (Socket x : open) { x.setSoTimeout(60); try { if (x.getInputStream().read() >= 0) fail(); } catch (SocketTimeoutException e) { alive++; } catch (SocketException e) { } } assertTrue("" + alive, alive <= 2);
@@ -112,11 +115,11 @@ public class AttackTest {
         final TvTest.Phone q = p; q.got.clear(); ph.send("b back"); final ShadowAccessibilityService sh = Shadows.shadowOf(s); TvTest.wait("gekoppelde gsm werkt", new TvTest.Ok() { public boolean yes() { return sh.getGlobalActionsPerformed().size() == 1; } });
         for (String bad : new String[] {"b home", "pin 123456", "update", "version 1", "update", "set picture 1 1", "pake kort", "proof " + Link.hex(new byte[32])}) { Link l = Link.connect(socket(), ME, null); l.write("hi gast"); assertEquals("pin", next(l)); l.write(bad); assertEquals(bad, "dicht", next(l)); t.run(100); Remote.resetPauseForTest(); }
         assertEquals(1, sh.getGlobalActionsPerformed().size());
-        // na vijf pincodes zonder succes verschijnt er geen meer, tenzij de instellingen openstaan
+        // after five PINs without success no more appear, unless the settings are open
         int shown = 0; for (int i = 0; i < 9; i++) { Socket x = socket(); Link l = Link.connect(x, ME, null); l.write("hi gast"); if (next(l).equals("pin")) shown++; x.close(); t.run(100); Thread.sleep(80); t.run(100); } assertEquals(5, shown);
     }
 
-    /** De oude manier van koppelen wordt geweigerd, en een oudere tablet brengt de gsm niet terug naar de oude manier. */
+    /** The old way of pairing is refused, and an older tablet doesn't bring the phone back to the old way. */
     @Test public void oldWay() throws Exception {
         Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585458); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
         final ServerSocket later = new ServerSocket(0); new Thread() { @Override public void run() { try { Socket y = later.accept(); y.getOutputStream().write(2); y.getOutputStream().flush(); Thread.sleep(300); y.close(); } catch (Exception e) { } } }.start();
@@ -126,7 +129,7 @@ public class AttackTest {
         ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(1, calls[0]); assertEquals(2, mode[0]); assertTrue(p.got.toString(), p.got.toString().contains(dimattie123.vistryx.link.Language.t("remote.connect.versionsDiffer"))); old.close();
     }
 
-    /** Pair op zich: foute pincode, gewijzigde berichten en teruggekaatste berichten, aan beide kanten. */
+    /** Pair by itself: wrong PIN, changed messages and messages bounced back, on both sides. */
     @Test public void proofs() throws Exception {
         final ServerSocket h = new ServerSocket(0); final Link[] tab = {null};
         Thread w = new Thread() { @Override public void run() { try { tab[0] = Link.accept(h.accept(), new Link.Secrets() { public byte[] of(String id) { return null; } }); } catch (Exception e) { throw new RuntimeException(e); } } }; w.start(); Link gsm = Link.connect(new Socket("127.0.0.1", h.getLocalPort()), ME, null); w.join(); h.close();
@@ -141,7 +144,7 @@ public class AttackTest {
     }
 
 
-    /** Geheimen van gekoppelde gsm's staan apart, niet bij wat in de back-up gaat. */
+    /** Secrets of paired phones are kept apart, not with what goes into the backup. */
     @Test public void secretsApart() throws Exception {
         pair(); assertEquals(1, st.phones().size()); android.content.SharedPreferences o = t.ctx.getSharedPreferences("tv", 0), n = t.ctx.getSharedPreferences("geheim", 0);
         for (String k : new String[] {"phones", "tabletId"}) { assertFalse(k, o.contains(k)); assertTrue(k, n.contains(k)); }

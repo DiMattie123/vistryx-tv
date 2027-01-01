@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -16,48 +16,48 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.Display;
 
-/** Alles wat specifiek is voor Samsung DeX. */
+/** Everything that is specific to Samsung DeX. */
 final class Dex {
-    /** Categorie waaronder Samsung het DeX-scherm aanbiedt (Samsung DeX-documentatie). */
+    /** Category under which Samsung offers the DeX display (Samsung DeX documentation). */
     static final String CATEGORY_DESKTOP = "com.samsung.android.hardware.display.category.DESKTOP";
     static final String ENTER = "android.app.action.ENTER_KNOX_DESKTOP_MODE";
     static final String EXIT = "android.app.action.EXIT_KNOX_DESKTOP_MODE";
 
-    // Samsung toont bij het starten van DeX eerst zijn eigen animatie. Hoe lang die duurt, laat het niet weten.
+    // When DeX starts, Samsung first shows its own animation. It doesn't tell how long that takes.
     private static final int STARTING = 12000, SAMSUNG = 4000, SETTLE = 1500, QUICK = 300;
     private static long firstSignal = -STARTING, lastSignal = -STARTING;
-    /** Onze opstartanimatie moet nog spelen voor deze start van DeX. */
+    /** Our startup animation still has to play for this start of DeX. */
     static boolean introDue;
-    /** Deze start van DeX: "volledig scherm" gaf een klein venster. */
+    /** This start of DeX: "full screen" gave a small window. */
     static boolean windowed;
-    /** We openden onszelf al eens opnieuw op de maat van het scherm; nooit vaker, anders blijven we bezig. */
+    /** We already opened ourselves again once at the size of the screen; never more often, or we would keep going. */
     static boolean grown;
-    /** Dit toestel antwoordt niet als we om het volledige scherm vragen. */
+    /** This device doesn't answer when we ask for the full screen. */
     static final String SILENT = "silent";
-    /** Waar we de knop voor volledig scherm verwachten, staat op dit toestel de knop om te sluiten. */
+    /** Where we expect the full screen button, this device has the button to close. */
     static final String NO_BUTTON = "nobutton";
     static boolean noted(Context c, String what) { return prefs(c).getBoolean(what, false); }
     static void note(Context c, String what) { prefs(c).edit().putBoolean(what, true).apply(); }
 
-    /** CATEGORY_SECONDARY_HOME bestaat vanaf Android 10. */
+    /** CATEGORY_SECONDARY_HOME exists from Android 10 on. */
     static final String[] HOMES = {Intent.CATEGORY_HOME, "android.intent.category.SECONDARY_HOME"};
 
     private Dex() {}
 
-    /** DeX meldt een start; dat gebeurt vaak meermaals kort na elkaar. */
+    /** DeX reports a start; that often happens several times shortly after each other. */
     static void started() {
         if (!starting()) { firstSignal = SystemClock.uptimeMillis(); introDue = true; }
         lastSignal = SystemClock.uptimeMillis();
     }
 
-    /** Zo telt snel uittrekken en opnieuw insteken als een nieuwe start. */
+    /** This way, unplugging quickly and plugging in again counts as a new start. */
     static void stopped() {
         firstSignal = lastSignal = SystemClock.uptimeMillis() - STARTING;
         introDue = windowed = grown = false;
         learned = -1;
     }
 
-    /** Viel de dienst even stil terwijl DeX bleef draaien, dan komt het bureaublad zich niet opnieuw melden. */
+    /** If the service was silent for a moment while DeX kept running, the desktop doesn't report itself again. */
     static void restore(Context c) {
         String s = prefs(c).getString("learned", "");
         for (Display d : c.getSystemService(DisplayManager.class).getDisplays())
@@ -66,7 +66,7 @@ final class Dex {
 
     private static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("dex", Context.MODE_PRIVATE); }
 
-    /** Schermen krijgen bij elke aansluiting een nieuw nummer, dat na een herstart van het toestel opnieuw begint. */
+    /** Displays get a new number with every connection, which starts again after a restart of the device. */
     static String key(Context c, int display) {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT, 0) + ":" + display;
     }
@@ -76,28 +76,28 @@ final class Dex {
         return d >= 0 && d < STARTING;
     }
 
-    /** Hoeveel milliseconden we nog wachten tot Samsungs eigen animatie weg is. */
+    /** How many milliseconds we still wait until Samsung's own animation is gone. */
     static long introDelay() {
         if (!starting()) return 0;
-        // Het nieuwe DeX heeft zo'n animatie niet: het bureaublad staat er meteen.
+        // The new DeX has no such animation: the desktop is there right away.
         long ready = Can.newDex() ? firstSignal + QUICK : Math.max(firstSignal + SAMSUNG, lastSignal + SETTLE);
         return Math.max(0, ready - SystemClock.uptimeMillis());
     }
 
-    /** Draait deze activity in DeX, of op een extern scherm? */
+    /** Is this activity running in DeX, or on an external display? */
     static boolean isDex(Activity a) {
         Display d = display(a);
         if (d != null && d.getDisplayId() != Display.DEFAULT_DISPLAY) return true;
         return isDexConfig(a.getResources().getConfiguration());
     }
 
-    /** Het scherm waarop dit venster staat, ook voor Android 11. */
+    /** The display this window is on, also before Android 11. */
     @SuppressWarnings("deprecation")
     static Display display(Activity a) { return a.getWindowManager().getDefaultDisplay(); }
 
     /**
-     * Android 8: DeX is geen tweede scherm, het toestel zelf wordt het bureaublad en de tv toont dat. Stond DeX op het scherm
-     * van een tablet, dan zegt Samsungs dienst dat (type 101).
+     * Android 8: DeX is not a second display, the device itself becomes the desktop and the TV shows that. If DeX was
+     * on the screen of a tablet, Samsung's service says so (type 101).
      */
     static boolean oneScreen(Context c) {
         return Can.sdk < 28 && isDexConfig(c.getResources().getConfiguration()) && !standalone(c);
@@ -109,7 +109,7 @@ final class Dex {
             Class<?> k = s.getClass();
             return k.getMethod("getDisplayType").invoke(s).equals(k.getField("DISPLAY_TYPE_STANDALONE").get(s));
         } catch (Exception e) {
-            return false; // DeX zonder die dienst kent enkel het ene scherm
+            return false; // DeX without that service only knows the one display
         }
     }
 
@@ -119,11 +119,11 @@ final class Dex {
             return k.getField("SEM_DESKTOP_MODE_ENABLED").getInt(k)
                     == k.getField("semDesktopModeEnabled").getInt(c);
         } catch (Exception e) {
-            return false; // geen Samsung
+            return false; // not Samsung
         }
     }
 
-    /** Draait DeX op het tabletscherm zelf? Vraagt het zo nodig aan Samsungs DeX-dienst (zie hun documentatie). */
+    /** Is DeX running on the tablet screen itself? Asks Samsung's DeX service if needed (see their documentation). */
     static boolean onTablet(Context c) {
         if (isDexConfig(c.getResources().getConfiguration())) return true;
         try {
@@ -133,42 +133,43 @@ final class Dex {
             return k.getMethod("getEnabled").invoke(s).equals(k.getField("ENABLED").get(s))
                     && k.getMethod("getDisplayType").invoke(s).equals(k.getField("DISPLAY_TYPE_STANDALONE").get(s));
         } catch (Exception e) {
-            return false; // geen Samsung, of een versie zonder deze dienst
+            return false; // not Samsung, or a version without this service
         }
     }
 
     /**
-     * Het begin van de instellingen; in DeX staat Samsung DeX daar links bovenaan. Voor de pagina zelf bestaat geen
-     * gedocumenteerde weg, en raden naar haar naam bracht je op de tablet op een verkeerde pagina. We beginnen opnieuw,
-     * anders toont Android de pagina die nog openstond.
+     * The start of the settings; in DeX, Samsung DeX is at the top left there. There is no documented way to the page
+     * itself, and guessing its name took you to a wrong page on the tablet. We start again, otherwise Android shows the
+     * page that was still open.
      */
     static Intent settings() {
         return new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
     }
 
-    /** Id van het externe DeX-scherm, of -1. Gewoon spiegelen telt niet mee. */
+    /** Id of the external DeX display, or -1. Ordinary mirroring doesn't count. */
     static int externalDisplay(Context c) {
         DisplayManager dm = c.getSystemService(DisplayManager.class);
         for (Display d : dm.getDisplays(CATEGORY_DESKTOP)) {
             if (d.getDisplayId() != Display.DEFAULT_DISPLAY) return d.getDisplayId();
         }
-        // Verdwijnt het scherm, dan is het ook geen DeX meer.
+        // If the display disappears, it is no longer DeX either.
         if (learned >= 0 && dm.getDisplay(learned) == null) learned = -1;
         return learned >= 0 ? learned : dualDisplay(dm, c);
     }
 
     /**
-     * Vanaf One UI 8 is DeX het bureaublad van Android zelf, en of het nog Samsungs categorie draagt, is niet gedocumenteerd.
-     * Daarom leren we het ook uit wat er gebeurt: op een gespiegeld scherm staat nooit een eigen startscherm of een eigen app.
+     * From One UI 8 on, DeX is the desktop of Android itself, and it is not documented whether it still carries
+     * Samsung's category. So we also learn it from what happens: a mirrored display never has its own home screen or
+     * its own app.
      */
     private static int learned = -1;
 
     static boolean learned() { return learned >= 0; }
 
-    /** Hier staat een bureaublad of ons tv-scherm. Geeft true als dat scherm nieuw voor ons is. */
+    /** There is a desktop or our TV screen here. Returns true if that display is new to us. */
     static boolean learn(Context c, int display) {
         if (display <= Display.DEFAULT_DISPLAY || externalDisplay(c) >= 0) return false;
-        // Na het uittrekken van de kabel houdt een Tab S7 FE het bureaublad nog aan op een scherm dat uit staat.
+        // After unplugging the cable, a Tab S7 FE keeps the desktop on a display that is off.
         Display d = c.getSystemService(DisplayManager.class).getDisplay(display);
         if (d != null && d.getState() == Display.STATE_OFF) return false;
         learned = display;
@@ -176,7 +177,7 @@ final class Dex {
         return true;
     }
 
-    /** Samsungs DeX-dienst zegt dat DeX op een tweede scherm draait, en er is er maar een dat het kan zijn. */
+    /** Samsung's DeX service says that DeX is running on a second display, and there is only one that it can be. */
     private static int dualDisplay(DisplayManager dm, Context c) {
         int only = -1;
         for (Display d : dm.getDisplays()) {
@@ -184,21 +185,21 @@ final class Dex {
             if (only >= 0) return -1;
             only = d.getDisplayId();
         }
-        if (only < 0) return -1; // meestal: dan vragen we niets aan Samsung
+        if (only < 0) return -1; // usually: then we ask Samsung nothing
         try {
             Object m = c.getSystemService("desktopmode"), s = m.getClass().getMethod("getDesktopModeState").invoke(m);
             Class<?> k = s.getClass();
             return k.getMethod("getEnabled").invoke(s).equals(k.getField("ENABLED").get(s))
                     && k.getMethod("getDisplayType").invoke(s).equals(k.getField("DISPLAY_TYPE_DUAL").get(s)) ? only : -1;
         } catch (Exception e) {
-            return -1; // geen Samsung, of een versie zonder deze dienst
+            return -1; // not Samsung, or a version without this service
         }
     }
 
-    /** Android legt dit scherm onder de vensters van zijn eigen bureaublad. Op een gespiegeld scherm staat het nooit. */
+    /** Android puts this screen below the windows of its own desktop. It is never on a mirrored display. */
     static boolean isWallpaper(String cls) { return cls.endsWith(".DesktopWallpaperActivity"); }
 
-    /** Is dit een startscherm, van welke maker ook? */
+    /** Is this a home screen, from any maker? */
     static boolean isHome(Context c, String pkg, String cls) {
         for (String cat : HOMES) {
             Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat).setPackage(pkg);
@@ -209,10 +210,10 @@ final class Dex {
     }
 
     /**
-     * Volledig scherm, met een zachte overgang. Lege bounds zijn Samsungs oude manier om dat te vragen; de
-     * vensterstand is die van Android zelf (WINDOWING_MODE_FULLSCREEN), zonder publieke methode.
-     * Het nieuwe DeX (gezien op een S26 met Android 17) maakt daar soms toch een klein venster van, en kiest dan zelf de maat.
-     * Vragen we meteen een venster (WINDOWING_MODE_FREEFORM), dan houdt het zich wel aan onze maat: het hele scherm.
+     * Full screen, with a soft transition. Empty bounds are Samsung's old way to ask for that; the window mode is that
+     * of Android itself (WINDOWING_MODE_FULLSCREEN), without a public method. The new DeX (seen on an S26 with Android
+     * 17) sometimes makes it a small window anyway, and then chooses the size itself. If we ask for a window right away
+     * (WINDOWING_MODE_FREEFORM), it does keep to our size: the whole screen.
      */
     static Bundle fullscreen(Context c, int displayId) {
         ActivityOptions o = ActivityOptions.makeCustomAnimation(c, R.anim.app_in, R.anim.stay);
@@ -231,8 +232,8 @@ final class Dex {
     }
 
     /**
-     * Is dit het DeX-bureaublad zelf? Het pakket van het bureaublad heeft ook andere schermen, zoals de
-     * taakbalkpagina die in Instellingen verschijnt, en recente apps. Daar mogen we niet overheen springen.
+     * Is this the DeX desktop itself? The package of the desktop also has other screens, such as the taskbar page that
+     * appears in Settings, and recent apps. We must not jump over those.
      */
     static boolean isDesktop(Context c, String pkg, String cls) {
         if (!pkg.equals("com.sec.android.app.desktoplauncher") && !pkg.equals("com.sec.android.app.launcher")) return false;
@@ -255,7 +256,7 @@ final class Dex {
             c.startActivity(i, fullscreen(c, displayId));
             return true;
         } catch (RuntimeException e) {
-            Log.w("Vistryx", "Kon het tv-scherm niet openen op scherm " + displayId, e);
+            Log.w("Vistryx", "Could not open the TV screen on display " + displayId, e);
             return false;
         }
     }

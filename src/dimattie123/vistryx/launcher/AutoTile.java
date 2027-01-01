@@ -1,22 +1,22 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import java.util.Arrays;
 
 /**
- * Brede tegels die volledig uit het icoon van de app zelf komen, met dezelfde regels voor elke app.
- * Stijl A (doorlopend): de achtergrond van het icoon vult de tegel, het teken staat groot in het midden.
- * Stijl B (icoon op kleur): het hele icoon op een donkere tegel in zijn eigen kleur.
- * Kan A niet veilig, dan wordt het B. Geen Android-klassen, dus ook buiten de tablet te testen.
+ * Wide tiles that come entirely from the icon of the app itself, with the same rules for every app. Style A
+ * (continuous): the background of the icon fills the tile, the symbol is large in the middle. Style B (icon on colour):
+ * the whole icon on a dark tile in its own colour. If A can't be done safely, it becomes B. No Android classes, so it
+ * can be tested outside the tablet too.
  */
 final class AutoTile {
-    /** Zijde van het vierkant waarin het icoon wordt bekeken. */
+    /** Side of the square in which the icon is examined. */
     static final int N = 512;
 
     private AutoTile() {}
 
-    /** Beeld met rood, groen en blauw (0 tot 255) en dekking a (0 tot 1). */
+    /** Image with red, green and blue (0 to 255) and opacity a (0 to 1). */
     private static final class Img {
         final int w, h;
         final float[][] c = new float[3][];
@@ -27,9 +27,9 @@ final class AutoTile {
     private static final class Split { Img sym; float[] back; }
 
     /**
-     * @param px vierkant icoon van n op n punten, ARGB zoals Bitmap.getPixels ze geeft, zonder masker van Android
-     * @param through true voor stijl A, false voor stijl B
-     * @return w op h punten, ARGB, volledig dekkend; null als het icoon leeg is
+     * @param px square icon of n by n points, ARGB as Bitmap.getPixels gives them, without Android's mask
+     * @param through true for style A, false for style B
+     * @return w by h points, ARGB, fully opaque; null if the icon is empty
      */
     static int[] make(int[] px, int n, int w, int h, boolean through) {
         Img im = square(px, n);
@@ -53,7 +53,7 @@ final class AutoTile {
         return place(dark(acc), im, h * .60f / im.h, .55f, 16, w, h);
     }
 
-    /** Snijdt lege randen weg en brengt het icoon op N bij N. */
+    /** Cuts off empty edges and brings the icon to N by N. */
     private static Img square(int[] px, int n) {
         int x0 = n, y0 = n, x1 = -1, y1 = -1;
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if ((px[y * n + x] >>> 24) > 128) {
@@ -69,7 +69,7 @@ final class AutoTile {
         return o.w == N && o.h == N ? o : resize(o, N, N);
     }
 
-    /** Verkleint of vergroot met een driehoekfilter; kleuren tellen mee naar hun dekking. */
+    /** Shrinks or enlarges with a triangle filter; colours count according to their opacity. */
     private static Img resize(Img s, int w, int h) {
         Img o = new Img(w, h);
         float[] a = scale(s.a, s.w, s.h, w, h);
@@ -87,7 +87,7 @@ final class AutoTile {
         return turn(turn(s, sw, sh, w), sh, w, h);
     }
 
-    /** Schaalt elke rij naar breedte w en geeft het beeld gekanteld terug (twee keer geeft weer rechtop). */
+    /** Scales every row to width w and returns the image transposed (twice makes it upright again). */
     private static float[] turn(float[] s, int sw, int sh, int w) {
         float[] o = new float[w * sh];
         float r = sw / (float) w, sup = Math.max(1, r);
@@ -106,7 +106,7 @@ final class AutoTile {
         return o;
     }
 
-    /** De kleur die het icoon draagt; felle kleuren wegen zwaarder. Null bij grijs of veelkleurig. */
+    /** The colour that carries the icon; bright colours weigh more. Null for grey or multicoloured. */
     private static float[] accent(Img m, int rim, float share) {
         int n = m.a.length;
         float[] k = new float[n], hue = new float[n];
@@ -146,7 +146,7 @@ final class AutoTile {
         return new float[] {(float) (c[0] / tot), (float) (c[1] / tot), (float) (c[2] / tot)};
     }
 
-    /** Zoekt een effen of zacht verlopende achtergrond en haalt het teken los; null als dat niet veilig kan. */
+    /** Looks for a plain or softly graded background and separates the symbol; null if that can't be done safely. */
     private static Split split(Img m) {
         boolean[] in = new boolean[N * N];
         for (int i = 0; i < in.length; i++) in[i] = m.a[i] > 250 / 255f;
@@ -210,7 +210,7 @@ final class AutoTile {
         f[0] = 1; f[1] = x; f[2] = y; f[3] = y * y; f[4] = x * x; f[5] = x * y;
     }
 
-    /** Lost het stelsel op; de antwoorden staan daarna in de laatste drie kolommen. */
+    /** Solves the system; the answers are in the last three columns afterwards. */
     private static boolean solve(double[][] q) {
         for (int p = 0; p < 6; p++) {
             int b = p;
@@ -228,7 +228,7 @@ final class AutoTile {
         return true;
     }
 
-    /** Haalt r punten van de rand af, ook aan de rand van het beeld. */
+    /** Takes r points off the edge, also at the edge of the image. */
     private static boolean[] shrink(boolean[] s, int r) {
         boolean[] o = new boolean[s.length], t = new boolean[s.length];
         for (int y = 0; y < N; y++) {
@@ -262,7 +262,7 @@ final class AutoTile {
         return new float[] {(a[0] * (1 - t) + r * t) * k, (a[1] * (1 - t) + g * t) * k, (a[2] * (1 - t) + b * t) * k};
     }
 
-    /** Licht, midden en donker rond de achtergrond van het icoon; wit wordt gebroken wit, zwart krijgt wat kleur. */
+    /** Light, middle and dark around the background of the icon; white becomes off-white, black gets some colour. */
     private static float[][] tones(float[] c, float[] tint) {
         float l = lum(c);
         if (l > 200) return new float[][] {mix(c, 255, 255, 255, .3f, .985f), mix(c, 120, 124, 134, .08f, 1), mix(c, 110, 114, 124, .28f, 1)};
@@ -274,18 +274,18 @@ final class AutoTile {
         return new float[][] {mix(c, 255, 255, 255, .08f, 1), mix(c, 0, 0, 0, 0, .95f), mix(c, 0, 0, 0, 0, .66f)};
     }
 
-    /** Donkere, rustige versie van een kleur; zonder kleur een neutraal blauwgrijs. */
+    /** Dark, calm version of a colour; without a colour, a neutral blue-grey. */
     private static float[][] dark(float[] c) {
         if (c == null) c = new float[] {96, 106, 124};
         c = mix(c, 0, 0, 0, 0, Math.min(1, 120 / Math.max(lum(c), 1)));
         return new float[][] {mix(c, 30, 33, 42, .30f, 1), mix(c, 24, 27, 35, .52f, 1), mix(c, 14, 16, 22, .74f, 1)};
     }
 
-    /** Tekent de zachte achtergrond, de schaduw en het beeld in het midden. */
+    /** Draws the soft background, the shadow and the image in the middle. */
     private static int[] place(float[][] t, Img im, float k, float shadow, float blur, int w, int h) {
         int lw = Math.max(1, Math.round(im.w * k)), lh = Math.max(1, Math.round(im.h * k));
         int px = (w - lw) / 2, py = (h - lh) / 2;
-        float u = h / 360f;                       // schaduw en vervaging groeien mee met de tegel
+        float u = h / 360f;                       // shadow and blur grow with the tile
         im = resize(im, lw, lh);
         float[] sh = new float[w * h];
         int down = Math.round(6 * u);
@@ -293,7 +293,7 @@ final class AutoTile {
             int X = x + px, Y = y + py + down;
             if (X >= 0 && Y >= 0 && X < w && Y < h) sh[Y * w + X] = im.a[y * lw + x];
         }
-        int r = Math.max(1, Math.round(blur * u));   // drie keer een vakfilter lijkt sterk op een Gauss-vervaging
+        int r = Math.max(1, Math.round(blur * u));   // a box filter three times looks a lot like a Gaussian blur
         for (int i = 0; i < 3; i++) sh = box(box(sh, w, h, r), h, w, r);
         int[] out = new int[w * h];
         java.util.Random rnd = new java.util.Random(7);
@@ -303,7 +303,7 @@ final class AutoTile {
             float gx = (fx - .5f) / .62f, gy = (fy - .42f) / .8f;
             float g = Math.max(0, 1 - (float) Math.sqrt(gx * gx + gy * gy));
             g = g * g * (3 - 2 * g) * .75f;
-            float noise = (rnd.nextFloat() + rnd.nextFloat() - 1) * 2.2f;   // breekt strepen in het verloop
+            float noise = (rnd.nextFloat() + rnd.nextFloat() - 1) * 2.2f;   // breaks up bands in the gradient
             int i = y * w + x, p = 0xFF;
             int ix = x - px, iy = y - py;
             float a = ix >= 0 && iy >= 0 && ix < lw && iy < lh ? im.a[iy * lw + ix] : 0;
@@ -318,7 +318,7 @@ final class AutoTile {
         return out;
     }
 
-    /** Gemiddelde over 2r+1 punten per rij, gekanteld teruggegeven. */
+    /** Average over 2r+1 points per row, returned transposed. */
     private static float[] box(float[] s, int w, int h, int r) {
         float[] o = new float[s.length];
         for (int y = 0; y < h; y++) {

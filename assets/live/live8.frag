@@ -1,29 +1,29 @@
 #version 100
-// Gemaakt door DiMattie123, (c) 2026
+// Made by DiMattie123, (c) 2026
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
-// Bergmeer. tex0 = beeld zonder wolken, tex1 = spiegelbron, tex2 = R water, G lucht, tex3 = twee wolkenlagen
-// u_t: seconden, loopt rond op 3600 zonder sprong. Beeld wordt gecentreerd bijgesneden tot 16:9.
+// Mountain lake. tex0 = image without clouds, tex1 = mirror source, tex2 = R water, G sky, tex3 = two cloud layers
+// u_t: seconds, wraps at 3600 without a jump. The image is cropped to 16:9 around its centre.
 precision highp float;
 uniform vec2 u_res;
 uniform float u_t;
 uniform sampler2D u_tex0, u_tex1, u_tex2, u_tex3;
-const float R = 6.2831853 / 3600.0;           // n * R * t = n volle golven per uur
-vec2 beeld() {
+const float R = 6.2831853 / 3600.0;           // n * R * t = n full waves per hour
+vec2 picture() {
   vec2 p = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
   float s = max(u_res.x / 16.0, u_res.y / 9.0) * 9.0;
   return (p - 0.5 * u_res) / s + vec2(0.8888889, 0.5);
 }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
-float golf(float n, float fase) { return sin(fase + n * R * u_t); }
+float wave(float n, float phase) { return sin(phase + n * R * u_t); }
 // Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License, see licenses/mit.txt
-void uit(vec3 c) {                             // naar scherm, met ruis tegen kleurbanden
+void finish(vec3 c) {                             // to the screen, with noise against colour bands
   vec2 g = fract(gl_FragCoord.xy * vec2(0.1031, 0.1030)); 
   float a = dot(g, g.yx + 33.33); g += a; float n = fract((g.x + g.y) * g.x * 7.13 + a);
   gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.4545455)) + (n - 0.5) / 255.0, 1.0);
 }
 const float HOR = 0.45;
-// Rustige rimpels op het water; geeft de plek boven de horizon die in p weerspiegelt.
-vec2 spiegel(vec2 p, float hor) {
+// Gentle ripples on the water; returns the spot above the horizon that is reflected in p.
+vec2 mirror(vec2 p, float hor) {
   float w = max(p.y - hor, 0.0005), d = 0.10 / w, T = R * u_t, a, r = 0.0, z = 0.0;
   vec2 q = vec2((p.x - 0.89) * d, d);
   float e = d * d * 0.0074074; e *= e;
@@ -44,27 +44,27 @@ vec2 spiegel(vec2 p, float hor) {
   a = exp(-e * 45756.513) * 0.1875 * cos(dot(q, vec2(-0.4613, 598.9409)) + 6.0228 + 0.5488 * sa + -0.8360 * ca + 1570.0 * T); r += a; z += a * -0.0046;
   return vec2(p.x + z * 0.0032, clamp(2.0 * hor - p.y - abs(r) * 0.0160 * smoothstep(0.0, 0.12, w), 0.0, hor - 0.001));
 }
-// Wolken: twee lagen die elk op hun eigen tempo overdrijven, zodat de vorm traag verandert. c = lineaire kleur.
-vec3 wolk(vec3 c, vec2 p, float lucht, float licht) {
+// Clouds: two layers that drift at their own pace, so the shape changes slowly. c = linear colour.
+vec3 cloud(vec3 c, vec2 p, float sky, float light) {
   float u = p.x * 0.28125, v = min(p.y / 0.48, 0.998), t = u_t / 3600.0;
   float a = texture2D(u_tex3, vec2((fract(u - 9.0 * t) * 2047.0 + 0.5) / 2048.0, v)).r;
   float b = texture2D(u_tex3, vec2((fract(u - 6.0 * t) * 2047.0 + 0.5) / 2048.0, v)).g;
-  float d = smoothstep(0.02, 0.55, (a * 2.0 - 1.0) + 0.6 * (b * 2.0 - 1.0)) * (1.0 - smoothstep(0.30, 0.46, p.y)) * 0.55 * lucht;
+  float d = smoothstep(0.02, 0.55, (a * 2.0 - 1.0) + 0.6 * (b * 2.0 - 1.0)) * (1.0 - smoothstep(0.30, 0.46, p.y)) * 0.55 * sky;
   vec2 g = (p - vec2(0.80, 0.40)) / vec2(0.75, 0.20);
-  return mix(c, (vec3(0.69408, 0.32973, 0.28445) * 0.50 + exp(-dot(g, g)) * 0.35 * vec3(1.00000, 0.46474, 0.26736)) * licht, d);
+  return mix(c, (vec3(0.69408, 0.32973, 0.28445) * 0.50 + exp(-dot(g, g)) * 0.35 * vec3(1.00000, 0.46474, 0.26736)) * light, d);
 }
 void main() {
-  vec2 p = beeld(), s = vec2(0.5625, 1.0);
+  vec2 p = picture(), s = vec2(0.5625, 1.0);
   vec3 c = lin(texture2D(u_tex0, p * s).rgb);
   vec2 m = texture2D(u_tex2, p * s).rg;
-  float zij = 0.80 * (1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.9, p.x)));
-  if (m.x < 1.0) c = wolk(c, p, m.y, zij);
+  float side = 0.80 * (1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.9, p.x)));
+  if (m.x < 1.0) c = cloud(c, p, m.y, side);
   if (m.x > 0.0) {
-    vec2 q = spiegel(p, HOR);
+    vec2 q = mirror(p, HOR);
     float f = 0.42 + 0.58 * exp(-(p.y - HOR) / 0.22);
     vec3 w = lin(texture2D(u_tex1, vec2(q.x * 0.5625, q.y / 0.45)).rgb);
-    w = wolk(w, q, texture2D(u_tex2, q * s).g, 1.0) * f * 0.92 + vec3(0.00120, 0.00658, 0.01699) * (1.0 - f);
-    c = mix(c, w * zij * (1.0 - 0.45 * smoothstep(0.5, 1.0, p.y)), m.x);
+    w = cloud(w, q, texture2D(u_tex2, q * s).g, 1.0) * f * 0.92 + vec3(0.00120, 0.00658, 0.01699) * (1.0 - f);
+    c = mix(c, w * side * (1.0 - 0.45 * smoothstep(0.5, 1.0, p.y)), m.x);
   }
-  uit(c);
+  finish(c);
 }

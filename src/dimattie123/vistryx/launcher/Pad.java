@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -9,15 +9,15 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 
-/** Vertaalt de sticks en het pijltjeskruis van een controller naar muisbeweging, scrollen en pijltjes. */
+/** Translates the sticks and the D-pad of a controller into mouse movement, scrolling and arrows. */
 final class Pad {
     interface Listener {
-        /** Verplaatsing als deel van de schermbreedte. */
+        /** Movement as a fraction of the screen width. */
         void pointer(float dx, float dy);
-        /** Rechterstick, ongeveer -1 tot 1 maal de scrolsnelheid; elke 16 ms zolang ze uitwijkt. */
+        /** Right stick, about -1 to 1 times the scroll speed; every 16 ms as long as it is deflected. */
         void scroll(float x, float y);
         void arrow(int dx, int dy);
-        /** LT of RT als knop. */
+        /** LT or RT as a button. */
         void trigger(int code, boolean down);
     }
 
@@ -25,13 +25,13 @@ final class Pad {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Listener out;
-    /** true: linkerstick beweegt de muis; false: linkerstick werkt als pijltjes. */
+    /** true: the left stick moves the mouse; false: the left stick works as arrows. */
     boolean stickIsMouse;
-    private float speed = .45f, scrolling = 1, deadL = .18f, deadR = .18f; // speed: schermbreedtes per seconde
+    private float speed = .45f, scrolling = 1, deadL = .18f, deadR = .18f; // speed: screen widths per second
     private int curve = 2;
     private boolean swap;
     private boolean lt, rt;
-    /** Sommige controllers melden LT en RT ook als gewone knop; dan tellen de assen niet mee. */
+    /** Some controllers also report LT and RT as an ordinary button; then the axes don't count. */
     static boolean triggerKeys;
     private float lx, ly, rx, ry;
     private int hx, hy, ax, ay;
@@ -71,7 +71,7 @@ final class Pad {
         return on;
     }
 
-    /** Gebruikt iemand de controller echt, of wijkt een stick enkel binnen haar dode zone af? */
+    /** Is someone really using the controller, or is a stick only deflected within its dead zone? */
     static boolean moved(MotionEvent e, Store s) {
         return deflection(e, false) > s.deadZone(false) || deflection(e, true) > s.deadZone(true)
                 || Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_X)) > .5f || Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_Y)) > .5f
@@ -79,13 +79,13 @@ final class Pad {
                 || Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS)) > .3f;
     }
 
-    /** Uitwijking van een stick in procent, om de dode zone op af te stellen. */
+    /** Deflection of a stick in percent, to set the dead zone by. */
     static int deflection(MotionEvent e, boolean right) {
         return (int) Math.round(100 * Math.min(1, Math.hypot(e.getAxisValue(right ? MotionEvent.AXIS_Z : MotionEvent.AXIS_X),
                 e.getAxisValue(right ? MotionEvent.AXIS_RZ : MotionEvent.AXIS_Y))));
     }
 
-    /** Nul binnen de dode zone, en daarna vloeiend van 0 tot 1. */
+    /** Zero within the dead zone, and smoothly from 0 to 1 after that. */
     private static float live(float v, float dead) {
         float m = Math.abs(v);
         return m <= dead ? 0 : Math.signum(v) * Math.min(1, (m - dead) / (1 - dead));
@@ -117,7 +117,7 @@ final class Pad {
             double m = Math.min(1, Math.hypot(lx, ly));
             if (stickIsMouse) {
                 if (m > deadL) {
-                    // Met een kromme: precies bij een kleine uitwijking, vlot bij een volle.
+                    // With a curve: precise at a small deflection, fast at a full one.
                     double f = (m - deadL) / (1 - deadL);
                     double v = Math.pow(f, curve) * speed * STEP / 1000 / m;
                     out.pointer((float) (lx * v), (float) (ly * v));

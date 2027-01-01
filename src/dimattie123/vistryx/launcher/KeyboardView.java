@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** AZERTY-schermtoetsenbord voor controller, muis en aanraking. */
+/** AZERTY on-screen keyboard for controller, mouse and touch. */
 final class KeyboardView extends View {
     interface Listener {
         void text(String s);
@@ -132,7 +132,7 @@ final class KeyboardView extends View {
         if (shift && !s.equals(" ")) { shift = false; invalidate(); }
     }
 
-    /** Selecteert de toets op deze plaats. */
+    /** Selects the key at this place. */
     boolean hover(float x, float y) {
         for (int i = 0; i < rows.size(); i++) for (int k = 0; k < rows.get(i).size(); k++) {
             if (!rows.get(i).get(k).r.contains(x, y)) continue;

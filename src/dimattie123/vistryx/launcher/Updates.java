@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -10,13 +10,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Volgt welke geïnstalleerde apps bijgewerkt worden, door de Play Store of een andere winkel. Android geeft de
- * voortgang door voor elke app die wij mogen zien; daar is geen toestemming voor nodig.
+ * Follows which installed apps are being updated, by the Play Store or another store. Android passes on the progress
+ * for every app we are allowed to see; no permission is needed for that.
  */
 final class Updates {
     interface Listener { void changed(String pkg, float progress); }
 
-    /** Geen update bezig, of net klaar; anders de voortgang van 0 tot 1. */
+    /** No update going on, or just finished; otherwise the progress from 0 to 1. */
     static final float NONE = -1, DONE = 2;
     private static final int SHOW_DONE = 1200, DAY = 24 * 3600 * 1000;
 
@@ -38,19 +38,19 @@ final class Updates {
         return p == null ? NONE : p;
     }
 
-    /** Enkel zolang ons scherm te zien is. */
+    /** Only as long as our screen is visible. */
     void start() {
         if (on) return;
         try {
             installer.registerSessionCallback(callback, handler);
             on = true;
             for (PackageInstaller.SessionInfo s : installer.getAllSessions()) {
-                // Een oude, blijven hangen sessie telt niet als update.
+                // An old session that got stuck doesn't count as an update.
                 boolean recent = android.os.Build.VERSION.SDK_INT < 30 || System.currentTimeMillis() - s.getCreatedMillis() < DAY;
                 if (s.isActive() || s.getProgress() > 0 && recent) follow(s);
             }
         } catch (RuntimeException e) {
-            Log.w("Vistryx", "Kan updates niet volgen", e);
+            Log.w("Vistryx", "Can't follow updates", e);
         }
     }
 

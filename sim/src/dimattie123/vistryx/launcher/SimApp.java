@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -7,12 +7,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import dimattie123.vistryx.remote.Demo;
 
-/** Zet bij elke start het gekozen toestel klaar. De schermen zelf zijn die van de echte apps. */
+/** Prepares the chosen device at every start. The screens themselves are those of the real apps. */
 public final class SimApp extends Application {
     static final class Device {
         final String name, android;
         final int sdk;
-        /** Is DeX hier een tweede scherm? */
+        /** Is DeX a second display here? */
         final boolean second;
         Device(String name, String android, int sdk, boolean second) { this.name = name; this.android = android; this.sdk = sdk; this.second = second; }
         @Override public String toString() { return name + " · Android " + android; }

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -20,7 +20,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.View;
 
-/** Brede app-tegel met focusrand en naam eronder. */
+/** Wide app tile with a focus border and the name below it. */
 final class CardView extends View {
     final App app;
     private final int cw, ch, pad;
@@ -29,7 +29,7 @@ final class CardView extends View {
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final String shown;
-    /** Staat de app nog open op de achtergrond? */
+    /** Is the app still open in the background? */
     boolean open;
 
     CardView(Context c, App app, float u, int cw, int ch) {
@@ -56,7 +56,7 @@ final class CardView extends View {
     private ValueAnimator filling;
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    /** Toont hoever de update van deze app staat; zie Updates. */
+    /** Shows how far the update of this app is; see Updates. */
     void update(float p) {
         if (p == update) return;
         if (update == Updates.NONE) shownUpdate = 0;
@@ -88,7 +88,7 @@ final class CardView extends View {
         ringPaint.setStyle(Paint.Style.FILL);
         ringPaint.setColor(0xA80E1116);
         c.drawRoundRect(pad, pad, pad + cw, pad + ch, round, round, ringPaint);
-        // Donkere schijf, zodat het percentage leesbaar blijft boven elk logo.
+        // Dark disc, so the percentage stays readable above any logo.
         ringPaint.setColor(0xD90E1116);
         c.drawCircle(x, y, r + 5 * u, ringPaint);
         ringPaint.setStyle(Paint.Style.STROKE);
@@ -104,7 +104,7 @@ final class CardView extends View {
             return;
         }
         if (shownUpdate < .01f) {
-            // Nog niets binnen: een stukje cirkel dat rustig ronddraait.
+            // Nothing in yet: a piece of a circle that turns calmly.
             c.drawArc(x - r, y - r, x + r, y + r, android.os.SystemClock.uptimeMillis() % 1400 / 1400f * 360, 70, false, ringPaint);
             postInvalidateOnAnimation();
             return;
@@ -117,10 +117,10 @@ final class CardView extends View {
         c.drawText(Math.round(shownUpdate * 100) + "%", x, y - (ringPaint.ascent() + ringPaint.descent()) / 2, ringPaint);
     }
 
-    /** Plaats van de tegel binnen parent, met de vergroting door de focus erbij. */
+    /** Place of the tile within parent, including the enlargement by the focus. */
     android.graphics.RectF tile(View parent) {
         int[] a = new int[2], b = new int[2];
-        getLocationInWindow(a); // houdt al rekening met de schaal
+        getLocationInWindow(a); // already takes the scale into account
         parent.getLocationInWindow(b);
         float s = getScaleX(), x = a[0] - b[0] + pad * s, y = a[1] - b[1] + pad * s;
         return new android.graphics.RectF(x, y, x + cw * s, y + ch * s);
@@ -161,7 +161,7 @@ final class CardView extends View {
     }
 }
 
-/** Achtergrond die de kleur en het icoon van de gekozen app overneemt. */
+/** Background that takes over the colour and the icon of the selected app. */
 final class Backdrop extends View {
     private static final int BASE = 0xFF0E1116;
     private final float u;
@@ -180,7 +180,7 @@ final class Backdrop extends View {
         oldIcon = icon;
         icon = a == null ? null : a.icon;
         if (anim != null) anim.cancel();
-        if (picture != null) { t = 1; return; } // niets van te zien, dus ook niet opnieuw tekenen
+        if (picture != null) { t = 1; return; } // nothing of it visible, so don't draw it again either
         anim = ValueAnimator.ofFloat(0, 1);
         anim.setDuration(350);
         anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
@@ -196,7 +196,7 @@ final class Backdrop extends View {
     private Bitmap picture;
     private final Paint img = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
 
-    /** Vaste achtergrond in plaats van de kleur van de app; null zet dat uit. */
+    /** Fixed background instead of the colour of the app; null turns that off. */
     void picture(Bitmap b) {
         if (crossing != null) crossing.cancel();
         crossing = null;
@@ -205,12 +205,12 @@ final class Backdrop extends View {
         invalidate();
     }
 
-    /** De vorige foto, zolang ze nog aan het wegvloeien is. */
+    /** The previous photo, as long as it is still fading away. */
     private Bitmap old, oldClear;
     private float cross;
     private ValueAnimator crossing;
 
-    /** Vloeit traag over naar een andere foto. clear is de versie zonder verduistering, enkel nodig op het rustscherm. */
+    /** Fades slowly to another photo. clear is the version without darkening, only needed on the rest screen. */
     void cross(Bitmap b, Bitmap clear) {
         Bitmap was = picture, wasClear = this.clear;
         picture(b);
@@ -231,7 +231,7 @@ final class Backdrop extends View {
         crossing.start();
     }
 
-    /** Legt de stilstaande foto rustig over de bewegende versie, en doet dan verder. */
+    /** Calmly lays the still photo over the moving version, and then carries on. */
     void cover(final Runnable then) {
         if (still == 1) { then.run(); return; }
         if (reveal != null) reveal.cancel();
@@ -244,11 +244,11 @@ final class Backdrop extends View {
         postDelayed(then, 1050);
     }
 
-    /** Hoe zichtbaar de stilstaande foto is boven de bewegende versie. */
+    /** How visible the still photo is above the moving version. */
     private float still = 1;
     private ValueAnimator reveal;
 
-    /** Vloeit over naar de bewegende versie eronder, of toont meteen weer de foto. */
+    /** Fades to the moving version below it, or shows the photo again right away. */
     void reveal(boolean live) {
         if (reveal != null) reveal.cancel();
         reveal = null;
@@ -261,12 +261,12 @@ final class Backdrop extends View {
         reveal.start();
     }
 
-    /** 1 = enkel de achtergrond: geen verduistering en geen icoon meer. */
+    /** 1 = only the background: no darkening and no icon any more. */
     private float rest;
     private Bitmap clear;
     private ValueAnimator resting;
 
-    /** clear is dezelfde foto zonder verduistering, of null als er geen foto is. */
+    /** clear is the same photo without darkening, or null if there is no photo. */
     void rest(final boolean on, Bitmap clear) {
         if (on) this.clear = clear;
         if (resting != null) resting.cancel();
@@ -282,7 +282,7 @@ final class Backdrop extends View {
         resting.start();
     }
 
-    /** Verduistering links, onderaan en bovenaan houdt titels en namen leesbaar op elke foto. */
+    /** Darkening on the left, at the bottom and at the top keeps titles and names readable on every photo. */
     private static void shade(Canvas c, int w, int h, Paint p) {
         p.setShader(new LinearGradient(0, 0, w * .62f, 0, 0xB80E1116, 0x000E1116, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w * .62f, h, p);
@@ -292,7 +292,7 @@ final class Backdrop extends View {
         c.drawRect(0, 0, w, h * .18f, p);
     }
 
-    /** Maakt de foto op maat van het scherm, met de verduistering erin. Duurt even, dus niet op de hoofddraad. */
+    /** Makes the photo fit the screen, with the darkening in it. Takes a moment, so not on the main thread. */
     static Bitmap bake(Bitmap b, int w, int h) {
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
@@ -317,7 +317,7 @@ final class Backdrop extends View {
     }
 
     private void drawPicture(Canvas c, int w, int h) {
-        // De verduistering zit al in de foto; enkel boven het bewegende beeld tekenen we ze apart.
+        // The darkening is already in the photo; only above the moving image do we draw it separately.
         if (still < 1 && rest < 1) {
             p.setAlpha(Math.round(255 * (1 - rest)));
             shade(c, w, h, p);
@@ -329,7 +329,7 @@ final class Backdrop extends View {
         if (dark > 0) c.drawColor(((int) (0xA0 * dark) << 24) | 0x0E1116);
     }
 
-    /** 0 = volle hero, 1 = rustige achtergrond. */
+    /** 0 = full hero, 1 = calm background. */
     void dim(float d) { if (d != dim) { dim = d; invalidate(); } }
 
     @Override protected void onDraw(Canvas c) {
@@ -355,7 +355,7 @@ final class Backdrop extends View {
     }
 }
 
-/** Balk met een knop die je met de muis versleept; met de controller regelt de rij eromheen de waarde. */
+/** Bar with a knob that you drag with the mouse; with the controller, the row around it controls the value. */
 final class SlideBar extends View {
     private final float u;
     private final int color, focusColor;
@@ -370,7 +370,7 @@ final class SlideBar extends View {
 
     void at(float v) { at = v; invalidate(); }
 
-    /** Welk deel van de balk bij deze plaats hoort, van 0 tot 1. */
+    /** Which part of the bar belongs to this place, from 0 to 1. */
     float part(float x) { return Math.max(0, Math.min(1, (x - 7 * u) / (getWidth() - 14 * u))); }
 
     @Override protected void drawableStateChanged() { super.drawableStateChanged(); invalidate(); }
@@ -389,7 +389,7 @@ final class SlideBar extends View {
     }
 }
 
-/** Eenvoudige getekende symbolen, zodat er geen icoonbibliotheek nodig is. */
+/** Simple drawn symbols, so no icon library is needed. */
 final class Glyph extends View {
     static final int SEARCH = 0, SETTINGS = 1, POWER = 2;
     private final int kind;

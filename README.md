@@ -248,7 +248,7 @@ You need Linux. You don't need Android Studio.
 
 The TV app is then in `out/dex-tv.apk` and the Remote in `phone/out/remote.apk`.
 
-**Signing key:** without a key of your own, the script makes a test key once and keeps it in `~/.vistryx/proef.jks`. That is fine for trying things out. Do you want to share your version? Then use your own key every time and keep it safe, because updates need the same key:
+**Signing key:** without a key of your own, the script makes a test key once and keeps it in `~/.vistryx/test.jks`. That is fine for trying things out. Do you want to share your version? Then use your own key every time and keep it safe, because updates need the same key:
 
 ```bash
 export KEYSTORE=/path/to/your-key.jks

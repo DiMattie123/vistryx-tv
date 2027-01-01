@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -9,32 +9,32 @@ import android.os.OutcomeReceiver;
 import android.os.SystemClock;
 
 /**
- * Het nieuwe DeX opent ons in een venster, ook als we bij het openen om het volledige scherm vragen. Sinds Android 14
- * mag een app dat ook vragen zodra ze vooraan staat; dat doen we hier. Apart, want oudere toestellen kennen deze klassen niet.
+ * The new DeX opens us in a window, also if we ask for the full screen on opening. Since Android 14 an app may also ask
+ * for that as soon as it is in front; we do that here. Separate, because older devices don't know these classes.
  *
- * Een S26 (Android 17) antwoordt daar nooit op. Dan tikt onze dienst op Samsungs eigen knop voor volledig scherm in onze
- * titelbalk, net zoals je dat zelf zou doen. Lukt ook dat niet, dan openen we ons opnieuw, zo groot als het scherm.
+ * An S26 (Android 17) never answers that. Then our service taps Samsung's own full screen button in our title bar, just
+ * as you would do yourself. If that fails too, we open ourselves again, as big as the screen.
  */
 @TargetApi(34)
 final class FullScreen {
     private static final int REQUEST = 0, BUTTON = 1, GROW = 2, BARS = 3, AFRESH = 4;
     private static final int[][] WAYS = {{REQUEST, BUTTON, BUTTON, GROW}, {BUTTON, BUTTON, REQUEST, GROW}};
     /**
-     * Het oude DeX: daar staan de knoppen van de titelbalk elders, dus tikken we er nooit op. Op een Tab S7 FE (Android 14)
-     * bleef bij de eerste opening bovenaan een strook van 36 zwart: het venster was al volledig scherm en even groot als het
-     * scherm, maar hield plaats vrij voor de titelbalk. Een volgende opening was wel goed.
+     * The old DeX: there the buttons of the title bar are elsewhere, so we never tap them. On a Tab S7 FE (Android 14),
+     * a strip of 36 stayed black at the top with the first opening: the window was already full screen and as big as
+     * the screen, but kept room for the title bar. The next opening was fine.
      */
     private static final int[] OLD = {BARS, REQUEST, GROW, AFRESH};
     private static final int[] AGAIN = {300, 800, 1500};
-    /** Zo lang wacht de opstartanimatie hooguit. */
+    /** The startup animation waits at most this long. */
     private static final int PATIENCE = 5000;
-    /** Zo lang na het openen kan het venster nog klein worden. */
+    /** For this long after opening, the window can still become small. */
     private static final int WATCH = 6000, LOOK = 250;
-    /** Zo lang wachten we op een antwoord, en tot een ander venster zijn maat heeft. */
+    /** This long we wait for an answer, and until another window has its size. */
     private static final int ANSWER = 600, CHANGE = 1200, OPENING = 200;
-    /** Zo lang wachten we tot de titelbalk zich meldt; daarna tikken we waar ze hoort te staan. */
+    /** This long we wait until the title bar reports itself; after that we tap where it should be. */
     private static final int BAR = 800;
-    /** Sluit ons venster zo kort na de tik, dan stond daar een andere knop. */
+    /** If our window closes this soon after the tap, there was another button there. */
     private static final int CLOSED = 2500;
 
     private final TvActivity a;
@@ -43,12 +43,12 @@ final class FullScreen {
     private int step, tries;
     private long since, asked, until, tapped = -CLOSED;
     private boolean busy, small, growing;
-    /** Het verzoek waarop we nu wachten; een laat antwoord op een vorig telt niet meer. */
+    /** The request we are waiting for now; a late answer to a previous one no longer counts. */
     private Object answer;
 
     FullScreen(TvActivity a, Handler h) { this.a = a; handler = h; }
 
-    /** Eén keer per keer dat we vooraan komen: maak je er daarna zelf een venster van, dan blijft het dat. */
+    /** Once every time we come to the front: if you make it a window yourself afterwards, it stays one. */
     void ask() {
         if (busy) return;
         busy = true;
@@ -59,17 +59,17 @@ final class FullScreen {
         look.run();
     }
 
-    /** Zijn we echt bezig? Enkel meekijken houdt niets op. */
+    /** Are we really busy? Just watching holds nothing up. */
     boolean busy() { return busy && small && SystemClock.uptimeMillis() - asked < PATIENCE; }
 
-    /** Niet meer vooraan. Openen we onszelf opnieuw, dan hoort dat erbij. */
+    /** No longer in front. If we open ourselves again, that is part of it. */
     void stop() {
         if (busy && growing) return;
         if (busy && small) Report.full("stopped, no longer in front");
         end();
     }
 
-    /** Het venster ging dicht. */
+    /** The window closed. */
     void closed() {
         if (SystemClock.uptimeMillis() - tapped < CLOSED) {
             Dex.note(a, Dex.NO_BUTTON);
@@ -90,7 +90,7 @@ final class FullScreen {
 
     private void done(String how) {
         end();
-        a.hideBars(); // een titelbalk die na het openen nog verscheen
+        a.hideBars(); // a title bar that still appeared after opening
         Report.full(how);
         Report.window(a);
     }
@@ -102,7 +102,7 @@ final class FullScreen {
                 if (!Can.newDex()) Report.log("full screen: not yet, multi-window " + a.isInMultiWindowMode() + ", " + a.sizeForReport());
                 small = true;
                 asked = SystemClock.uptimeMillis();
-                // Android laat het venster nog openschuiven.
+                // Android is still sliding the window open.
                 handler.postDelayed(next, OPENING);
             } else if (SystemClock.uptimeMillis() - since < WATCH) handler.postDelayed(this, LOOK);
             else done("yes, from the start");
@@ -119,7 +119,7 @@ final class FullScreen {
                 a.dropCaption();
                 settle(CHANGE);
             } else if (way == REQUEST) {
-                // Zonder venster valt er niets te vragen.
+                // Without a window there is nothing to ask.
                 if (!Can.newDex() && !a.isInMultiWindowMode()) run(); else request.run();
             }
             else if (way == BUTTON) {
@@ -129,7 +129,7 @@ final class FullScreen {
                 Report.log("full screen: tapped the button in the title bar, " + a.sizeForReport());
                 settle(CHANGE);
             } else if (way == AFRESH) {
-                // De titelbalk hoort bij het venster zoals het openging. Bouwen we ons scherm opnieuw op, dan begint het meteen zonder.
+                // The title bar belongs to the window as it opened. If we build our screen again, it starts without one right away.
                 if (Dex.grown || a.isInMultiWindowMode()) { run(); return; }
                 Dex.grown = true;
                 Report.log("full screen: building the screen again, " + a.sizeForReport());
@@ -157,7 +157,7 @@ final class FullScreen {
         handler.postDelayed(settle, 100);
     }
 
-    /** Kijkt of het venster intussen groot werd, en probeert anders de volgende manier. */
+    /** Checks whether the window became big in the meantime, and otherwise tries the next way. */
     private final Runnable settle = new Runnable() {
         @Override public void run() {
             if (!busy || whole()) return;
@@ -186,7 +186,7 @@ final class FullScreen {
         answer = null;
         handler.removeCallbacks(noAnswer);
         Report.full(e == null ? "allowed" : "refused, " + e.getMessage());
-        if (e == null) settle(CHANGE); // na het antwoord verandert het venster nog van grootte
+        if (e == null) settle(CHANGE); // after the answer the window still changes size
         else if (tries < AGAIN.length) handler.postDelayed(request, AGAIN[tries++]);
         else next.run();
     }
@@ -196,7 +196,7 @@ final class FullScreen {
             if (!busy) return;
             answer = null;
             Report.full("no answer");
-            if (Can.newDex() && a.isInMultiWindowMode()) Dex.note(a, Dex.SILENT); // de volgende keer meteen de knop
+            if (Can.newDex() && a.isInMultiWindowMode()) Dex.note(a, Dex.SILENT); // the button right away next time
             next.run();
         }
     };

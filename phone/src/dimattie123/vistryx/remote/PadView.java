@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -12,7 +12,7 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** Ronde pijltjestoets met OK in het midden. Een pijltje ingedrukt houden herhaalt, OK ingedrukt houden opent het menu van een tegel. */
+/** Round arrow pad with OK in the middle. Holding an arrow repeats it, holding OK opens the menu of a tile. */
 final class PadView extends View {
     interface Listener { void press(String button); }
 

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -6,7 +6,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** Lichte trilling bij het aanraken: dezelfde die Android voor een toets van het toetsenbord gebruikt. Te kiezen bij Instellingen. */
+/** Light vibration on touch: the same one Android uses for a key of the keyboard. Can be chosen in Settings. */
 final class Haptics {
     static boolean on = true;
 
@@ -16,7 +16,7 @@ final class Haptics {
 
     static void hold(View v) { if (on) v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); }
 
-    /** Voor een gewone knop: voelbaar zodra je hem aanraakt, zoals bij typen, en niet pas bij het loslaten. */
+    /** For an ordinary button: you feel it as soon as you touch it, as when typing, and not only when you let go. */
     static void onDown(View b) {
         b.setHapticFeedbackEnabled(true);
         b.setOnTouchListener(new View.OnTouchListener() {

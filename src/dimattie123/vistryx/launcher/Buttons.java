@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -6,7 +6,7 @@ import android.content.Context;
 import android.media.AudioManager;
 import android.view.KeyEvent;
 
-/** Welke controllerknop wat doet: een kant-en-klare of een eigen indeling. De Xbox-knop ligt vast. */
+/** Which controller button does what: a ready-made layout or your own. The Xbox button is fixed. */
 final class Buttons {
     static final int NONE = 0, OPEN = 1, BACK = 2, SEARCH = 3, OPTIONS = 4, SETTINGS = 5, PREV_TAB = 6, NEXT_TAB = 7,
             KEYBOARD = 8, VOLUME_DOWN = 9, VOLUME_UP = 10, MUTE = 11, PLAY = 12, TRACK_BACK = 13, TRACK_NEXT = 14, MOUSE = 15;
@@ -22,7 +22,7 @@ final class Buttons {
         "controller.button.leftStick", "controller.button.rightStick"};
     private static final String[] SHORT = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "L3", "R3"};
 
-    /** Zelfde volgorde als CODES. */
+    /** Same order as CODES. */
     private static final int[][] PRESETS = {
         {OPEN, BACK, SEARCH, OPTIONS, PREV_TAB, NEXT_TAB, VOLUME_DOWN, VOLUME_UP, KEYBOARD, SETTINGS, NONE, NONE},
         {BACK, OPEN, OPTIONS, SEARCH, PREV_TAB, NEXT_TAB, VOLUME_DOWN, VOLUME_UP, KEYBOARD, SETTINGS, NONE, NONE},
@@ -56,7 +56,7 @@ final class Buttons {
         } catch (NumberFormatException e) {
             return PRESETS[0].clone();
         }
-        // Zonder openen of terug zou je vastzitten.
+        // Without open or back you would be stuck.
         return has(m, OPEN) && has(m, BACK) ? m : PRESETS[0].clone();
     }
 
@@ -65,7 +65,7 @@ final class Buttons {
         return false;
     }
 
-    /** Neemt de huidige indeling over als vertrekpunt voor een eigen indeling. */
+    /** Takes the current layout as the starting point for your own layout. */
     static void startCustom(Store s) {
         if (s.buttons() == CUSTOM) return;
         if (s.customButtons().isEmpty()) save(s, of(s).map);
@@ -79,8 +79,8 @@ final class Buttons {
     }
 
     /**
-     * Geeft een knop van de eigen indeling een taak. Was dit de laatste knop voor openen of terug,
-     * dan wisselt hij met de knop die de nieuwe taak had. Kan dat niet, dan verandert er niets.
+     * Gives a button of your own layout a task. If this was the last button for open or back, it swaps with the button
+     * that had the new task. If that can't be done, nothing changes.
      */
     static boolean assign(Store s, int button, int action) {
         int[] m = custom(s);
@@ -109,14 +109,14 @@ final class Buttons {
         return i < 0 ? NONE : map[i];
     }
 
-    /** De knop die deze taak in de standaardindeling heeft, of 0. */
+    /** The button that has this task in the standard layout, or 0. */
     static int role(int action) {
         if (action == NONE) return 0;
         for (int i = 0; i < CODES.length; i++) if (PRESETS[0][i] == action) return CODES[i];
         return 0;
     }
 
-    /** Op het schermtoetsenbord houden knoppen zonder rol daar hun gewone taak, behalve A en B. */
+    /** On the on-screen keyboard, buttons without a role there keep their normal task, except A and B. */
     int keyboardRole(int code) {
         if (index(code) < 0) return code;
         int a = action(code), r = a == VOLUME_DOWN || a == VOLUME_UP ? 0 : role(a);
@@ -124,7 +124,7 @@ final class Buttons {
         return code == KeyEvent.KEYCODE_BUTTON_A || code == KeyEvent.KEYCODE_BUTTON_B ? 0 : code;
     }
 
-    /** Naam van de eerste knop met deze taak, of null. */
+    /** Name of the first button with this task, or null. */
     String keyFor(int action) {
         for (int i = 0; i < map.length; i++) if (map[i] == action) return SHORT[i];
         return null;
@@ -135,7 +135,7 @@ final class Buttons {
         return null;
     }
 
-    /** Hulpregel onder het schermtoetsenbord. */
+    /** Help line below the on-screen keyboard. */
     String keyboardHint() {
         int[] roles = {KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_B};
@@ -148,7 +148,7 @@ final class Buttons {
         return b.toString();
     }
 
-    /** Volume en media werken overal. Geeft false als de taak daar niet bij hoort. */
+    /** Volume and media work everywhere. Returns false if the task is not one of those. */
     static boolean media(Context c, int action) {
         AudioManager m = c.getSystemService(AudioManager.class);
         int key;
@@ -167,7 +167,7 @@ final class Buttons {
     }
 
     private static void volume(AudioManager m, int how) {
-        // Tonen we het volume zelf op de tv, dan is het paneel van Android niet nodig.
+        // If we show the volume on the TV ourselves, Android's panel is not needed.
         boolean ours = DexHomeService.showsVolume();
         m.adjustStreamVolume(AudioManager.STREAM_MUSIC, how, ours ? 0 : AudioManager.FLAG_SHOW_UI);
         if (ours) DexHomeService.volumePressed(how == AudioManager.ADJUST_RAISE ? 1 : how == AudioManager.ADJUST_LOWER ? -1 : 0);

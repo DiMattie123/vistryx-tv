@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -30,31 +30,31 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
 /**
- * Laat de app op je gsm VISTRYX TV bedienen. Antwoordt enkel toestellen op hetzelfde lokale netwerk; er gaat niets via het
- * internet. Een nieuwe gsm moet de pincode ingeven die op de tv verschijnt. Wat niet in een thread staat, loopt op de hoofdthread.
+ * Lets the app on your phone control VISTRYX TV. Only answers devices on the same local network; nothing goes over the
+ * internet. A new phone has to enter the PIN that appears on the TV. Anything not in a thread runs on the main thread.
  */
 final class Remote {
     interface Host {
         void command(String line);
-        /** Een gsm kwam erbij (met zijn naam), of er veranderde iets anders (null). */
+        /** A phone was added (with its name), or something else changed (null). */
         void clients(String joined);
-        /** Toon deze pincode op de tv, of haal ze weg (null). */
+        /** Show this PIN on the TV, or take it away (null). */
         void pin(String name, String pin);
-        /** Lukte het niet om de laatste pincode ergens te tonen? */
+        /** Did it fail to show the last PIN anywhere? */
         boolean pinFailed();
-        /** Op de gsm is een andere taal gekozen. */
+        /** Another language was chosen on the phone. */
         void language(String code);
     }
 
     private static final int MAX = 8, HELLO = 6000, SILENCE = 10000, TRIES = 3, PAIR_TIME = 90000;
-    /** Na drie foute pincodes, over alle toestellen samen; elke keer langer tot er een koppeling lukt. */
+    /** After three wrong PINs, for all devices together; longer every time until a pairing succeeds. */
     private static final int[] PAUSES = {30000, 60000, 300000};
-    /** Vreemden: zoveel tegelijk per adres en samen, zo lang voor het koppelen begint, en zoveel berichten. */
+    /** Strangers: this many at once per address and together, this long before pairing begins, and this many messages. */
     private static final int STRANGERS = 2, ALL_STRANGERS = 4, STRANGER_TIME = 10000, STRANGER_WORDS = 100;
-    /** Zoveel pincodes zonder koppeling binnen deze tijd; daarna enkel nog met de instellingen open op de tv. */
+    /** This many PINs without a pairing within this time; after that only with the settings open on the TV. */
     private static final int WINDOWS = 5, WINDOW_TIME = 600000;
 
-    /** Voor de pagina in de instellingen. */
+    /** For the page in the settings. */
     static Runnable listener;
 
     private final Store store;
@@ -70,12 +70,12 @@ final class Remote {
     private Client pairing;
     private String pin;
     private Pair attempt;
-    /** Over alle toestellen en verbindingen heen, enkel op nul na een geslaagde koppeling. Op de hoofdthread. */
+    /** Across all devices and connections, only back to zero after a successful pairing. On the main thread. */
     private static int tries, paused;
     private static long pausedUntil;
     private static final java.util.ArrayDeque<Long> windows = new java.util.ArrayDeque<Long>();
 
-    /** De gsm-app die VISTRYX TV bij zich heeft, om een oudere bij te werken. */
+    /** The phone app that VISTRYX TV carries with it, to update an older one. */
     private final AssetManager assets;
     private int newestCode;
     private String newestName;
@@ -92,7 +92,7 @@ final class Remote {
             newestCode = Integer.parseInt(v[0]);
             newestName = v[1];
         } catch (IOException e) {
-            Log.w("Vistryx", "Geen gsm-app aan boord", e);
+            Log.w("Vistryx", "No phone app included", e);
         }
         server = listen();
         new Thread("gsm") { @Override public void run() { accept(); } }.start();
@@ -100,9 +100,9 @@ final class Remote {
             finder = new DatagramSocket(null);
             finder.setReuseAddress(true);
             finder.bind(new InetSocketAddress(Link.FIND_PORT));
-            new Thread("gsm-zoeken") { @Override public void run() { answer(); } }.start();
-        } catch (IOException e) { // verbinden met het adres kan dan nog
-            Log.w("Vistryx", "Gsm's kunnen de tablet niet vanzelf vinden", e);
+            new Thread("phone-search") { @Override public void run() { answer(); } }.start();
+        } catch (IOException e) { // connecting with the address is still possible then
+            Log.w("Vistryx", "Phones can't find the tablet by themselves", e);
             if (finder != null) finder.close();
         }
     }
@@ -127,7 +127,7 @@ final class Remote {
                 s.setReuseAddress(true);
                 s.bind(new InetSocketAddress(Link.PORT + i));
                 return s;
-            } catch (IOException e) { // bezet
+            } catch (IOException e) { // in use
                 last = e;
                 s.close();
             }
@@ -138,7 +138,7 @@ final class Remote {
     String name() { return name; }
     int port() { return server.getLocalPort(); }
 
-    /** Adres om zelf in te geven, of null zonder netwerk. */
+    /** Address to enter yourself, or null without a network. */
     String address() {
         String ip = ip();
         return ip == null || port() == Link.PORT ? ip : ip + ":" + port();
@@ -153,19 +153,19 @@ final class Remote {
         stopped = true;
         endPairing();
         if (finder != null) finder.close();
-        try { server.close(); } catch (IOException e) { Log.w("Vistryx", "Sluiten mislukt", e); }
+        try { server.close(); } catch (IOException e) { Log.w("Vistryx", "Could not close", e); }
         for (Client c : clients) c.close();
     }
 
-    /** Deze gsm moet opnieuw koppelen. */
+    /** This phone has to pair again. */
     void forget(String id) {
         store.removePhone(id);
         for (Client c : clients) if (id.equals(c.id)) c.close();
     }
 
-    // ---------------------------------------------------------------- netwerk
+    // ---------------------------------------------------------------- network
 
-    /** Het adres van de tablet op de wifi, anders op een netwerkkabel of eigen hotspot. Nooit het mobiele netwerk. */
+    /** The address of the tablet on the Wi-Fi, otherwise on a network cable or your own hotspot. Never the mobile network. */
     static String ip() {
         String best = null;
         int rank = 9;
@@ -179,12 +179,12 @@ final class Remote {
                 }
             }
         } catch (IOException e) {
-            Log.w("Vistryx", "Geen netwerkadres", e);
+            Log.w("Vistryx", "No network address", e);
         }
         return best;
     }
 
-    /** Zit dit toestel in hetzelfde lokale netwerk als de tablet? Het mobiele netwerk en VPN's tellen niet. */
+    /** Is this device in the same local network as the tablet? The mobile network and VPNs don't count. */
     static boolean sameNetwork(InetAddress other) {
         if (!(other instanceof Inet4Address)) return false;
         try {
@@ -196,7 +196,7 @@ final class Remote {
                 }
             }
         } catch (IOException e) {
-            Log.w("Vistryx", "Netwerk onbekend", e);
+            Log.w("Vistryx", "Network unknown", e);
         }
         return false;
     }
@@ -207,7 +207,7 @@ final class Remote {
         return true;
     }
 
-    /** Vreemden mogen de plaatsen van gekoppelde gsm's niet innemen. */
+    /** Strangers must not take the places of paired phones. */
     private boolean full(InetAddress from) {
         int known = 0, strange = 0, here = 0;
         for (Client c : clients) {
@@ -228,17 +228,17 @@ final class Remote {
                 clients.add(c);
                 main.postDelayed(new Runnable() { @Override public void run() { if (!c.known && c != pairing) c.close(); } }, STRANGER_TIME);
                 if (stopped) c.close();
-                new Thread("gsm-toestel") { @Override public void run() { c.serve(); } }.start();
+                new Thread("phone-device") { @Override public void run() { c.serve(); } }.start();
             } catch (IOException e) {
                 if (stopped) return;
-                Log.w("Vistryx", "Verbinding mislukt", e);
-                try { if (s != null) s.close(); } catch (IOException x) { /* al dicht */ }
+                Log.w("Vistryx", "Connection failed", e);
+                try { if (s != null) s.close(); } catch (IOException x) { /* already closed */ }
                 rest();
             }
         }
     }
 
-    /** Vertelt een zoekende gsm hoe de tablet heet en waar hij luistert. */
+    /** Tells a searching phone what the tablet is called and where it listens. */
     private void answer() {
         byte[] buf = new byte[64];
         while (!stopped) {
@@ -250,7 +250,7 @@ final class Remote {
                 finder.send(new DatagramPacket(a, a.length, p.getSocketAddress()));
             } catch (IOException e) {
                 if (stopped) return;
-                Log.w("Vistryx", "Zoekvraag mislukt", e);
+                Log.w("Vistryx", "Search request failed", e);
                 rest();
             }
         }
@@ -260,18 +260,18 @@ final class Remote {
         try { Thread.sleep(300); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
 
-    // ---------------------------------------------------------------- naar de gsm
+    // ---------------------------------------------------------------- to the phone
 
-    /** 0 = geen tekstveld, 1 = tekstveld, 2 = zoeken in VISTRYX TV, 3 = wachtwoord. */
+    /** 0 = no text field, 1 = text field, 2 = search in VISTRYX TV, 3 = password. */
     void field(int state) { fieldState = tell(fieldState, "field " + state); }
 
-    /** Een ander tekstveld van dezelfde soort: de gsm moet met een leeg vak beginnen. */
+    /** Another text field of the same kind: the phone has to start with an empty box. */
     void newField() { fieldState = ""; }
 
-    /** De taal van de app is op beide dezelfde. Een oudere gsm-app negeert dit. */
+    /** The language of the app is the same on both. An older phone app ignores this. */
     void language(String code) { langState = tell(langState, "lang " + code); }
 
-    /** Wat dit toestel kan; de gsm past zich daaraan aan. */
+    /** What this device can do; the phone adapts to that. */
     void does(String s) { doesState = tell(doesState, s); }
 
     private String tell(String old, String now) {
@@ -281,16 +281,16 @@ final class Remote {
 
     void tellAll(String s) { for (Client c : clients) if (c.known) c.text(s); }
 
-    /** De tegels voor de snelknoppen: per app het id, de naam en een klein beeld. */
+    /** The tiles for the shortcuts: per app the id, the name and a small image. */
     void apps(List<byte[]> tiles) {
         tellAll("apps " + tiles.size());
         for (Client c : clients) if (c.known) for (byte[] b : tiles) c.send(Link.APP, b);
     }
 
-    /** Een klein beeld voor de keuzelijst; het vraagteken houdt het uit de snelknoppen. */
+    /** A small image for the list of choices; the question mark keeps it out of the shortcuts. */
     void small(App a) { byte[] b = tile("?" + a.id, a); if (b != null) for (Client c : clients) if (c.known) c.send(Link.APP, b); }
 
-    /** Eén app zoals de gsm ze leest: id, naam en beeld. */
+    /** One app as the phone reads it: id, name and image. */
     static byte[] tile(String id, App a) {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         try {
@@ -304,11 +304,11 @@ final class Remote {
         return b.toByteArray();
     }
 
-    // ---------------------------------------------------------------- aanmelden en koppelen
+    // ---------------------------------------------------------------- signing in and pairing
 
     private void welcome(Client c, String first) {
         if (stopped || !clients.contains(c)) return;
-        // Dezelfde gsm die net wegviel: de oude verbinding meteen opruimen.
+        // The same phone that just dropped out: clean up the old connection right away.
         for (Client o : clients) if (o != c && c.id.equals(o.id)) o.close();
         store.savePhone(c.id, null, c.name);
         c.known = true;
@@ -326,7 +326,7 @@ final class Remote {
     private void askPin(final Client c) {
         if (stopped || !clients.contains(c)) return;
         long now = SystemClock.elapsedRealtime();
-        // Dezelfde gsm die opnieuw begint, neemt zijn eigen plaats over.
+        // The same phone starting again takes over its own place.
         if (pairing != null && c.id.equals(pairing.id)) { Client old = pairing; endPairing(); old.close(); }
         if (pairing != null || now < pausedUntil) { c.last(pairing != null ? "busy" : "wait"); return; }
         while (!windows.isEmpty() && now - windows.peek() > WINDOW_TIME) windows.poll();
@@ -348,8 +348,8 @@ final class Remote {
     };
 
     /**
-     * "pake": de gsm doet een poging, en die telt meteen, ook als hij daarna verbreekt. "proof": hij bewijst dat hij de pincode
-     * kent. Pas dan bewijzen wij het ook en is hij gekoppeld.
+     * "pake": the phone makes an attempt, and that counts right away, also if it disconnects afterwards. "proof": it
+     * proves that it knows the PIN. Only then do we prove it too and is it paired.
      */
     private void prove(Client c, String s) {
         if (c != pairing) return;
@@ -378,7 +378,7 @@ final class Remote {
                 }
             } else c.close();
         } catch (java.security.GeneralSecurityException e) {
-            Log.w("Vistryx", "Koppelen afgebroken", e);
+            Log.w("Vistryx", "Pairing stopped", e);
             c.close();
         }
     }
@@ -387,11 +387,11 @@ final class Remote {
         main.removeCallbacks(tooLate);
         if (pairing == null) return;
         pairing = null;
-        // Een pincode die niemand kon zien, telt niet mee. Foute pogingen (tries) blijven wel tellen.
+        // A PIN that nobody could see doesn't count. Wrong attempts (tries) do keep counting.
         if (host.pinFailed() && !windows.isEmpty()) windows.removeLast();
         pin = null;
         attempt = null;
-        // Drie keer fout, ook als de gsm intussen verbrak: even wachten, dan een nieuwe pincode. Zo valt er niets te raden.
+        // Wrong three times, also if the phone disconnected in the meantime: wait a moment, then a new PIN. That way there is nothing to guess.
         if (tries >= TRIES) {
             tries = 0;
             pausedUntil = SystemClock.elapsedRealtime() + PAUSES[Math.min(paused++, PAUSES.length - 1)];
@@ -403,7 +403,7 @@ final class Remote {
 
     private final class Client {
         private final Socket socket;
-        /** Eigen thread, zodat een trage gsm niemand ophoudt. */
+        /** Its own thread, so a slow phone holds nobody up. */
         private final ExecutorService writer = Executors.newSingleThreadExecutor();
         private volatile Link link;
         volatile String id = "", name = "";
@@ -413,13 +413,13 @@ final class Remote {
 
         void close() {
             writer.shutdownNow();
-            try { socket.close(); } catch (IOException e) { /* al dicht */ }
+            try { socket.close(); } catch (IOException e) { /* already closed */ }
         }
 
         void serve() {
             try {
                 socket.setTcpNoDelay(true);
-                socket.setSendBufferSize(128 << 10); // anders stapelt het beeld zich op in het systeem
+                socket.setSendBufferSize(128 << 10); // otherwise the images pile up in the system
                 socket.setSoTimeout(HELLO);
                 link = Link.accept(socket, new Link.Secrets() {
                     @Override public byte[] of(String id) { return store.phoneSecret(id); }
@@ -435,18 +435,18 @@ final class Remote {
                 for (int words = 0; ; ) {
                     String s = link.read().text();
                     if (!known && (++words > STRANGER_WORDS || !s.equals("o") && !(link.pairing && s.matches("(pake|proof) [0-9a-f]{64}")))) {
-                        // Een gekoppelde gsm wacht op "ok" voor hij iets vraagt; dit is dus geen gsm-app van ons.
+                        // A paired phone waits for "ok" before it asks anything; so this is not a phone app of ours.
                         return;
                     }
                     if (s.equals("o")) text("o");
                     else forward(s);
                 }
             } catch (Link.Old e) {
-                Log.i("Vistryx", "Deze gsm-app past niet bij deze versie");
+                Log.i("Vistryx", "This phone app does not fit this version");
             } catch (IOException e) {
-                // De gsm ging weg of viel in slaap; hij verbindt zelf opnieuw.
+                // The phone went away or fell asleep; it connects again by itself.
             } catch (RuntimeException e) {
-                Log.w("Vistryx", "Onbegrijpelijk bericht van de gsm", e);
+                Log.w("Vistryx", "Message from the phone not understood", e);
             } finally {
                 clients.remove(this);
                 close();
@@ -470,14 +470,14 @@ final class Remote {
                     if (s.startsWith("set lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Language.CODES).contains(s.substring(9))) {
                         host.language(s.substring(9));
                     } else if (s.matches("version [0-9]{1,9} fixed")) {
-                        // Deze gsm-app mag niets installeren, dus bieden we haar niets aan.
+                        // This phone app may not install anything, so we don't offer it anything.
                         Report.phone(s + ", on board " + newestCode);
                     } else if (s.matches("version [0-9]{1,9}")) {
                         Report.phone("version " + s.substring(8) + ", on board " + newestCode);
                         if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);
                     } else if (s.equals("update")) {
                         try { send(Link.UPDATE, apkForTest != null ? apkForTest : bytes("phone-app.apk")); }
-                        catch (IOException e) { Log.w("Vistryx", "Gsm-app niet te lezen", e); }
+                        catch (IOException e) { Log.w("Vistryx", "Could not read the phone app", e); }
                     } else host.command(s);
                 }
             });
@@ -485,12 +485,12 @@ final class Remote {
 
         void text(String s) { send(Link.TEXT, s.getBytes(StandardCharsets.UTF_8)); }
 
-        /** Laatste bericht, en dan dicht. */
+        /** Last message, and then closed. */
         void last(String s) {
             text(s);
             try {
                 writer.execute(new Runnable() { @Override public void run() { close(); } });
-            } catch (RejectedExecutionException e) { /* al dicht */ }
+            } catch (RejectedExecutionException e) { /* already closed */ }
         }
 
         void send(final int type, final byte[] data) {
@@ -500,7 +500,7 @@ final class Remote {
                         try { link.write(type, data); } catch (IOException e) { close(); }
                     }
                 });
-            } catch (RejectedExecutionException e) { /* net gesloten */ }
+            } catch (RejectedExecutionException e) { /* just closed */ }
         }
     }
 }

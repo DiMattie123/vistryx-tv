@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -8,7 +8,7 @@ import android.content.Intent;
 import android.os.BatteryManager;
 import android.os.SystemClock;
 
-/** Merkt wanneer de lader ingaat en wanneer de batterij vol is. Een wiebelende stekker telt één keer. */
+/** Notices when the charger is plugged in and when the battery is full. A wobbly plug counts once. */
 final class Charging extends BroadcastReceiver {
     interface Listener { void show(int level, boolean full); }
 
@@ -28,12 +28,12 @@ final class Charging extends BroadcastReceiver {
         if (l < 0 || max <= 0) return;
         int level = Math.min(100, Math.round(100f * l / max));
         boolean in = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
-        // Met Samsungs batterijbescherming is de tablet al onder 100% "vol"; dat volgen we.
+        // With Samsung's battery protection, the tablet is already "full" below 100%; we follow that.
         boolean now = in && (level == 100 || i.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_FULL);
         boolean started = known && in && !plugged, done = known && now && !full;
         known = true;
         plugged = in;
-        // Eén keer per keer dat de lader insteekt: batterijbescherming stopt en hervat het laden zelf.
+        // Once every time the charger is plugged in: battery protection stops and resumes charging by itself.
         full = now || full && in;
         long t = SystemClock.elapsedRealtime();
         if (started) {

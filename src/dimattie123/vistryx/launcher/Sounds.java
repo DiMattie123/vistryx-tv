@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -19,18 +19,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Korte geluiden bij het bedienen van VISTRYX TV, zie assets/controls. Eén druk is één geluid: van alles wat in dezelfde beurt
- * gebeurt, klinkt enkel het belangrijkste. Vraagt geen audiofocus, zodat muziek gewoon doorspeelt.
+ * Short sounds when operating VISTRYX TV, see assets/controls. One press is one sound: of everything that happens in
+ * the same turn, only the most important one sounds. Doesn't ask for audio focus, so music simply keeps playing.
  */
 final class Sounds {
-    /** Van minst naar meest belangrijk. */
+    /** From least to most important. */
     static final int MOVE = 0, END = 1, TYPE = 2, OPEN = 3, BACK = 4, HOME = 5;
     private static final String[] FILES = {"move", "end", "type", "open", "back", "home"};
     private static final String DIR = "controls/";
-    /** Bij ingedrukt houden of snel bewegen: zo vaak hoogstens. Aan het einde van een rij is één keer genoeg. */
+    /** When holding a button or moving fast: at most this often. At the end of a row, once is enough. */
     private static final int MOVE_GAP = 70, END_GAP = 600, DEMO_GAP = 550;
 
-    /** De tests vervangen dit. */
+    /** The tests replace this. */
     interface Speaker {
         void load(Context c, String style);
         void play(Context c, String style, int kind, float volume);
@@ -46,7 +46,7 @@ final class Sounds {
 
     private Sounds() {}
 
-    /** De stijlen uit assets/controls/index.txt: id=naam=uitleg. */
+    /** The styles from assets/controls/index.txt: id=name=explanation, the last two as translation keys. */
     static List<Ambient.Kind> styles(Context c) {
         List<Ambient.Kind> out = new ArrayList<Ambient.Kind>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open(DIR + "index.txt"), "UTF-8"))) {
@@ -55,12 +55,12 @@ final class Sounds {
                 if (p.length == 3) out.add(new Ambient.Kind(p[0].trim(), p[1].trim(), p[2].trim()));
             }
         } catch (IOException e) {
-            Log.w("Vistryx", "Geen bedieningsgeluiden", e);
+            Log.w("Vistryx", "No control sounds", e);
         }
         return out;
     }
 
-    /** Klaarzetten, zodat het eerste geluid niet te laat komt. */
+    /** Prepare, so the first sound doesn't come too late. */
     static void prepare(Context c, Store s) {
         context = c.getApplicationContext();
         store = s;
@@ -90,11 +90,11 @@ final class Sounds {
 
     private static float volume() { return (float) Math.pow(store.soundsStrength() / 10f, 1.5); }
 
-    // ---------------------------------------------------------------- testen
+    // ---------------------------------------------------------------- testing
 
     private static final List<Runnable> demo = new ArrayList<Runnable>();
 
-    /** Laat deze geluiden na elkaar horen, ook van een stijl die je nog niet koos. De druk zelf klinkt dan niet. */
+    /** Plays these sounds one after the other, also of a style you haven't chosen yet. The press itself then makes no sound. */
     static void test(final String style, int... kinds) {
         stopTest();
         if (pending >= 0) quiet = true;
@@ -111,19 +111,19 @@ final class Sounds {
         demo.clear();
     }
 
-    /** Alles vooraf in het geheugen, want een geluid bij een druk mag niet wachten. */
+    /** Everything in memory beforehand, because a sound for a press must not wait. */
     private static final class Pool implements Speaker {
         private SoundPool pool;
         private final Map<String, int[]> loaded = new HashMap<String, int[]>();
         private final Map<Integer, Boolean> ready = new HashMap<Integer, Boolean>();
-        /** Gevraagd terwijl het nog laadde; enkel het laatste. */
+        /** Requested while it was still loading; only the last one. */
         private int waiting;
         private float waitingVolume;
 
         @Override public void load(Context c, String style) {
             if (loaded.containsKey(style)) return;
             if (pool == null) {
-                // Het gewone mediavolume, dus hetzelfde als je films; het systeemvolume staat op stil als de tablet op stil staat.
+                // The ordinary media volume, so the same as your films; the system volume is silent if the tablet is on silent.
                 pool = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
                 pool.setOnLoadCompleteListener(new SoundPool.OnLoadCompleteListener() {
@@ -140,7 +140,7 @@ final class Sounds {
                 try (AssetFileDescriptor f = c.getAssets().openFd(DIR + style + "-" + FILES[i] + ".wav")) {
                     ids[i] = pool.load(f, 1);
                 } catch (IOException e) {
-                    Log.w("Vistryx", "Geluid laden mislukt", e);
+                    Log.w("Vistryx", "Could not load sound", e);
                 }
             }
         }

@@ -233,3 +233,55 @@ Extra copies in `phone/assets/translations.txt` (4). The TV app uses these, but 
 2. Can the rest be deleted?
 
 **Done when:** the check lists no unused keys, or only the ones that are kept on purpose.
+
+## 12. Bug: the on-screen keyboard shows Dutch words in every language
+
+**Now:** the on-screen keyboard of the TV app always shows a few Dutch words, also when the app is set to English, French, Spanish or German:
+
+- **The help line under the keys**, such as `B typen  •  Y wissen  •  X spatie  •  Menu enter  •  A sluiten`. `Buttons.keyboardHint()` makes it, `DexHomeService` passes it to `KeyboardView`, and that draws it.
+- **The space bar**, which says `spatie`. That word is in `KeyboardView.java`, where the keys are drawn.
+
+**Why it happens:** these words are fixed in the code and do not go through `Language.t`. `test/check_translations.py` only checks texts that do, so it can't see them. `TvTest` walks through the screens of the app in a fake language to find such texts, but the keyboard is a separate window above other apps and is not part of that walk.
+
+**How to see it:** set the app to English, open another app on DeX, and select a text field with a controller.
+
+**Fix:**
+
+- Space bar: use the existing key `keyboard.space`. Its text starts with a capital ("Space"), and the key now shows small letters, so decide which one it should be.
+- Help line: add keys for the four actions, for example `keyboard.hintType`, `keyboard.hintErase`, `keyboard.hintSpace` and `keyboard.hintClose`. "Enter" is the same in every language. Get the texts when the keyboard opens, not once at the start, or a language change won't be visible.
+- German and French words are longer. Check that the help line still fits under the keys.
+- Have someone who knows the language check the French, Spanish and German words.
+- `TvTest` checks the exact Dutch help line. That check should keep passing in Dutch. Add one for another language, and add the keyboard to the walk in the fake language.
+
+**Done when:** the keyboard has no Dutch words in the other four languages, and a test checks that.
+
+## 13. Bug: some buttons of Android and of other apps are only recognised in a few languages
+
+The accessibility service looks at buttons of Android and of other apps. Android shows those in the language of the device, not in the language of VISTRYX TV. In some places the code only knows the words for English, Dutch, French, Spanish and German. On a device in another language, such as Italian, Portuguese or Polish, these features can fail without a message.
+
+| What | Where | Other languages |
+| --- | --- | --- |
+| Noticing that you close an app yourself (the cross of a window, the taskbar) | `Closing.close()`: `close`, `sluiten`, `afsluiten`, `sluit`, `fermer`, `cerrar`, `schließen`, `beenden` | **Not recognised.** The app can stay in the "Still open" row although you closed it. |
+| "Close all" | `Closing`: `all`, `alle`, `alles`, `tout`, `todo`, `todas` | **Not recognised.** The same problem, for all open apps. |
+| Buttons that close something else, such as a menu or keyboard | `Closing.close()`: `menu`, `panel`, `paneel`, `keyboard`, `toetsenbord`, … | These words are only an exception to the first row, so they have to change with it. |
+| The full screen button of a video | `Nodes.FULL`, and the words for "pause" in `Nodes.look()` | **Partly.** The button is also found by its internal name (`fullscreen`), but not every app gives it one. |
+| "Force stop" on the App info page | `Nodes.forceStop()`, `Nodes.STOP` | **Mostly works.** The code first asks Settings for the name of the button (`force_stop`) in the language of the device. The list `STOP` is only used if that fails. |
+
+**Keep the current words, including the Dutch ones, until the fix is in.** They are not forgotten Dutch: without them these features stop working on devices in those languages.
+
+**Fix, in this order of preference:**
+
+1. **Recognise the button by something that is the same in every language.** `Closing.button()` already reads the internal name of a button, and `Nodes.look()` does that for full screen. First collect which names Samsung uses for the close buttons. The problem report already contains them.
+2. **Ask Android for the word in the language of the device**, as `Nodes.names()` does for "Force stop". Do the same with the texts for "Close" and "Close all" of `com.android.systemui` and the DeX desktop.
+3. **Use the list of words only if both fail.**
+
+**Why it needs care:**
+
+- The internal names and text names are Samsung's. They are not documented and can change with every One UI version, so the word list stays useful as a last resort.
+- `Closing.button()` only reads the internal name on the new DeX (`Can.newDex()`). On older versions the service is allowed to see less, see the comments in the `service.xml` files. Don't add permissions just for this: that also changes what we tell people about privacy.
+- A wrong match is worse than no match: the service could take an ordinary button for a close button.
+- Languages without spaces between words, such as Japanese and Chinese, don't work with the current way of matching whole words.
+
+**How to test:** set the device (not only the app) to a language that is not in the list, such as Italian. Open two apps from VISTRYX TV and close one with the cross of its window and one from the taskbar: both have to leave the "Still open" row. Then close an app from VISTRYX TV, and try full screen of a video from the phone. Repeat it in Dutch and English. Add tests for the words to `TvTest`.
+
+**Done when:** closing apps and full screen work on a device in a language that is not in the lists.

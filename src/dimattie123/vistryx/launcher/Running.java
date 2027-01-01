@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -10,15 +10,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Welke apps nog openstaan. Android vertelt dat niet aan gewone apps, dus onthouden we zelf wat in DeX vooraan kwam.
- * Een app verdwijnt als je ze zelf sluit (zie Closing), als Android ze als gestopt meldt, of na een herstart van de tablet.
+ * Which apps are still open. Android doesn't tell ordinary apps, so we remember ourselves what came to the front in
+ * DeX. An app disappears if you close it yourself (see Closing), if Android reports it as stopped, or after a restart
+ * of the tablet.
  */
 final class Running {
     private static final String KEY = "running", BOOT = "runningBoot";
 
     private Running() {}
 
-    /** Het startscherm als het vooraan staat, zodat het de rij meteen kan bijwerken. */
+    /** The home screen if it is in front, so it can update the row right away. */
     static Runnable listener;
 
     static void changed() { if (listener != null) listener.run(); }
@@ -41,7 +42,7 @@ final class Running {
         s.save(KEY, l);
     }
 
-    /** Pakketten die openstaan, laatst gebruikte eerst. */
+    /** Packages that are open, last used first. */
     static List<String> list(Context c, Store s) {
         List<String> out = new ArrayList<String>();
         if (s.number(BOOT) != boot(c)) return out;

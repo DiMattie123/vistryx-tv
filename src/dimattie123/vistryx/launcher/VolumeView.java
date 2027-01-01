@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -15,12 +15,12 @@ import android.os.SystemClock;
 import android.view.View;
 
 /**
- * Toont het volume terwijl je het aanpast: een capsule linksboven.
- * Blijft staan zolang je bezig bent; elke nieuwe druk verlengt hem. Het geluidssymbool zelf beweegt niet.
- * Loopt op de klok, zoals ChargeView. Alle maten zijn beeldpunten op een scherm van 1920 breed; s rekent ze om.
+ * Shows the volume while you change it: a capsule at the top left. Stays as long as you are busy; every new press
+ * extends it. The sound symbol itself doesn't move. Runs on the clock, like ChargeView. All sizes are pixels on a
+ * screen 1920 wide; s converts them.
  */
 final class VolumeView extends View {
-    /** Seconden dat hij blijft staan na de laatste druk. */
+    /** Seconds that it stays after the last press. */
     private static final float STAY = 1.7f;
     private static final float X = 56, Y = 40, H = 112, R = H / 2, WIDE = 520;
     private static final int PANEL = 0xFF1E2128, WHITE = 0xFFF1F3F4;
@@ -35,7 +35,7 @@ final class VolumeView extends View {
     private boolean mute, ended;
     private long last = -1;
 
-    /** s = schermbreedte / 1920, from = volume voor deze druk (0..100), gone = als hij helemaal weg is. */
+    /** s = screen width / 1920, from = volume before this press (0..100), gone = when it is completely gone. */
     VolumeView(Context c, float s, int from, Runnable gone) {
         super(c);
         this.s = s;
@@ -51,7 +51,7 @@ final class VolumeView extends View {
     int wantWidth() { return (int) Math.ceil((X + WIDE + 52) * s); }
     int wantHeight() { return (int) Math.ceil((Y + H + 44) * s); }
 
-    /** Nieuwe stand. end: -1 of 1 als je al op 0% of 100% stond en verder duwt, anders 0. */
+    /** New level. end: -1 or 1 if you were already at 0% or 100% and push further, otherwise 0. */
     void set(int percent, boolean mute, int end) {
         target = percent;
         this.mute = mute;
@@ -69,7 +69,7 @@ final class VolumeView extends View {
         last = now;
         if (open <= 0 && since >= STAY) {
             ended = true;
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(gone); // ook in een laag zonder venster
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(gone); // also in a layer without a window
             return;
         }
         frame(c);
@@ -124,7 +124,7 @@ final class VolumeView extends View {
 
     private String label() { return mute ? t("sound.muted") : Math.round(shown) + "%"; }
 
-    /** Licht kort op bij elke druk. */
+    /** Lights up briefly at every press. */
     private float flash() { return since < .35f ? (float) Math.sin(Math.PI * since / .35f) : 0; }
 
     private void paint(int color, float alpha) {
@@ -141,7 +141,7 @@ final class VolumeView extends View {
         c.drawRoundRect(x, y, x + w, y + h, r, r, p);
     }
 
-    /** Staat stil: de bogen worden enkel helderder of doffer, bij dempen verschijnt een kruisje. */
+    /** Stands still: the arcs only become brighter or duller, and a small cross appears when muting. */
     private void speaker(Canvas c, float x, float y, float h, int color) {
         x -= .07f * h;
         horn.rewind();

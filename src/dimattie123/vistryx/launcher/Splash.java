@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -14,9 +14,9 @@ import android.view.Surface;
 import android.view.TextureView;
 import android.widget.FrameLayout;
 
-/** Speelt de opstartanimatie over het hele scherm en vloeit dan over in het tv-scherm. */
+/** Plays the startup animation across the whole screen and then fades into the TV screen. */
 final class Splash extends FrameLayout implements TextureView.SurfaceTextureListener {
-    /** Nooit langer dan dit in de weg zitten, ook niet als het afspelen vastloopt. */
+    /** Never be in the way longer than this, also if the playback gets stuck. */
     private static final int MAX_WAIT = 2500, MAX_TOTAL = 7000;
 
     private final int video;
@@ -25,7 +25,7 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
     private MediaPlayer player;
     private Surface surface;
     private boolean ending, begun, prepared;
-    /** Voor het rapport: kwam er echt beeld, en wanneer? */
+    /** For the report: was there really an image, and when? */
     private long started;
     private int pictures;
 
@@ -37,10 +37,10 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
         this.sound = sound;
         this.done = done;
         this.playing = playing;
-        setBackgroundColor(0xFF000000); // de animaties beginnen op zwart
+        setBackgroundColor(0xFF000000); // the animations start on black
         setClickable(true);
         TextureView t = new TextureView(c) {
-            /** 16:9, zo groot als past. */
+            /** 16:9, as big as fits. */
             @Override protected void onMeasure(int ws, int hs) {
                 int w = MeasureSpec.getSize(ws), h = MeasureSpec.getSize(hs);
                 if (w * 9 > h * 16) w = h * 16 / 9; else h = w * 9 / 16;
@@ -52,7 +52,7 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
         addView(t, new LayoutParams(-1, -1, Gravity.CENTER));
     }
 
-    /** Tot hier is het beeld zwart; vanaf nu mag de animatie spelen. */
+    /** Up to here the image is black; from now on the animation may play. */
     void begin() {
         if (begun || ending) return;
         begun = true;
@@ -74,7 +74,7 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
         if (ending) return;
         if (surface != null) surface.release();
         surface = new Surface(st);
-        // Het venster werd intussen opnieuw opgebouwd: het beeld gaat verder op het nieuwe vlak.
+        // The window was built again in the meantime: the image continues on the new surface.
         if (player != null) { player.setSurface(surface); return; }
         final MediaPlayer p = new MediaPlayer();
         player = p;
@@ -101,12 +101,12 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
             });
             p.prepareAsync();
         } catch (Exception e) {
-            Log.w("Vistryx", "Opstartanimatie speelt niet af", e);
+            Log.w("Vistryx", "Startup animation does not play", e);
             end();
         }
     }
 
-    /** Vloeit weg; mag meermaals opgeroepen worden. */
+    /** Fades away; may be called several times. */
     void end() {
         if (ending) return;
         ending = true;
@@ -118,7 +118,7 @@ final class Splash extends FrameLayout implements TextureView.SurfaceTextureList
         }).start();
     }
 
-    /** Meteen weg, bijvoorbeeld omdat een andere app vooraan komt. */
+    /** Away at once, for example because another app comes to the front. */
     void stop() {
         if (!ending) { ending = true; done.run(); }
         removeCallbacks(giveUp);

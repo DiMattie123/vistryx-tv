@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -9,12 +9,12 @@ import dimattie123.vistryx.link.Link;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Wat de gsm onthoudt: wie hij zelf is en met welke tablets hij gekoppeld is. */
+/** What the phone remembers: who it is itself and which tablets it is paired with. */
 final class Tablets {
     static final class Tablet {
         final String id, name, host;
         final int port;
-        /** Gedeeld geheim, of null als we nog niet gekoppeld zijn. */
+        /** Shared secret, or null if we are not paired yet. */
         final byte[] secret;
 
         Tablet(String id, String name, String host, int port, byte[] secret) {
@@ -38,7 +38,7 @@ final class Tablets {
         return s;
     }
 
-    /** De laatst gebruikte eerst. */
+    /** The last one used comes first. */
     synchronized List<Tablet> all() {
         List<Tablet> out = new ArrayList<Tablet>();
         for (String s : p.getString("tablets", "").split("\n")) {
@@ -65,7 +65,7 @@ final class Tablets {
 
     boolean tik() { return p.getBoolean("tik", true); }
     void tik(boolean v) { p.edit().putBoolean("tik", v).apply(); }
-    /** Hier een andere taal gekozen, en de tablet weet het nog niet. */
+    /** Another language was chosen here, and the tablet doesn't know yet. */
     boolean langWish() { return p.getBoolean("taalwens", false); }
     void langWish(boolean v) { p.edit().putBoolean("taalwens", v).apply(); }
     boolean volume() { return p.getBoolean("volume", true); }
@@ -73,7 +73,7 @@ final class Tablets {
     int look() { return p.getInt("look", Look.DARK); }
     void look(int v) { p.edit().putInt("look", v).apply(); }
 
-    /** Vanzelf verbinden bij het openen, tenzij je zelf naar de lijst ging. */
+    /** Connect automatically on opening, unless you went to the list yourself. */
     boolean auto() { return p.getBoolean("auto", true); }
     void auto(boolean v) { p.edit().putBoolean("auto", v).apply(); }
 }

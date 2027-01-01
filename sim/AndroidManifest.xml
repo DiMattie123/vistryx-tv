@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Simulatie: de schermen van VISTRYX TV en de afstandsbediening bekijken. Bewust zonder internet, dienst of andere toestemmingen. -->
+<!-- Simulation: view the screens of VISTRYX TV and the remote. Deliberately without internet, service or other permissions. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dimattie123.vistryx.launcher">
     <queries>

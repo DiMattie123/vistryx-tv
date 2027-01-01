@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -14,7 +14,7 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 
-/** Laat een tegel uitgroeien tot het hele scherm als je een app opent, en krimpen als je terugkomt. */
+/** Lets a tile grow to the whole screen when you open an app, and shrink when you come back. */
 final class ZoomView extends View {
     static final int OPEN_MS = 300, CLOSE_MS = 320;
 
@@ -33,15 +33,15 @@ final class ZoomView extends View {
         this.u = u;
         this.tile = new RectF(tile);
         color = App.mix(app.color, 0xFF0E1116, .72f);
-        setClickable(true); // geen klikken naar wat eronder ligt
+        setClickable(true); // no clicks to what is below it
     }
 
-    /** Meteen het eindbeeld: de zwevende kaart lag erover. */
+    /** The final image right away: the floating card was over it. */
     void full() { t = 1; setVisibility(VISIBLE); invalidate(); }
 
     void open(Runnable end) { run(1, OPEN_MS, end); }
 
-    /** Krimpt terug naar de tegel, of vervaagt als die er niet meer is. */
+    /** Shrinks back to the tile, or fades if that is no longer there. */
     void close(RectF to, Runnable end) {
         if (to != null) { tile.set(to); run(0, CLOSE_MS, end); return; }
         if (anim != null) anim.cancel();

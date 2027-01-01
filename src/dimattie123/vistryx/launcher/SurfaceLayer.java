@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -13,14 +13,14 @@ import android.view.SurfaceControl;
 import android.view.View;
 
 /**
- * Een laag boven de apps zonder venster, langs attachAccessibilityOverlayToDisplay van Android 14. Nodig als Android ons venster
- * weigert: het geeft een dienst enkel een sleutel voor schermen die het zag bijkomen of die er waren toen de dienst startte. Het
- * scherm van DeX blijft op een Tab S7 FE verborgen bestaan als DeX uit is, dus wie de dienst dan aanzet, krijgt die sleutel nooit.
- * De laag vangt niets op: tikken en de muis gaan er altijd doorheen.
+ * A layer above the apps without a window, through attachAccessibilityOverlayToDisplay of Android 14. Needed if Android
+ * refuses our window: it only gives a service a key for displays that it saw being added or that were there when the
+ * service started. On a Tab S7 FE, the DeX display keeps existing hidden when DeX is off, so whoever turns the service
+ * on then never gets that key. The layer catches nothing: taps and the mouse always go through it.
  */
 @TargetApi(34)
 final class SurfaceLayer implements Choreographer.FrameCallback {
-    /** Het stuk van Android zelf, apart omdat de tests op de computer geen echte beeldlagen hebben. */
+    /** The part of Android itself, separate because the tests on the computer have no real image layers. */
     static class Pane {
         private SurfaceControl control;
         private Surface surface;
@@ -50,7 +50,7 @@ final class SurfaceLayer implements Choreographer.FrameCallback {
     private Pane pane;
     private boolean shown = true;
 
-    /** moves: opnieuw tekenen met elk beeld. De muispijl hoeft dat niet, die verschuift enkel. */
+    /** moves: draw again with every frame. The pointer doesn't need that, it only shifts. */
     SurfaceLayer(Pane p, AccessibilityService s, int display, View v, float x, float y, int w, int h, int order, boolean moves) {
         view = v;
         pane = p;

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -24,8 +24,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Laat af en toe op een willekeurig moment een vallende ster over de sterrennacht trekken, soms twee kort na elkaar.
- * Alle maten zijn delen van de beeldhoogte, zoals in het goedgekeurde voorbeeld (achtergronden/bron/live).
+ * Now and then, at a random moment, lets a shooting star cross the starry night, sometimes two shortly after each
+ * other. All sizes are fractions of the image height.
  */
 final class ShootingStar extends View {
     private static final class Star {
@@ -40,7 +40,7 @@ final class ShootingStar extends View {
     private boolean running;
     private int fallen;
 
-    /** De bergen van de foto; daarachter verdwijnt de ster. */
+    /** The mountains of the photo; the star disappears behind them. */
     private Bitmap ridge;
     private boolean asked;
     private final Paint cut = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -59,11 +59,11 @@ final class ShootingStar extends View {
                 try {
                     byte[] b = LiveView.read(getContext(), "live7_1.webp");
                     Bitmap full = BitmapFactory.decodeByteArray(b, 0, b.length);
-                    final Bitmap shape = full.extractAlpha(); // enkel de vorm, een kwart van het geheugen
+                    final Bitmap shape = full.extractAlpha(); // only the shape, a quarter of the memory
                     full.recycle();
                     post(new Runnable() { @Override public void run() { ridge = shape; invalidate(); } });
                 } catch (IOException | RuntimeException | OutOfMemoryError e) {
-                    Log.w("Vistryx", "Bergen voor de vallende ster ontbreken", e);
+                    Log.w("Vistryx", "The mountains for the shooting star are missing", e);
                 }
             }
         }).start();
@@ -105,11 +105,11 @@ final class ShootingStar extends View {
 
     int fallenForTest() { return fallen; }
 
-    /** Een ster die over zoveel milliseconden halverwege is. */
+    /** A star that is halfway in this many milliseconds. */
     void showForTest(int ms) {
         Star s = star();
         s.start += ms - (long) (s.seconds * 500);
-        s.x = 1.05f; s.y = .2f; s.dx = .87f; s.dy = .5f; s.path = .5f; // laag, tot achter de bergen
+        s.x = 1.05f; s.y = .2f; s.dx = .87f; s.dy = .5f; s.path = .5f; // low, until behind the mountains
         stars.clear();
         stars.add(s);
         invalidate();
@@ -117,7 +117,7 @@ final class ShootingStar extends View {
 
     @Override protected void onDraw(Canvas c) {
         if (stars.isEmpty()) return;
-        // Dezelfde uitsnede als de foto: 16 op 9, gecentreerd.
+        // The same crop as the photo: 16 by 9, centred.
         float w = getWidth(), h = getHeight(), size = Math.max(w / 16, h / 9) * 9;
         c.save();
         c.translate((w - size * 16 / 9) / 2, (h - size) / 2);

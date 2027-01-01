@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.link;
 
@@ -24,16 +24,19 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Let op: een oudere gsm-app die al gekoppeld is (vanaf test-6), moet altijd kunnen verbinden om zichzelf bij te werken. Verander
- * dus niets aan het aanmelden met een geheim (KNOWN, "hi", "ok") en aan "version", "update" en UPDATE.
+ * Note: an older phone app that is already paired (from test-6 on) must always be able to connect, to update itself. So
+ * change nothing about signing in with a secret (KNOWN, "hi", "ok") and about "version", "update" and UPDATE.
  *
- * Versleutelde verbinding tussen VISTRYX TV en de gsm-app; beide apps gebruiken dit bestand.
- * Een gekoppelde gsm bewijst met een gedeeld geheim wie hij is. Een nieuwe gsm spreekt eerst een eenmalige sleutel af
- * (ECDH) en bewijst daarover dat hij de pincode kent, zie Pair. Elk bericht is versleuteld en genummerd (AES-GCM).
+ * Encrypted connection between VISTRYX TV and the phone app; both apps use this file. A paired phone proves with a
+ * shared secret who it is. A new phone first agrees on a one-time key (ECDH) and then proves that it knows the PIN, see
+ * Pair. Every message is encrypted and numbered (AES-GCM).
  */
 public final class Link {
     public static final int TEXT = 1, APP = 3, UPDATE = 4;
-    /** Eigen poorten en woorden: de testversie en de gewone VISTRYX TV vinden elkaar niet. Voor wie wat luistert, en de vraag en het antwoord waarmee de gsm de tablet vindt. */
+    /**
+     * Our own ports and words: the test version and the normal VISTRYX TV don't find each other. For who listens to
+     * what, and the question and answer with which the phone finds the tablet.
+     */
     public static final int PORT = 8775, FIND_PORT = 8774;
     public static final String ASK = "VISTRYX?1", ANSWER = "VISTRYX!1";
     public static final int ID = 16, SECRET = 32;
@@ -42,25 +45,25 @@ public final class Link {
     private static final Charset UTF8 = StandardCharsets.UTF_8;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    /** De tablet kent deze gsm niet (meer): opnieuw koppelen. */
+    /** The tablet doesn't know this phone (any more): pair again. */
     public static final class Unknown extends IOException {
-        Unknown() { super("Niet gekoppeld"); }
+        Unknown() { super("Not paired"); }
     }
 
-    /** De andere kant heeft een versie zonder veilig koppelen (voor VISTRYX TV 1.23 en VISTRYX TV Remote 1.4). */
+    /** The other side has a version without secure pairing (before VISTRYX TV 1.23 and VISTRYX TV Remote 1.4). */
     public static final class Old extends IOException {
-        Old() { super("Te oud om te koppelen"); }
+        Old() { super("Too old to pair"); }
     }
 
-    /** De tablet kent deze manier van koppelen niet meer: de gsm-app is te oud. */
+    /** The tablet no longer knows this way of pairing: the phone app is too old. */
     public static final class Behind extends IOException {
-        Behind() { super("Deze app is te oud om te koppelen"); }
+        Behind() { super("This app is too old to pair"); }
     }
 
-    /** Hoe een gsm begint. OLD_PAIR gaf de pincode door aan wie ook antwoordde, en wordt altijd geweigerd. */
+    /** How a phone begins. OLD_PAIR gave the PIN to whoever answered, and is always refused. */
     private static final int OLD_PAIR = 0, KNOWN = 1, PAIR = 2;
 
-    /** Zoekt het geheim van een gekoppelde gsm op, of geeft null. */
+    /** Looks up the secret of a paired phone, or returns null. */
     public interface Secrets { byte[] of(String id); }
 
     public static final class Message {
@@ -75,10 +78,10 @@ public final class Link {
     private final int limit;
     private SecretKeySpec sendKey, readKey;
     private long sent, got;
-    /** Id van de gsm, en of hij nog moet koppelen. */
+    /** Id of the phone, and whether it still has to pair. */
     public final String id;
     public final boolean pairing;
-    /** Bij het koppelen: SHA-256 van alles wat beide kanten bij het begin zeiden. */
+    /** When pairing: SHA-256 of everything both sides said at the start. */
     final byte[] start;
 
     private Link(DataInputStream in, DataOutputStream out, int limit, String id, byte[] start) {
@@ -90,7 +93,7 @@ public final class Link {
         this.start = start;
     }
 
-    /** Kant van de gsm. Zonder geheim begint het koppelen. */
+    /** Side of the phone. Without a secret, pairing begins. */
     public static Link connect(Socket s, String id, byte[] secret) throws IOException {
         try {
             DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
@@ -108,10 +111,10 @@ public final class Link {
             out.flush();
             int status;
             try { status = in.readUnsignedByte(); }
-            catch (java.io.EOFException e) { if (pair) throw new Old(); throw e; } // zo reageert een oudere VISTRYX TV
+            catch (java.io.EOFException e) { if (pair) throw new Old(); throw e; } // this is how an older VISTRYX TV reacts
             if (status == 1) throw new Unknown();
             if (status == 2 && pair) throw new Behind();
-            if (status != 0) throw new IOException("Onverwacht antwoord");
+            if (status != 0) throw new IOException("Unexpected answer");
             byte[] nonce = new byte[NONCE];
             in.readFully(nonce);
             h.write(nonce);
@@ -129,19 +132,19 @@ public final class Link {
         }
     }
 
-    /** Kant van de tablet. */
+    /** Side of the tablet. */
     public static Link accept(Socket s, Secrets secrets) throws IOException {
         try {
             DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
             DataOutputStream out = new DataOutputStream(s.getOutputStream());
-            if (in.readInt() != MAGIC) throw new IOException("Geen gsm van VISTRYX TV");
+            if (in.readInt() != MAGIC) throw new IOException("Not a VISTRYX TV phone");
             int mode = in.readUnsignedByte();
-            if (mode == OLD_PAIR) { // geen 1, want dan begint die app vanzelf opnieuw
+            if (mode == OLD_PAIR) { // not 1, because then that app starts again by itself
                 out.writeByte(2);
                 out.flush();
                 throw new Old();
             }
-            if (mode > PAIR) throw new IOException("Onbekende versie");
+            if (mode > PAIR) throw new IOException("Unknown version");
             byte[] id = new byte[ID], nonce = new byte[NONCE];
             in.readFully(id);
             in.readFully(nonce);
@@ -199,7 +202,7 @@ public final class Link {
 
     public Message read() throws IOException {
         int n = in.readInt();
-        if (n < 17 || n > limit) throw new IOException("Onverwachte lengte");
+        if (n < 17 || n > limit) throw new IOException("Unexpected length");
         byte[] box = new byte[n];
         in.readFully(box);
         try {
@@ -212,7 +215,7 @@ public final class Link {
         }
     }
 
-    // ---------------------------------------------------------------- sleutels
+    // ---------------------------------------------------------------- keys
 
     private static byte[] sha(ByteArrayOutputStream log) throws GeneralSecurityException {
         return java.security.MessageDigest.getInstance("SHA-256").digest(log.toByteArray());
@@ -240,7 +243,7 @@ public final class Link {
         return g.generateKeyPair();
     }
 
-    /** Een publieke sleutel, met de lengte ervoor. */
+    /** A public key, preceded by its length. */
     private static void key(DataOutputStream to, KeyPair k) throws IOException {
         byte[] b = k.getPublic().getEncoded();
         to.writeShort(b.length);
@@ -249,7 +252,7 @@ public final class Link {
 
     private static byte[] key(DataInputStream in) throws IOException {
         int n = in.readUnsignedShort();
-        if (n < 1 || n > KEY_LIMIT) throw new IOException("Onverwachte sleutel");
+        if (n < 1 || n > KEY_LIMIT) throw new IOException("Unexpected key");
         byte[] b = new byte[n + 2];
         b[0] = (byte) (n >> 8);
         b[1] = (byte) n;
@@ -286,17 +289,17 @@ public final class Link {
         return b;
     }
 
-    /** De naam die je zelf aan het toestel gaf, anders het model. */
+    /** The name you gave the device yourself, otherwise the model. */
     public static String deviceName(android.content.Context c) {
         String s = null;
         try { s = android.provider.Settings.Global.getString(c.getContentResolver(), "device_name"); }
-        catch (RuntimeException e) { /* niet leesbaar op dit toestel */ }
+        catch (RuntimeException e) { /* can't be read on this device */ }
         return cleanName(s == null || s.trim().isEmpty() ? android.os.Build.MODEL : s);
     }
 
-    /** Namen komen van een ander toestel: één korte regel, zonder stuurtekens. */
+    /** Names come from another device: one short line, without control characters. */
     public static String cleanName(String s) {
         s = s == null ? "" : s.replaceAll("[\\p{C}\\s]+", " ").trim();
-        return s.isEmpty() ? "Onbekend toestel" : s.length() > 40 ? s.substring(0, 40) : s;
+        return s.isEmpty() ? "Unknown device" : s.length() > 40 ? s.substring(0, 40) : s;
     }
 }

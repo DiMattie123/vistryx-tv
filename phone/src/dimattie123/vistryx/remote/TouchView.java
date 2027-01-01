@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -13,8 +13,7 @@ import android.view.View;
 import java.util.Locale;
 
 /**
- * Muismat: je vinger verplaatst de muispijl.
- * De opdrachten staan uitgelegd in DexHomeService.obey van VISTRYX TV.
+ * Touchpad: your finger moves the pointer. The commands are explained in DexHomeService.obey of VISTRYX TV.
  */
 final class TouchView extends View {
     interface Listener { void send(String s); }
@@ -63,7 +62,7 @@ final class TouchView extends View {
                 downY = lastY = y;
                 downAt = e.getEventTime();
                 moved = scrolling = held = false;
-                // Tikken en meteen opnieuw aanraken en bewegen: slepen.
+                // Tapping, then touching again right away and moving: dragging.
                 dragging = downAt - tapAt < DOUBLE;
                 if (dragging) out.send("d");
                 postDelayed(hold, HOLD);
@@ -87,7 +86,7 @@ final class TouchView extends View {
                 if (scrolling) {
                     out.send("s " + n(clip(dx / getHeight() * 1.4f)) + " " + n(clip(dy / getHeight() * 1.4f)));
                 } else {
-                    // Traag bewegen is precies, snel bewegen gaat verder.
+                    // Moving slowly is precise, moving fast goes further.
                     float fast = 1 + Math.min(1.8f, (float) Math.hypot(dx, dy) / (14 * dp));
                     out.send("m " + n(clip(dx / getWidth() * .75f * fast)) + " " + n(clip(dy / getWidth() * .75f * fast)));
                 }

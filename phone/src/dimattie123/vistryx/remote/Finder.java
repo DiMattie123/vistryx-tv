@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
@@ -24,12 +24,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Zoekt tablets met VISTRYX TV op het eigen netwerk. Eén object zoekt tot stop(). */
+/** Looks for tablets with VISTRYX TV on your own network. One object searches until stop(). */
 final class Finder {
-    interface Listener { void found(Tablets.Tablet t); } // op de zoekthread
+    interface Listener { void found(Tablets.Tablet t); } // on the search thread
 
     private static final int ROUND = 900;
-    /** Extra adres, voor de tests. */
+    /** Extra address, for the tests. */
     static String extra;
 
     private final Context c;
@@ -40,7 +40,7 @@ final class Finder {
     Finder(Context c, Listener out) {
         this.c = c.getApplicationContext();
         this.out = out;
-        new Thread("zoeken") { @Override public void run() { search(); } }.start();
+        new Thread("search") { @Override public void run() { search(); } }.start();
     }
 
     void stop() {
@@ -49,7 +49,7 @@ final class Finder {
         if (s != null) s.close();
     }
 
-    /** De wifi, ook als de gsm liever mobiele data gebruikt omdat de wifi geen internet heeft. */
+    /** The Wi-Fi, even if the phone prefers mobile data because the Wi-Fi has no internet. */
     static Network wifi(Context c) {
         ConnectivityManager m = c.getSystemService(ConnectivityManager.class);
         for (Network n : m.getAllNetworks()) {
@@ -68,7 +68,7 @@ final class Finder {
                     Network w = wifi(c);
                     if (w != null) w.bindSocket(s);
                     s.setBroadcast(true);
-                    // Sommige routers houden een oproep aan iedereen tegen; dan vragen we het af en toe aan elk adres apart.
+                    // Some routers block a call to everyone; then now and then we ask every address separately.
                     ask(s, targets(round % 5 == 0));
                     listen(s);
                 } finally {
@@ -76,7 +76,7 @@ final class Finder {
                 }
             } catch (IOException e) {
                 if (stopped) return;
-                Log.w("VistryxRemote", "Zoeken mislukt", e);
+                Log.w("VistryxRemote", "Search failed", e);
                 try { Thread.sleep(ROUND); } catch (InterruptedException x) { return; }
             }
         }
@@ -87,7 +87,7 @@ final class Finder {
         if (extra != null) to.add(InetAddress.getByName(extra));
         List<InterfaceAddress> mine = new ArrayList<InterfaceAddress>();
         for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-            // Enkel wifi, de eigen hotspot en een netwerkkabel; nooit het mobiele netwerk.
+            // Only Wi-Fi, your own hotspot and a network cable; never the mobile network.
             if (!n.isUp() || n.isLoopback() || n.isPointToPoint() || !n.getName().matches("(s?wlan|ap|eth).*")) continue;
             for (InterfaceAddress a : n.getInterfaceAddresses()) if (a.getAddress() instanceof Inet4Address) mine.add(a);
         }
@@ -109,7 +109,7 @@ final class Finder {
         for (InetAddress a : to) {
             if (stopped) return;
             try { s.send(new DatagramPacket(q, q.length, new InetSocketAddress(a, Link.FIND_PORT))); }
-            catch (IOException e) { /* dit adres bestaat niet; het volgende proberen */ }
+            catch (IOException e) { /* this address doesn't exist; try the next one */ }
         }
     }
 

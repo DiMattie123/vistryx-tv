@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 8 tot 10. Bewust zonder flagRetrieveInteractiveWindows: dan volgt Android 9 en 10 de app vooraan op elk scherm in plaats van enkel op het hoofdscherm. -->
+<!-- Android 8 to 10. Deliberately without flagRetrieveInteractiveWindows: then Android 9 and 10 follow the app in front
+     on every display instead of only on the main display. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeViewClicked|typeViewLongClicked|typeContextClicked|typeViewFocused"
     android:accessibilityFeedbackType="feedbackGeneric"

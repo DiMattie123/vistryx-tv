@@ -2,13 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dimattie123.vistryx.remote">
 
-    <!-- Enkel voor de verbinding met de tablet op je eigen wifi. -->
+    <!-- Only for the connection with the tablet on your own Wi-Fi. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
-    <!-- Geen back-up: de sleutel van een gekoppelde tablet blijft op deze gsm. -->
+    <!-- No backup: the key of a paired tablet stays on this phone. -->
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/icon"
@@ -25,7 +25,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Delen naar tv: enkel een YouTube-link wordt doorgestuurd, zie Video. -->
+            <!-- Share to TV: only a YouTube link is passed on, see Video. -->
             <intent-filter android:label="@string/share">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

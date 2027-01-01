@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -19,10 +19,10 @@ import android.os.Build;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Bluetooth zoeken en koppelen, zolang het bluetooth-menu openstaat . */
+/** Bluetooth search and pairing, while the Bluetooth menu is open. */
 @SuppressLint("MissingPermission")
 class Bt {
-    /** Voor Android 12 hoort bluetooth zoeken bij de locatie van het toestel, en moet locatie ook aanstaan. */
+    /** Before Android 12, Bluetooth search is part of the device's location, and location has to be on too. */
     static final String[] PERMISSIONS = Build.VERSION.SDK_INT >= 31 ? new String[] {Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN}
             : new String[] {Manifest.permission.ACCESS_FINE_LOCATION};
 
@@ -31,7 +31,7 @@ class Bt {
     private final BluetoothAdapter adapter;
     final List<BluetoothDevice> found = new ArrayList<BluetoothDevice>();
     private boolean registered;
-    /** Wat er met het laatst gekozen toestel gebeurt. */
+    /** What happens with the device chosen last. */
     String busyWith, result;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -68,7 +68,7 @@ class Bt {
         return true;
     }
 
-    /** Staat locatie uit, dan vindt Android voor versie 12 niets en zegt het dat niet. */
+    /** If location is off, Android before version 12 finds nothing and doesn't say so. */
     boolean locationOff() {
         if (Build.VERSION.SDK_INT >= 31) return false;
         android.location.LocationManager m = a.getSystemService(android.location.LocationManager.class);
@@ -90,7 +90,7 @@ class Bt {
         return n == null ? d.getAddress() : n;
     }
 
-    /** Volgt bluetooth zolang het menu openstaat. */
+    /** Follows Bluetooth while the menu is open. */
     void open() {
         if (registered || !supported() || !allowed()) return;
         IntentFilter f = new IntentFilter(BluetoothDevice.ACTION_FOUND);
@@ -99,7 +99,7 @@ class Bt {
         f.addAction(BluetoothAdapter.ACTION_DISCOVERY_STARTED);
         f.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
         f.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
-        // De bluetoothdienst is een andere app dan het systeem zelf, dus "exported" is hier nodig.
+        // The Bluetooth service is another app than the system itself, so "exported" is needed here.
         if (Build.VERSION.SDK_INT >= 33) a.registerReceiver(receiver, f, Context.RECEIVER_EXPORTED);
         else a.registerReceiver(receiver, f);
         registered = true;
@@ -114,7 +114,7 @@ class Bt {
     }
 
     void pair(BluetoothDevice d) {
-        adapter.cancelDiscovery(); // zoeken maakt koppelen onbetrouwbaar
+        adapter.cancelDiscovery(); // searching makes pairing unreliable
         result = null;
         busyWith = d.getAddress();
         if (!d.createBond()) { busyWith = null; result = t("bluetooth.pairingFailed"); }

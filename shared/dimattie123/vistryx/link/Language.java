@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.link;
 
@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public final class Language {
     public static final String[] CODES = {"nl", "en", "fr", "es", "de"};
-    /** Elke taal in haar eigen naam: zo vind je ze altijd terug. */
+    /** Every language in its own name: that way you can always find it again. */
     public static final String[] NAMES = {"Nederlands", "English", "Français", "Español", "Deutsch"};
     private static final Locale[] LOCALES = {new Locale("nl", "BE"), Locale.UK, Locale.FRANCE, new Locale("es", "ES"), Locale.GERMANY};
 
@@ -29,17 +29,17 @@ public final class Language {
 
     private Language() {}
 
-    /** De volgorde bij de vraag van de eerste keer: Engels eerst. */
+    /** The order of the question the first time: English first. */
     public static final int[] ORDER = {1, 0, 2, 3, 4};
 
-    /** Eén keer per start van de app; daarna geldt wat set koos. Tot je zelf kiest is het Engels, ook als je toestel in een andere taal staat. */
+    /** Once per start of the app; after that, what set chose applies. Until you choose, it is English, even if your device is set to another language. */
     public static synchronized void start(Context c) {
         if (started) return;
         started = true;
         use(c, c.getSharedPreferences("taal", Context.MODE_PRIVATE).getString("taal", CODES[1]));
     }
 
-    /** Koos je al een taal, hier of op je andere toestel? */
+    /** Did you already choose a language, here or on your other device? */
     public static boolean chosen(Context c) { return c.getSharedPreferences("taal", Context.MODE_PRIVATE).contains("taal"); }
 
     public static synchronized void set(Context c, String code) {
@@ -57,7 +57,7 @@ public final class Language {
                 if (p.length == CODES.length + 1 && !l.startsWith("#")) m.put(p[0], (p[n + 1].isEmpty() ? p[english] : p[n + 1]).replace("\\n", "\n"));
             }
         } catch (IOException e) {
-            Log.w("Vistryx", "Geen vertalingen", e);
+            Log.w("Vistryx", "No translations", e);
         }
         words = m;
         now = n;
@@ -65,7 +65,7 @@ public final class Language {
 
     public static int index() { return now; }
     public static String code() { return CODES[now]; }
-    /** Voor datums, getallen en alfabetische volgorde. */
+    /** For dates, numbers and alphabetical order. */
     public static Locale locale() { return LOCALES[now]; }
 
     /** The text for this key in the chosen language. Something that is not a key, such as the button name "A", stays as it is. */
@@ -74,7 +74,7 @@ public final class Language {
         return s == null ? key : s;
     }
 
-    /** Zoals t, met waarden op de plaats van {0} en {1}. */
+    /** Like t, with values in the place of {0} and {1}. */
     public static String t(String key, Object a) { return t(key).replace("{0}", String.valueOf(a)); }
     public static String t(String key, Object a, Object b) {
         String[] p = t(key).split("\\{0\\}", -1);

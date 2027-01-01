@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -24,7 +24,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import dimattie123.vistryx.link.Language;
 
-/** Eenmalig instellen, op de tablet of in DeX. */
+/** One-time setup, on the tablet or in DeX. */
 public class SetupActivity extends Activity {
     private LinearLayout box;
     private Store store;
@@ -54,14 +54,14 @@ public class SetupActivity extends Activity {
         });
     }
 
-    /** Dit scherm terwijl het vooraan staat. Wie hier kijkt, heeft het toestel zelf in handen. */
+    /** This screen while it is in front. Whoever looks here is holding the device itself. */
     static SetupActivity open;
 
     @Override protected void onResume() { super.onResume(); open = this; fill(); }
 
     @Override protected void onPause() { if (open == this) open = null; super.onPause(); }
 
-    /** Een gsm wil koppelen, of is daarmee klaar: de pincode staat dan ook hier. */
+    /** A phone wants to pair, or is done with that: the PIN is here then too. */
     static void pinChanged() {
         final SetupActivity s = open;
         if (s == null) return;
@@ -71,7 +71,10 @@ public class SetupActivity extends Activity {
 
     private View pinTitle;
 
-    /** De variant zonder dienst (build.sh met ZONDER_DIENST=1) opent niet vanzelf en werkt niet in andere apps. */
+    /**
+     * The variant without the service (build.sh with WITHOUT_SERVICE=1) doesn't open by itself and doesn't work in
+     * other apps.
+     */
     static boolean hasService(android.content.Context c) {
         if (Can.sim) return true;
         try {
@@ -82,7 +85,7 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** Staat de dienst van DeX TV of TV Launcher (de voorgangers en oude testversies) aan? Twee diensten tegelijk zitten elkaar in de weg. */
+    /** Is the service of DeX TV or TV Launcher (the predecessors and old test versions) on? Two services at once get in each other's way. */
     static boolean otherOn(Context c) {
         String on = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         return on != null && ((":" + on).contains(":be.dextv.launcher/") || (":" + on).contains(":be.dextv.experiment/") || (":" + on).contains(":dimattie123.tvlauncher/"));
@@ -101,7 +104,7 @@ public class SetupActivity extends Activity {
         box.removeAllViews();
         th = Theme.of(this, store);
         ((View) box.getParent()).setBackgroundColor(th.light ? th.panel : 0xFF101319);
-        // Donkere iconen in de balken.
+        // Dark icons in the bars.
         if (Build.VERSION.SDK_INT >= 30) getWindow().getInsetsController().setSystemBarsAppearance(th.light ? 24 : 0, 24);
         else ((View) box.getParent()).setSystemUiVisibility(th.light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
         boolean on = serviceOn(this);
@@ -144,9 +147,9 @@ public class SetupActivity extends Activity {
     }
 
     /**
-     * Android vergrendelt de dienst bij elke installatie uit een bestand, ook bij een update. De regel
-     * "toestaan" verschijnt pas nadat je de dienst één keer hebt proberen aan te zetten.
-     * 2 = nog niet geprobeerd, 1 = geprobeerd maar niet toegestaan, 0 = toegestaan, -1 = onbekend.
+     * Android locks the service at every installation from a file, also at an update. The line "allow" only appears
+     * after you have tried once to turn the service on.
+     * 2 = not tried yet, 1 = tried but not allowed, 0 = allowed, -1 = unknown.
      */
     static int restricted(Context c) {
         if (!Can.restricts() || Can.sim) return Can.sim && Can.restricts() ? 2 : 0;
@@ -167,12 +170,12 @@ public class SetupActivity extends Activity {
     private static Intent accessibility() { return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS); }
 
     /**
-     * De lijst Instellingen > Apps. Niet rechtstreeks de pagina van VISTRYX TV: op de Tab S7 FE ontbreekt daar het menu met
-     * "Beperkte instellingen toestaan" als een andere app ze opent.
+     * The list Settings > Apps. Not directly the page of VISTRYX TV: on the Tab S7 FE, the menu with "Allow restricted
+     * settings" is missing there if another app opens it.
      */
     static Intent appList() { return new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS); }
 
-    /** Toont altijd beide wegen, met een vinkje bij wat al in orde is; bij terugkeer kijken we opnieuw. */
+    /** Always shows both ways, with a check mark at what is already fine; on return we look again. */
     private void steps() {
         int r = restricted(this);
         text(t("service.isOff"), 20, 0xFFFFFFFF, 28);
@@ -196,7 +199,7 @@ public class SetupActivity extends Activity {
         text(how, 16, 0xFFB4B9C2, 4);
     }
 
-    /** Al aan te zetten voor DeX start: anders heb je daar eerst een muis of controller nodig om de gsm toe te laten. */
+    /** Can be turned on before DeX starts: otherwise you first need a mouse or controller there to allow the phone. */
     private void phone(boolean service) {
         text(t("phone.asRemote"), 20, 0xFFFFFFFF, 28);
         text(t("setup.phoneAbout"), 16, 0xFFB4B9C2, 6);
@@ -227,10 +230,10 @@ public class SetupActivity extends Activity {
         if (!Can.sim && Remote.ip() == null) text(t("phone.deviceNotOnWifi"), 16, 0xFFFFFFFF, 6);
     }
 
-    /** Waar "Naar de dienst" naartoe gaat. */
+    /** Where "Go to the service" leads. */
     private View serviceTitle;
 
-    /** Alles over de toegankelijkheidsdienst. */
+    /** Everything about the accessibility service. */
     private void service(boolean on) {
         text(t("service.extras"), 20, 0xFFFFFFFF, 28);
         serviceTitle = box.getChildAt(box.getChildCount() - 1);
@@ -242,7 +245,7 @@ public class SetupActivity extends Activity {
                 @Override public void onClick(View v) {
                     if (!DexHomeService.turnOff()) { startActivity(accessibility()); return; }
                     store.serviceWanted(false);
-                    // Android heeft even nodig om de dienst uit te zetten.
+                    // Android needs a moment to turn off the service.
                     v.postDelayed(new Runnable() { @Override public void run() { if (!isDestroyed()) fill(); } }, 500);
                 }
             });
@@ -303,7 +306,7 @@ public class SetupActivity extends Activity {
         box.addView(t);
     }
 
-    /** Helemaal bovenaan, met een wereldbol en het Engels erbij: zo vind je ze ook als je de taal niet kan lezen. */
+    /** At the very top, with a globe and the English word: that way you also find it if you can't read the language. */
     private void language() {
         String s = t("language.app");
         button("\uD83C\uDF10  " + s + (Language.index() == 1 ? "" : " (Language)") + ": " + Language.NAMES[Language.index()], new View.OnClickListener() {
@@ -322,7 +325,7 @@ public class SetupActivity extends Activity {
         }).setNegativeButton(t("common.cancel"), null).show();
     }
 
-    /** Ook naar een verbonden gsm en het tv-scherm. */
+    /** Also to a connected phone and the TV screen. */
     private void languageChanged() {
         DexHomeService.refresh();
         TvActivity.languageChanged();

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -29,13 +29,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Eén app die je kunt openen. */
+/** One app that you can open. */
 final class App {
     static final int OTHER = 0, MEDIA = 1, GAME = 2;
-    /** Soorten tegels: de huidige, of vanzelf gemaakt uit het icoon (A loopt door over de tegel, B is het icoon op een kleur). */
+    /** Kinds of tiles: the current one, or made from the icon automatically (A continues across the tile, B is the icon on a colour). */
     static final int FLOW = 1, ICON = 2;
 
-    /** Herkenning op naam, omdat veel streaming-apps geen categorie opgeven. */
+    /** Recognised by name, because many streaming apps don't state a category. */
     private static final String[] MEDIA_NAMES = {
         "netflix", "youtube", "disney", "disney+", "prime video", "vrt max", "vtm go", "streamz", "goplay", "play",
         "rtl play", "auvio", "hbo max", "max", "apple tv", "plex", "kodi", "vlc", "twitch", "jellyfin",
@@ -45,14 +45,14 @@ final class App {
 
     String id, label, key;
     ComponentName component;
-    /** Het aparte tv-scherm dat sommige apps meebrengen, of null. */
+    /** The separate TV screen that some apps come with, or null. */
     ComponentName tv;
-    /** kind is wat we zelf herkennen; Store.kind houdt ook rekening met je eigen keuze. */
+    /** kind is what we recognise ourselves; Store.kind also takes your own choice into account. */
     int kind, color, style;
     Drawable icon;
     Bitmap card;
 
-    /** Alle apps. Van old blijven apps staan waarvan het pakket niet in changed zit, want iconen laden kost tijd. */
+    /** All apps. From old, apps stay whose package is not in changed, because loading icons takes time. */
     static List<App> load(final Context c, final int w, final int h, List<App> old, Set<String> changed) {
         final int style = new Store(c).tiles();
         final PackageManager pm = c.getPackageManager();
@@ -89,7 +89,7 @@ final class App {
         return new ArrayList<App>(out);
     }
 
-    /** Id en naam van alle apps, zonder beeld: eerst deze, in hun volgorde, dan de rest op naam. */
+    /** Id and name of all apps, without an image: first these, in their order, then the rest by name. */
     static List<String[]> names(Context c, List<String> first) {
         PackageManager pm = c.getPackageManager();
         Map<String, String[]> all = new HashMap<String, String[]>();
@@ -109,7 +109,7 @@ final class App {
         return out;
     }
 
-    /** Enkel deze apps, in deze volgorde; wat niet meer geïnstalleerd is, valt weg. */
+    /** Only these apps, in this order; what is no longer installed is left out. */
     static List<App> some(Context c, List<String> ids, int w, int h) { return some(c, ids, w, h, new Store(c).tiles()); }
 
     static List<App> some(Context c, List<String> ids, int w, int h, int style) {
@@ -123,7 +123,7 @@ final class App {
         return out;
     }
 
-    /** Opent de app. Stond ze niet meer open, dan begint ze bij haar eerste scherm. */
+    /** Opens the app. If it was no longer open, it starts at its first screen. */
     static Intent intent(ComponentName n, boolean running) {
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(n);
         return running ? i : i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
@@ -134,14 +134,14 @@ final class App {
     }
 
     /**
-     * Het tv-scherm van een app, of null. Start de app overal met hetzelfde scherm, dan kiest ze zelf hoe ze eruitziet
-     * en valt er voor ons niets te kiezen.
+     * The TV screen of an app, or null. If the app starts with the same screen everywhere, it chooses itself how it
+     * looks and there is nothing for us to choose.
      */
     private static ComponentName tv(List<ResolveInfo> normal, List<ResolveInfo> forTv, ComponentName n) {
         Set<String> own = new HashSet<String>();
         int icons = 0;
         for (ResolveInfo r : normal) if (r.activityInfo.packageName.equals(n.getPackageName())) { icons++; own.add(screen(r)); }
-        if (icons != 1) return null; // meer iconen: niet te zeggen bij welk het tv-scherm hoort
+        if (icons != 1) return null; // several icons: impossible to say to which one the TV screen belongs
         for (ResolveInfo r : forTv) {
             if (r.activityInfo.packageName.equals(n.getPackageName()) && r.activityInfo.exported && r.activityInfo.permission == null
                     && !own.contains(screen(r))) return new ComponentName(r.activityInfo.packageName, r.activityInfo.name);
@@ -153,14 +153,14 @@ final class App {
         return r.activityInfo.targetActivity != null ? r.activityInfo.targetActivity : r.activityInfo.name;
     }
 
-    /** Zoals intent, maar met het tv-scherm als de app er een heeft en je het niet uitzette. */
+    /** Like intent, but with the TV screen if the app has one and you didn't turn it off. */
     static Intent start(Context c, Store store, ComponentName n, boolean running) {
         PackageManager pm = c.getPackageManager();
         ComponentName tv = store.tvScreen(n.getPackageName())
                 ? tv(starts(pm, Intent.CATEGORY_LAUNCHER), starts(pm, Intent.CATEGORY_LEANBACK_LAUNCHER), n) : null;
         Intent i = intent(tv == null ? n : tv, running);
         if (tv != null) { i.removeCategory(Intent.CATEGORY_LAUNCHER); i.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER); }
-        // Pas van scherm gewisseld: anders bleef het vorige scherm eronder of erboven staan.
+        // Just switched to another screen: otherwise the previous screen stayed below or above it.
         if (store.tvSwitched(n.getPackageName())) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
         return i;
     }
@@ -185,7 +185,7 @@ final class App {
         return a;
     }
 
-    /** Dezelfde tegel op een andere maat, met een eigen exemplaar van het icoon: dit loopt naast het tekenen. Null als dat niet lukt. */
+    /** The same tile in another size, with its own copy of the icon: this runs beside the drawing. Null if that fails. */
     Bitmap larger(Context c, int w, int h) {
         try {
             App a = new App();
@@ -197,7 +197,7 @@ final class App {
             a.render(w, h, pm.getActivityBanner(component));
             return a.card;
         } catch (PackageManager.NameNotFoundException | RuntimeException | OutOfMemoryError e) {
-            android.util.Log.w("Vistryx", "Geen grotere tegel: " + id, e);
+            android.util.Log.w("Vistryx", "No bigger tile: " + id, e);
             return null;
         }
     }
@@ -205,7 +205,7 @@ final class App {
     @SuppressWarnings("deprecation")
     static int kind(String key, ApplicationInfo ai) {
         for (String m : MEDIA_NAMES) {
-            // Korte, algemene woorden enkel bij een exacte naam ("Max", niet "Max Payne").
+            // Short, common words only with an exact name ("Max", not "Max Payne").
             if (key.equals(m) || (m.length() > 4 && key.startsWith(m + " "))) return MEDIA;
         }
         if (ai.category == ApplicationInfo.CATEGORY_GAME || (ai.flags & ApplicationInfo.FLAG_IS_GAME) != 0) return GAME;
@@ -213,20 +213,20 @@ final class App {
         return OTHER;
     }
 
-    /** Kleine letters zonder accenten, om mee te zoeken. */
+    /** Small letters without accents, to search with. */
     static String plain(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "")
                 .toLowerCase(Locale.ROOT).trim();
     }
 
-    /** 0 = begin van de naam, 1 = begin van een woord, 2 = ergens in de naam, -1 = geen treffer. */
+    /** 0 = start of the name, 1 = start of a word, 2 = somewhere in the name, -1 = no match. */
     int match(String q) {
         if (key.startsWith(q)) return 0;
         if (key.contains(" " + q)) return 1;
         return key.contains(q) ? 2 : -1;
     }
 
-    /** De tegel uit het icoon zelf, zie AutoTile. Lukt dat niet, dan blijft de gewone tegel over. */
+    /** The tile from the icon itself, see AutoTile. If that fails, the ordinary tile remains. */
     private boolean auto(Context c, int w, int h) {
         try {
             int n = AutoTile.N;
@@ -234,24 +234,24 @@ final class App {
             square(new Canvas(b), n);
             int[] in = new int[n * n];
             b.getPixels(in, 0, n, 0, 0, n, n);
-            // Een tegel maken kost rekenwerk, dus ze worden bewaard. Een nieuw icoon geeft een andere naam, en dus een nieuwe tegel.
+            // Making a tile takes computing, so they are saved. A new icon gives another name, and so a new tile.
             java.io.File f = Tiles.kept(c, java.util.Arrays.hashCode(in), style, w, h);
             card = Tiles.read(f, w, h);
             if (card == null) {
                 int[] out = AutoTile.make(in, n, w, h, style == FLOW);
-                if (out == null) return false; // leeg icoon
+                if (out == null) return false; // empty icon
                 card = Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888);
                 Tiles.keep(f, card);
             }
             color = dominant(card);
             return true;
         } catch (RuntimeException | OutOfMemoryError e) {
-            android.util.Log.w("Vistryx", "Tegel maken mislukt: " + id, e);
+            android.util.Log.w("Vistryx", "Could not make tile: " + id, e);
             return false;
         }
     }
 
-    /** Het hele icoon als vierkant, zonder het masker van Android: van de lagen blijft het zichtbare midden (72 van 108) over. */
+    /** The whole icon as a square, without Android's mask: of the layers, the visible middle (72 of 108) remains. */
     private void square(Canvas c, int s) {
         if (!(icon instanceof AdaptiveIconDrawable)) { icon.setBounds(0, 0, s, s); icon.draw(c); return; }
         AdaptiveIconDrawable a = (AdaptiveIconDrawable) icon;
@@ -262,7 +262,7 @@ final class App {
         }
     }
 
-    /** Tekent de brede tegel: tv-banner, uitgerekt adaptief icoon, of icoon op zijn eigen kleur. */
+    /** Draws the wide tile: TV banner, stretched adaptive icon, or icon on its own colour. */
     private void render(int w, int h, Drawable banner) {
         card = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(card);
@@ -306,7 +306,7 @@ final class App {
             Math.round(Color.blue(a) * (1 - t) + Color.blue(b) * t));
     }
 
-    /** Gemiddelde kleur waarin felle kleuren zwaarder wegen dan wit, zwart en grijs. */
+    /** Average colour in which bright colours weigh more than white, black and grey. */
     static int dominant(Bitmap src) {
         Bitmap b = Bitmap.createScaledBitmap(src, 24, 24, true);
         double r = 0, g = 0, bl = 0, sum = 0;

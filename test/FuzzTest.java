@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -17,7 +17,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 import org.robolectric.shadows.*;
 
-/** Duurtest: veel willekeurige knoppen, tikken en berichten. Alles wat crasht of vastloopt, laat de test falen; het zaad staat in de uitvoer. */
+/** Endurance test: many random buttons, taps and messages. Anything that crashes or hangs makes the test fail; the seed is in the output. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
 @LooperMode(LooperMode.Mode.PAUSED)
@@ -38,7 +38,7 @@ public class FuzzTest {
         KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_MENU,
         KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE};
 
-    /** Alle schermen en instellingen van VISTRYX TV, met controller, toetsenbord en muis door elkaar. */
+    /** All screens and settings of VISTRYX TV, with controller, keyboard and mouse mixed. */
     @Test public void launcher() {
         t.start(); int restarts = 0; Set<String> seen = new TreeSet<String>();
         for (int i = 0; i < STEPS; i++) {
@@ -81,7 +81,7 @@ public class FuzzTest {
         }
     }
 
-    /** Een gekoppelde gsm die onzin stuurt, en vreemden op het netwerk die rommel sturen. De dienst moet blijven werken. */
+    /** A paired phone that sends nonsense, and strangers on the network that send junk. The service has to keep working. */
     @Test @Config(shadows = TvTest.ShDex.class) public void network() throws Exception {
         TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         final TvTest.RemoteFake s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); idle(5000);
@@ -94,7 +94,7 @@ public class FuzzTest {
             ph.send(line(r)); if (i % 4 == 0) { idle(r.nextInt(300)); Thread.sleep(1); } if (i % 200 == 0) ok("bericht " + i);
         }
         idle(3000); Thread.sleep(300); idle(1000); ok("berichten");
-        // vreemden: rommel, halve berichten, te veel verbindingen
+        // strangers: junk, half messages, too many connections
         List<java.net.Socket> open = new ArrayList<java.net.Socket>();
         for (int i = 0; i < 300; i++) {
             java.net.Socket x = new java.net.Socket("127.0.0.1", port);
@@ -102,7 +102,7 @@ public class FuzzTest {
                 java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); byte[] junk = new byte[r.nextInt(400)]; r.nextBytes(junk);
                 if (r.nextBoolean()) { o.writeInt(0x44585458); o.writeByte(r.nextInt(3)); }
                 o.write(junk); if (r.nextInt(4) == 0) o.writeInt(Integer.MAX_VALUE);
-            } catch (java.io.IOException e) { /* geweigerd */ }
+            } catch (java.io.IOException e) { /* refused */ }
             if (r.nextInt(3) == 0) open.add(x); else x.close(); if (i % 20 == 0) idle(50);
             try (java.net.DatagramSocket u = new java.net.DatagramSocket()) { byte[] junk = new byte[r.nextInt(1200)]; r.nextBytes(junk); u.send(new java.net.DatagramPacket(junk, junk.length, java.net.InetAddress.getByName("127.0.0.1"), dimattie123.vistryx.link.Link.FIND_PORT)); }
         }
@@ -124,7 +124,7 @@ public class FuzzTest {
         }
     }
 
-    /** De gsm-app: overal tikken, vegen, draaien, weg en terug, vensters, en vreemde antwoorden van een tablet. */
+    /** The phone app: tapping everywhere, swiping, rotating, away and back, windows, and strange answers from a tablet. */
     @Test @Config(qualifiers = "nl-rBE-w411dp-h891dp-xxhdpi") public void phone() throws Exception {
         phoneTexts();
         final Store st = new Store(t.ctx); Remote.resetPauseForTest(); final String[] pin = {null}; final int[] got = {0};

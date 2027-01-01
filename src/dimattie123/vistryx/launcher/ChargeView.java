@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -15,12 +15,12 @@ import android.os.SystemClock;
 import android.view.View;
 
 /**
- * Melding als de lader ingestoken wordt, of als de batterij vol is. Een capsule linksboven, met het venster op 0,0.
- * Loopt op de klok en niet op een Animator, zodat hij ook speelt als Android animaties uitzet (batterijbesparing).
- * Alle maten zijn beeldpunten op een scherm van 1920 breed; s rekent ze om.
+ * Message when the charger is plugged in, or when the battery is full. A capsule at the top left, with the window at
+ * 0,0. Runs on the clock and not on an Animator, so it also plays when Android turns animations off (battery saving).
+ * All sizes are pixels on a screen 1920 wide; s converts them.
  */
 final class ChargeView extends View {
-    /** Duur in seconden, verdwijnen inbegrepen. */
+    /** Duration in seconds, including disappearing. */
     private static final float CHARGING = 4.6f, FULL = 3.6f;
     private static final float X = 56, Y = 40, H = 112, R = H / 2, BOX_W = 620, BOX_H = 196;
     private static final int PANEL = 0xFF1E2128, WHITE = 0xFFF1F3F4, GREEN = 0xFF6FE08F, DARK = 0xFF10301C;
@@ -35,7 +35,7 @@ final class ChargeView extends View {
     private final boolean full;
     private long begin = -1;
 
-    /** s = schermbreedte / 1920. */
+    /** s = screen width / 1920. */
     ChargeView(Context c, float s, int level, boolean full) {
         super(c);
         this.s = s;
@@ -66,7 +66,7 @@ final class ChargeView extends View {
         postInvalidateOnAnimation();
     }
 
-    /** Een beeld op t seconden. */
+    /** One frame at t seconds. */
     void frame(Canvas c, float t) {
         capsule(c, t);
     }
@@ -152,7 +152,7 @@ final class ChargeView extends View {
         p.setStyle(Paint.Style.FILL);
     }
 
-    /** Vinkje dat zich tekent: eerst het korte been (24 lang), dan het lange (44). */
+    /** Check mark that draws itself: first the short leg (24 long), then the long one (44). */
     private void check(Canvas c, float x, float y, float k, int color, float v) {
         if (v <= 0) return;
         float d = 68 * v, one = Math.min(1, d / 24), two = Math.max(0, (d - 24) / 44);

@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -7,31 +7,31 @@ import android.os.Handler;
 import android.os.SystemClock;
 
 /**
- * Het nieuwe DeX opent ook andere apps in een klein venster. Opende je er een vanuit VISTRYX TV, dan tikt de dienst op
- * Samsungs eigen knop voor volledig scherm in de titelbalk van die app, zoals bij ons eigen venster (zie FullScreen).
- * Dat gebeurt één keer per opening: maak je er daarna zelf een venster van, dan blijft het dat.
+ * The new DeX also opens other apps in a small window. If you opened one from VISTRYX TV, the service taps Samsung's
+ * own full screen button in the title bar of that app, as with our own window (see FullScreen). That happens once per
+ * opening: if you make it a window yourself afterwards, it stays one.
  */
 final class AppWindow {
-    /** Wat de dienst voor ons doet; apart zodat een test het kan nadoen. */
+    /** What the service does for us; separate so that a test can imitate it. */
     interface Screen {
-        /** Waar dit venster staat, met titelbalk; null als het er niet (meer) is, leeg als er iets voor ligt. */
+        /** Where this window is, with title bar; null if it isn't there (any more), empty if something is in front of it. */
         Rect place(int window);
         /**
-         * Ligt er een melding van deze app zelf voor, zoals een privacyvraag, dan toont Android het venster erachter soms niet
-         * meer. Geeft dan de plaats van dat venster volgens zijn titelbalk, leeg als die er niet bij staat, of null als deze app
-         * niet vooraan is.
+         * If a message of this app itself is in front, such as a privacy question, Android sometimes no longer shows
+         * the window behind it. Then returns the place of that window according to its title bar, empty if that is not
+         * listed, or null if this app is not in front.
          */
         Rect behind(String app);
-        /** Welke vensters er staan, zonder namen, voor het rapport. */
+        /** Which windows there are, without names, for the report. */
         String describe();
         Rect size();
         float density();
         boolean tap(float x, float y);
         boolean noted(String what);
         void note(String what);
-        /** Er staat nu een venster van de app. */
+        /** There is now a window of the app. */
         void appeared();
-        /** We zijn klaar met deze app. Bedekt ze nu het hele scherm? */
+        /** We are done with this app. Does it cover the whole screen now? */
         void finished(boolean large);
     }
 
@@ -43,15 +43,15 @@ final class AppWindow {
     private String want, pkg;
     private int window = NONE, taps;
     private long since, until, tapped;
-    /** Zo vaak na elkaar was het venster er niet. */
+    /** How many times in a row the window was not there. */
     private int missing;
     private boolean told;
-    /** Waar het venster nu staat, en waar we het deze keer het laatst zagen. */
+    /** Where the window is now, and where we last saw it this time. */
     private Rect last, seen;
 
     AppWindow(Screen s, Handler h) { screen = s; handler = h; }
 
-    /** We openen nu deze app; null als we niet weten welke app het wordt. */
+    /** We are opening this app now; null if we don't know which app it will be. */
     void expect(String app) {
         reset();
         want = app;
@@ -79,9 +79,9 @@ final class AppWindow {
         handler.removeCallbacks(look);
     }
 
-    /** Er kwam een scherm van een gewone app vooraan. Een app kan met een ander scherm beginnen, dus we volgen het laatste. */
+    /** A screen of an ordinary app came to the front. An app can start with another screen, so we follow the last one. */
     void opened(String app, int id, boolean real) {
-        // Weten we niet welke app het wordt, dan tellen stukken van het systeem niet mee, zoals de vraag waarmee je wil openen.
+        // If we don't know which app it will be, parts of the system don't count, such as the question what to open it with.
         if (!waiting || (want == null ? !real : !want.equals(app))) return;
         boolean first = pkg == null;
         want = pkg = app;
@@ -89,7 +89,7 @@ final class AppWindow {
         window = id;
         missing = 0;
         since = SystemClock.uptimeMillis();
-        // Staat het bij de volgende blik nog op dezelfde plaats, dan kan de tik meteen: zo mis je zo weinig mogelijk van de app.
+        // If it is still in the same place at the next look, the tap can happen right away: that way you miss as little of the app as possible.
         last = screen.place(id);
         remember(last);
         if (first) screen.appeared();
@@ -99,10 +99,10 @@ final class AppWindow {
 
     private void remember(Rect r) { if (r != null && !r.isEmpty()) seen = r; }
 
-    /** Ons scherm of het bureaublad staat weer vooraan. */
+    /** Our screen or the desktop is in front again. */
     void left() {
         if (!waiting || pkg == null) return;
-        // Verdween de app vlak na onze tik, dan stond daar bij die app een andere knop.
+        // If the app disappeared right after our tap, that app had another button there.
         if (tapped > 0 && SystemClock.uptimeMillis() - tapped < CLOSED && screen.place(window) == null) {
             screen.note(key());
             Report.app("the tap closed the window, never tapping that app again");
@@ -126,7 +126,7 @@ final class AppWindow {
             long now = SystemClock.uptimeMillis();
             if (now > until) { done(taps > 0 ? "small window, tapped but could not see the result" : "small window, gave up"); return; }
             Rect r = screen.place(window), all = screen.size();
-            // Weg of bedekt: een volgend scherm van de app meldt zich nog. Schuift het venster nog, dan wachten we tot het stilstaat.
+            // Gone or covered: a next screen of the app will still report itself. If the window is still moving, we wait until it stands still.
             boolean steady = r != null && !r.isEmpty() && (r.equals(last) || r.contains(all));
             last = r;
             remember(r);
@@ -134,7 +134,7 @@ final class AppWindow {
             if (missing >= HIDDEN && taps == 0) {
                 Rect b = screen.behind(pkg);
                 if (b != null && b.isEmpty()) b = seen;
-                // Maar één keer: zonder het venster te zien weten we niet of een tweede tik het weer klein zou maken.
+                // Only once: without seeing the window, we don't know whether a second tap would make it small again.
                 if (b != null) { r = b; steady = true; }
             }
             if (!steady && !told && now - since > SLOW) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- De sleutels van gekoppelde gsm's blijven op dit toestel. -->
+<!-- The keys of paired phones stay on this device. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="geheim.xml" />

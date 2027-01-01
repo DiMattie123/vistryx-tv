@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -49,7 +49,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Het tv-scherm: bovenbalk, uitgelichte app en rijen met tegels. */
+/** The TV screen: top bar, featured app and rows of tiles. */
 public class TvActivity extends Activity {
     static final int HOME = 0, APPS = 1, GAMES = 2, SEARCH = 3;
     private static final String[] TABS = {"home.forYou", "common.apps", "common.games"};
@@ -92,14 +92,14 @@ public class TvActivity extends Activity {
     private int pressedKey;
     private View pressedView;
 
-    /** Staat het tv-scherm nu vooraan? Dan verwerkt het de controller zelf. */
+    /** Is the TV screen in front now? Then it handles the controller itself. */
     static boolean focused;
-    /** Het tv-scherm zolang het vooraan staat, voor de gsm. */
+    /** The TV screen as long as it is in front, for the phone. */
     static TvActivity current;
 
     private static final int PAD = 0, KEYBOARD = 1, MOUSE = 2;
     private int input = PAD;
-    /** Je drukte op de controller en bewoog daarna geen muis: dan staat er nergens een pijl. */
+    /** You pressed the controller and didn't move a mouse after that: then there is no pointer anywhere. */
     private boolean padOnly;
     private App heroApp;
     private Pad pad;
@@ -115,7 +115,7 @@ public class TvActivity extends Activity {
         @Override public void onReceive(Context c, Intent i) { power(i); }
     };
 
-    /** Een andere taal, hier of op de gsm gekozen: alles opnieuw opbouwen, en open instellingen blijven open. */
+    /** Another language, chosen here or on the phone: build everything again, and open settings stay open. */
     static void languageChanged() {
         TvActivity a = current;
         if (a != null && a.root != null) a.rebuildLanguage();
@@ -130,7 +130,10 @@ public class TvActivity extends Activity {
 
     int batteryLevel() { return batteryLevel < 0 ? 64 : batteryLevel; }
 
-    /** Android stuurt dit bij elke procent en telkens de lader in of uit gaat, en meteen één keer bij het registreren. */
+    /**
+     * Android sends this with every percent and every time the charger is plugged in or out, and once right away when
+     * registering.
+     */
     private void power(Intent i) {
         if (i == null) return;
         int l = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), max = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
@@ -145,7 +148,7 @@ public class TvActivity extends Activity {
             String now = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date());
             clock.setText(now);
             restClock.setText(now);
-            // Elke minuut een beetje verschuiven, zodat de cijfers niet in een oude tv branden.
+            // Shift a little every minute, so the digits don't burn into an old TV.
             if (resting) restClock.setTranslationX(-u * (System.currentTimeMillis() / 60000 % 8));
             handler.removeCallbacks(this);
             handler.postDelayed(this, 60000 - System.currentTimeMillis() % 60000);
@@ -154,16 +157,16 @@ public class TvActivity extends Activity {
 
     private final BroadcastReceiver packages = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            // Een ander logo wisselt enkel ons eigen icoon.
+            // Another logo only changes our own icon.
             if (i.getData() != null && getPackageName().equals(i.getData().getSchemeSpecificPart())) return;
-            // Een update stuurt meerdere berichten kort na elkaar, en zolang een andere app vooraan staat, wachten we.
+            // An update sends several messages shortly after each other, and as long as another app is in front, we wait.
             if (i.getData() != null) stale.add(i.getData().getSchemeSpecificPart());
             loadSeq++;
             reloadSoon(1500);
         }
     };
 
-    /** Pakketten die veranderden sinds we de apps laadden. */
+    /** Packages that changed since we loaded the apps. */
     private final Set<String> stale = new HashSet<String>();
     private final Runnable reload = new Runnable() { @Override public void run() { loadApps(); } };
 
@@ -174,7 +177,7 @@ public class TvActivity extends Activity {
 
     boolean isPreview() { return false; }
 
-    // ---------------------------------------------------------------- levensloop
+    // ---------------------------------------------------------------- life cycle
 
     @Override
     protected void onCreate(Bundle state) {
@@ -196,7 +199,7 @@ public class TvActivity extends Activity {
         });
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false); else hideBars();
         if (Build.VERSION.SDK_INT >= 30 && !Can.newDex()) {
-            // Net als een videospeler: zo vraagt een app van oudsher om zonder balken te staan.
+            // Like a video player: this is how an app has always asked to be without bars.
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
             ignoreCaption();
         }
@@ -208,13 +211,13 @@ public class TvActivity extends Activity {
         registerReceiver(packages, f);
         if (leaveIfNotDex()) return;
         loadApps();
-        // Niet opnieuw als Android het scherm herstelt nadat je uit een app terugkomt.
+        // Not again if Android restores the screen after you come back from an app.
         if (state == null) Dex.introDue = true;
     }
 
     private boolean askedService;
 
-    /** De weg langs de schermen van Android, in de enige volgorde die Android toelaat. Geeft de stap die nu nodig is. */
+    /** The way through Android's screens, in the only order that Android allows. Returns the step that is needed now. */
     int serviceSteps(Panel p) {
         final Intent access = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
         if (!Can.restricts()) {
@@ -232,10 +235,10 @@ public class TvActivity extends Activity {
         p.item(label, how, new Runnable() { @Override public void run() { if (!start(new Intent(to), false)) start(new Intent(Settings.ACTION_SETTINGS), true); } });
     }
 
-    /** De vraag naar de taal staat in beeld; die kan je niet wegklikken. */
+    /** The question about the language is on the screen; you can't dismiss that one. */
     private boolean asking;
 
-    /** De allereerste keer: kies een taal, voor de opstartanimatie en het startscherm. */
+    /** The very first time: choose a language, before the startup animation and the home screen. */
     private void askLanguage() {
         Panel p = panel(t("language.choose"), null);
         p.small = true;
@@ -246,16 +249,16 @@ public class TvActivity extends Activity {
                 @Override public void run() {
                     dimattie123.vistryx.link.Language.set(TvActivity.this, code);
                     DexHomeService.refresh();
-                    rebuildLanguage(); // gaat daarna verder met opstarten, zie build
+                    rebuildLanguage(); // continues starting after that, see build
                 }
             });
         }
         p.show(0);
-        overlay.setBackgroundColor(0xFF05080F); // het startscherm nog niet tonen
+        overlay.setBackgroundColor(0xFF05080F); // don't show the home screen yet
         asking = true;
     }
 
-    /** De eerste keer: wat voor versie dit is. */
+    /** The first time: what kind of version this is. */
     private void notice() {
         final boolean service = SetupActivity.hasService(this) && !SetupActivity.serviceOn(this);
         Panel p = panel(t("welcome.title"), null);
@@ -282,7 +285,7 @@ public class TvActivity extends Activity {
         p.show(0);
     }
 
-    /** Na een update staat de dienst uit. Koos je er eerder voor, vraag het dan één keer per keer dat VISTRYX TV opent. */
+    /** After an update the service is off. If you chose it before, ask once every time VISTRYX TV opens. */
     private final Runnable askService = new Runnable() {
         @Override public void run() {
             handler.removeCallbacks(this);
@@ -295,15 +298,15 @@ public class TvActivity extends Activity {
         }
     };
 
-    /** Staat dit scherm vooraan? */
+    /** Is this screen in front? */
     static boolean resumed;
-    /** Ons scherm zolang het (deels) te zien kan zijn, ook als een andere app de bediening heeft. */
+    /** Our screen as long as it can be (partly) visible, also if another app has the controls. */
     static TvActivity started;
-    /** Op welk scherm we het laatst te zien waren. */
+    /** On which display we were last visible. */
     static int shownOn = -1;
     static long lastResumed = -100000, lastLaunch = -100000;
 
-    /** Dekt het scherm zwart af en speelt de opstartanimatie zodra Samsungs eigen animatie weg is. */
+    /** Covers the screen in black and plays the startup animation as soon as Samsung's own animation is gone. */
     private void introIfDue() {
         if (!Dex.introDue) return;
         Dex.introDue = false;
@@ -314,12 +317,12 @@ public class TvActivity extends Activity {
         if (ready()) introWhenReady.run();
     }
 
-    /** Op het nieuwe DeX blijft de focus soms op het toestel zelf, en dan komt ze hier pas als je iets aanraakt. */
+    /** On the new DeX the focus sometimes stays on the device itself, and then it only comes here when you touch something. */
     private boolean ready() { return focused || front && Can.newDex(); }
 
     private long covered;
 
-    /** Op het oude DeX volstaat meestal hoe we openen; staat er toch een venster met titelbalk, dan vragen we het vanaf Android 14 nog eens. */
+    /** On the old DeX, how we open is usually enough; if there is a window with a title bar after all, we ask again from Android 14 on. */
     private FullScreen full;
     private boolean fullAsked;
 
@@ -330,19 +333,19 @@ public class TvActivity extends Activity {
         full.ask();
     }
 
-    /** Is ons venster even groot als het scherm? */
+    /** Is our window as big as the screen? */
     @android.annotation.TargetApi(30)
     boolean coversScreen() {
         return getWindowManager().getCurrentWindowMetrics().getBounds().contains(getWindowManager().getMaximumWindowMetrics().getBounds());
     }
 
-    /** Het oude DeX laat soms een strook vrij voor een balk, ook op volledig scherm: dan is ons beeld lager dan het venster. */
+    /** The old DeX sometimes leaves a strip free for a bar, also in full screen: then our image is lower than the window. */
     @android.annotation.TargetApi(30)
     boolean cut() {
         return !Can.newDex() && root != null && root.getHeight() > 0 && getWindowManager().getCurrentWindowMetrics().getBounds().height() - root.getHeight() > 8;
     }
 
-    /** Op volledig scherm hoort er geen titelbalk te zijn; toch houdt het oude DeX er soms plaats voor vrij. Die plaats nemen we zelf in. */
+    /** In full screen there should be no title bar; still, the old DeX sometimes keeps room for it. We take up that room ourselves. */
     @android.annotation.TargetApi(30)
     private void ignoreCaption() {
         getWindow().getDecorView().setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -356,7 +359,7 @@ public class TvActivity extends Activity {
         });
     }
 
-    /** Android beslist bij een verandering van instellingen opnieuw of het venster een titelbalk krijgt. Dat vragen we hier nog eens. */
+    /** When settings change, Android decides again whether the window gets a title bar. We ask that once more here. */
     void dropCaption() {
         hideBars();
         View d = getWindow().getDecorView();
@@ -365,7 +368,7 @@ public class TvActivity extends Activity {
         d.requestLayout();
     }
 
-    /** Op een Tab S7 FE kwam de titelbalk ook midden in het gebruik terug: ons beeld wordt dan plots lager. */
+    /** On a Tab S7 FE the title bar also came back in the middle of use: our image suddenly becomes lower then. */
     private final View.OnLayoutChangeListener lower = new View.OnLayoutChangeListener() {
         @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
             if (b - t == ob - ot || ob == ot || v != root || !cut() || isInMultiWindowMode()) return;
@@ -375,7 +378,7 @@ public class TvActivity extends Activity {
     };
     private final Runnable again = new Runnable() { @Override public void run() { if (cut()) dropCaption(); } };
 
-    /** Helemaal opnieuw beginnen, met de opstartanimatie die nog moest komen. */
+    /** Start all over again, with the startup animation that was still to come. */
     void afresh() {
         if (splash != null) Dex.introDue = true;
         recreate();
@@ -400,16 +403,16 @@ public class TvActivity extends Activity {
     }
 
     /**
-     * Samsungs titelbalk op het nieuwe DeX, gemeten op een S26: 40 hoog, met van rechts af de knoppen sluiten (op 30),
-     * volledig scherm (op 75), vergroten en verkleinen, telkens 44 uit elkaar.
+     * Samsung's title bar on the new DeX, measured on an S26: 40 high, with from the right the buttons close (at 30),
+     * full screen (at 75), maximise and minimise, each 44 apart.
      */
     static final float BAR = 40, FULL_BUTTON = 75;
 
-    /** Tikt op Samsungs eigen knop voor volledig scherm. Geeft false als dat hier niet kan. */
+    /** Taps Samsung's own full screen button. Returns false if that isn't possible here. */
     @android.annotation.TargetApi(30)
     boolean tapFullScreen() {
         android.graphics.Rect r = getWindowManager().getCurrentWindowMetrics().getBounds();
-        // Soms zegt Samsung dat er geen titelbalk is terwijl ze er staat.
+        // Sometimes Samsung says there is no title bar while it is there.
         float h = titleBar() > 0 ? titleBar() : BAR * getResources().getDisplayMetrics().density;
         return front && DexHomeService.tapOn(Dex.display(this).getDisplayId(), r.right - FULL_BUTTON * h / BAR, r.top + h / 2f);
     }
@@ -419,9 +422,9 @@ public class TvActivity extends Activity {
             handler.removeCallbacks(this);
             if (splash == null || !ready()) return;
             long wait = Dex.introDelay();
-            // Eerst de tegels, anders hapert de animatie terwijl ze opgebouwd worden.
+            // The tiles first, otherwise the animation stutters while they are being built.
             if (wait <= 0 && apps == null && SystemClock.uptimeMillis() - covered < 1500) wait = 50;
-            if (wait <= 0 && full != null && full.busy()) wait = 100; // eerst het volledige scherm, dan de animatie
+            if (wait <= 0 && full != null && full.busy()) wait = 100; // first the full screen, then the animation
             if (wait > 0) handler.postDelayed(this, wait); else introAnyway.run();
         }
     };
@@ -441,7 +444,7 @@ public class TvActivity extends Activity {
         }, new Runnable() {
             @Override public void run() { splash = null; Rumble.stop(); move(); handler.postDelayed(askService, 700); }
         });
-        // Buiten root, zodat het laden van de apps erachter gewoon doorgaat.
+        // Outside root, so loading the apps behind it simply continues.
         addContentView(splash, new FrameLayout.LayoutParams(-1, -1));
     }
 
@@ -467,7 +470,7 @@ public class TvActivity extends Activity {
         if (leaveIfNotDex()) return;
         if (!isPreview()) {
             store.paused(false);
-            // Zelf geopend op een DeX-scherm dat we nog niet kenden.
+            // Opened by yourself on a DeX display we didn't know yet.
             if (Dex.learn(this, Dex.display(this).getDisplayId())) Report.log("learned display " + Dex.display(this).getDisplayId() + " from the TV screen");
             handler.postDelayed(measured, 3000);
         }
@@ -475,17 +478,17 @@ public class TvActivity extends Activity {
         Running.listener = runningChanged;
         if (apps != null && !Running.list(this, store).equals(running)) dirty = true;
         if (dirty && overlay == null) { dirty = false; rebuild(); }
-        if (away) handler.postDelayed(back, 400); // voor het geval de focus uitblijft
+        if (away) handler.postDelayed(back, 400); // in case the focus doesn't come
         resumed = !isPreview();
         current = this;
         if (resumed) { lastResumed = SystemClock.uptimeMillis(); shownOn = Dex.display(this).getDisplayId(); }
         front = true;
-        // Openen we onszelf opnieuw, dan pauzeert Android ons even zonder dat de focus weggaat of terugkomt.
+        // If we open ourselves again, Android pauses us for a moment without the focus leaving or coming back.
         if (hasWindowFocus()) focused = true;
         askFull();
         DexHomeService.screenChanged();
         if (!dimattie123.vistryx.link.Language.chosen(this)) { if (!asking) askLanguage(); }
-        else if (asking) rebuildLanguage(); // intussen op een ander scherm of op de gsm gekozen
+        else if (asking) rebuildLanguage(); // chosen on another screen or on the phone in the meantime
         else introIfDue();
         move();
         watch();
@@ -507,15 +510,15 @@ public class TvActivity extends Activity {
         if (started == this) started = null;
         updates.stop();
         unregisterReceiver(power);
-        // De app bedekt ons volledig: ons laatste beeld blijft staan voor de weg terug.
+        // The app covers us completely: our last image stays for the way back.
         handler.removeCallbacks(windowed);
         handler.removeCallbacks(enlarge);
         if (opened != null) Report.app("covers the whole screen");
         opened = null;
-        live.release(); // geheugen vrij voor de app die nu vooraan staat
+        live.release(); // free memory for the app that is now in front
         if (zoom != null) away = true;
         handler.removeCallbacks(tick);
-        // Nu bijwerken, dan hapert de terugweg niet.
+        // Update now, then the way back doesn't stutter.
         if (dirty && overlay == null && !isFinishing()) { dirty = false; rebuild(); }
     }
 
@@ -535,7 +538,7 @@ public class TvActivity extends Activity {
         handler.removeCallbacks(reload);
         if (splash != null) {
             splash.stop();
-            // Kwam DeX er tijdens het starten nog tussen, dan speelt de animatie straks opnieuw.
+            // If DeX still came in between during the start, the animation plays again later.
             if (Dex.starting()) Dex.introDue = true;
         }
         pad.stop();
@@ -546,7 +549,7 @@ public class TvActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        // Home-knop terwijl we al open zijn: terug naar het begin.
+        // Home button while we are already open: back to the start.
         active();
         fullAsked = false;
         askFull();
@@ -564,12 +567,12 @@ public class TvActivity extends Activity {
                 measureScreen();
                 if (width == builtWidth && height == builtHeight) return;
                 build();
-                loadApps(); // tegels opnieuw tekenen op de nieuwe grootte
+                loadApps(); // draw the tiles again at the new size
             }
         });
     }
 
-    /** Wordt de tv losgekoppeld, dan mag dit scherm niet op de tablet blijven staan. */
+    /** If the TV is unplugged, this screen must not stay on the tablet. */
     private boolean leaveIfNotDex() {
         if (isPreview() || Dex.isDex(this)) return false;
         finishAndRemoveTask();
@@ -616,7 +619,7 @@ public class TvActivity extends Activity {
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
     }
 
-    /** Vier apps voor de voorbeelden in de instellingen: eerst uit Jouw apps, aangevuld met andere. */
+    /** Four apps for the examples in the settings: first from Your apps, filled up with others. */
     List<String> exampleApps() {
         List<String> out = new ArrayList<String>();
         if (apps == null) return out;
@@ -642,7 +645,7 @@ public class TvActivity extends Activity {
                         apps = l;
                         stale.clear();
                         firstFavorites();
-                        // Een open menu blijft staan; het startscherm volgt zodra het dichtgaat.
+                        // An open menu stays; the home screen follows as soon as it closes.
                         if (overlay != null) { dirty = true; if (firstTime) menu.refresh(); }
                         else if (firstTime) show(tab, false); else rebuild();
                     }
@@ -658,7 +661,7 @@ public class TvActivity extends Activity {
         store.save(Store.FAV, f);
     }
 
-    // ---------------------------------------------------------------- opbouw
+    // ---------------------------------------------------------------- building
 
     private void measureScreen() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -667,12 +670,12 @@ public class TvActivity extends Activity {
             height = b.height();
         } else {
             android.graphics.Point p = new android.graphics.Point();
-            // Zonder venster eromheen verdwijnen de balken, dus telt het hele scherm.
+            // Without a window around it the bars disappear, so the whole screen counts.
             if (isInMultiWindowMode()) Dex.display(this).getSize(p); else Dex.display(this).getRealSize(p);
             width = p.x;
             height = p.y;
         }
-        // Alles schaalt mee met de tv: 960 eenheden breed, ongeacht resolutie of DeX-schaal.
+        // Everything scales with the TV: 960 units wide, whatever the resolution or DeX scale.
         u = Math.min(width / 960f, height / 500f);
     }
 
@@ -725,12 +728,12 @@ public class TvActivity extends Activity {
         restClock.setGravity(Gravity.CENTER_VERTICAL);
         restClock.setShadowLayer(3 * u, 0, u, 0x99000000);
         restClock.setAlpha(0);
-        // Precies waar de klok van de bovenbalk staat.
+        // Exactly where the clock of the top bar is.
         lp = new FrameLayout.LayoutParams(-2, px(34), Gravity.END | Gravity.TOP);
         lp.setMargins(0, my + px(14), mx + px(40), 0);
         root.addView(restClock, lp);
         setContentView(root);
-        // setContentView haalt ook de opstartanimatie weg. Zonder dit speelt enkel het geluid verder.
+        // setContentView also removes the startup animation. Without this, only the sound plays on.
         if (splash != null) {
             if (splash.getParent() != null) ((ViewGroup) splash.getParent()).removeView(splash);
             addContentView(splash, new FrameLayout.LayoutParams(-1, -1));
@@ -749,7 +752,7 @@ public class TvActivity extends Activity {
         backdrop.dim(tab == HOME ? Math.min(1f, scroll.getScrollY() / (150f * u)) : 1f);
     }
 
-    /** Bouwt de huidige pagina opnieuw op en zet de focus terug waar ze stond. */
+    /** Builds the current page again and puts the focus back where it was. */
     void rebuild() {
         View f = focused();
         Object tag = f == null ? null : f.getTag();
@@ -772,7 +775,7 @@ public class TvActivity extends Activity {
         scroll.scrollTo(0, 0);
         fill();
         View to = keepTabFocus && t < TABS.length ? nav.lanes.get(0).views.get(t + 1)
-                : t == SEARCH ? nav.lanes.get(2).views.get(0) // de letter a
+                : t == SEARCH ? nav.lanes.get(2).views.get(0) // the letter a
                 : nav.first();
         if (to != null) to.requestFocus();
         updateDim();
@@ -806,7 +809,7 @@ public class TvActivity extends Activity {
         Glyph s = new Glyph(this, Glyph.SEARCH);
         s.setContentDescription(t("common.search"));
         s.setSelected(tab == SEARCH);
-        wire(s, lane, "tab:zoek", new Runnable() { @Override public void run() { show(SEARCH, false); } });
+        wire(s, lane, "tab:search", new Runnable() { @Override public void run() { show(SEARCH, false); } });
         bar.addView(s, new LinearLayout.LayoutParams(px(34), px(34)));
         for (int i = 0; i < TABS.length; i++) {
             final int t = i;
@@ -820,11 +823,11 @@ public class TvActivity extends Activity {
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         Glyph g = new Glyph(this, Glyph.SETTINGS);
         g.setContentDescription(t("common.settings"));
-        wire(g, lane, "tab:inst", new Runnable() { @Override public void run() { menu.main(0); } });
+        wire(g, lane, "tab:settings", new Runnable() { @Override public void run() { menu.main(0); } });
         bar.addView(g, new LinearLayout.LayoutParams(px(34), px(34)));
         Glyph off = new Glyph(this, Glyph.POWER);
         off.setContentDescription(isPreview() ? t("example.close") : t("exit.title"));
-        wire(off, lane, "tab:uit", new Runnable() { @Override public void run() { askLeave(); } });
+        wire(off, lane, "tab:exit", new Runnable() { @Override public void run() { askLeave(); } });
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(px(34), px(34));
         op.leftMargin = px(4);
         bar.addView(off, op);
@@ -860,7 +863,7 @@ public class TvActivity extends Activity {
         return l;
     }
 
-    /** Hint volgens wat je het laatst gebruikte. */
+    /** Hint according to what you last used. */
     private void input(int kind) {
         if (padOnly != (kind == PAD)) {
             padOnly = kind == PAD;
@@ -878,7 +881,7 @@ public class TvActivity extends Activity {
         return "   •   " + b.keyFor(Buttons.OPEN) + t("home.openSuffix") + (options == null ? "" : "   •   " + options + t("home.optionsSuffix"));
     }
 
-    /** De knopindeling is gewijzigd. */
+    /** The button layout has changed. */
     void buttonsChanged() {
         DexHomeService.refresh();
         updateHero(heroApp);
@@ -908,7 +911,7 @@ public class TvActivity extends Activity {
         }
     }
 
-    /** Pakketten die openstonden toen het startscherm het laatst opgebouwd werd. */
+    /** Packages that were open when the home screen was last built. */
     private List<String> running = new ArrayList<String>();
     private final Runnable runningChanged = new Runnable() {
         @Override public void run() {
@@ -921,7 +924,7 @@ public class TvActivity extends Activity {
         List<String> hidden = store.list(Store.HIDDEN), fav = store.list(Store.FAV);
         List<App> media = new ArrayList<App>(), games = new ArrayList<App>(), other = new ArrayList<App>();
         for (App a : apps) {
-            if (hidden.contains(a.id) || fav.contains(a.id)) continue; // niet dubbel tonen
+            if (hidden.contains(a.id) || fav.contains(a.id)) continue; // don't show twice
             int kind = store.kind(a);
             (kind == App.MEDIA ? media : kind == App.GAME ? games : other).add(a);
         }
@@ -937,10 +940,10 @@ public class TvActivity extends Activity {
         page.addView(new View(this), new LinearLayout.LayoutParams(1, px(150)));
     }
 
-    /** Titels van de rijen per soort app, zie App. */
+    /** Titles of the rows per kind of app, see App. */
     private static final String[] ROWS = {"apps.rowMore", "apps.rowStreaming", "common.games"};
 
-    /** Je eigen volgorde; apps die je nog niet verplaatste, volgen alfabetisch. */
+    /** Your own order; apps you haven't moved yet follow alphabetically. */
     private List<App> ordered(List<App> row, int kind) {
         List<App> out = new ArrayList<App>();
         for (String id : store.list("order" + kind)) for (App a : row) if (a.id.equals(id)) out.add(a);
@@ -1037,7 +1040,7 @@ public class TvActivity extends Activity {
         return t;
     }
 
-    // ---------------------------------------------------------------- zoeken
+    // ---------------------------------------------------------------- search
 
     private void searchPage() {
         queryView = new TextView(this);
@@ -1086,7 +1089,7 @@ public class TvActivity extends Activity {
         query = q.length() > 60 ? q.substring(0, 60) : q;
         if (tab != SEARCH) { tab = SEARCH; scroll.scrollTo(0, 0); fill(); typed = true; }
         else fillResults();
-        // Wie op een echt toetsenbord typt, opent met Enter meteen het eerste resultaat.
+        // Whoever types on a real keyboard opens the first result right away with Enter.
         if (typed) {
             View v = !resultLane.views.isEmpty() ? resultLane.views.get(0)
                     : !webLane.views.isEmpty() ? webLane.views.get(0) : nav.first();
@@ -1112,7 +1115,7 @@ public class TvActivity extends Activity {
             for (App a : apps) if (a.match(plain) == rank && hits.size() < 12) hits.add(a);
         }
         if (hits.isEmpty()) results.addView(message(t("search.noApp")));
-        else results.addView(strip(hits, resultLane, "zoek"));
+        else results.addView(strip(hits, resultLane, "search"));
         LinearLayout l = new LinearLayout(this);
         l.setPadding(px(43), px(10), 0, 0);
         web(l, t("search.youtube"), new Runnable() { @Override public void run() { searchYouTube(q); } });
@@ -1141,14 +1144,14 @@ public class TvActivity extends Activity {
                 Uri.parse("https://www.google.com/search?q=" + Uri.encode(q))), true);
     }
 
-    // ---------------------------------------------------------------- acties
+    // ---------------------------------------------------------------- actions
 
     boolean start(Intent i, boolean complain) {
         if (Can.sim) { say(t("simulation.opens", simulated(i))); return true; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             int d = Dex.display(this).getDisplayId();
-            // De dienst tikt op Samsungs knop. Zonder dienst vragen we de app hieronder zelf nog eens.
+            // The service taps Samsung's button. Without the service, we ask the app again ourselves below.
             boolean service = !isPreview() && DexHomeService.expectApp(i.getComponent() != null ? i.getComponent().getPackageName() : i.getPackage());
             startActivity(i, isPreview() ? null : Dex.fullscreen(this, d));
             lastLaunch = SystemClock.uptimeMillis();
@@ -1160,13 +1163,13 @@ public class TvActivity extends Activity {
         }
     }
 
-    /** De app die we net openden, zolang ze nog in een klein venster kan blijken te staan. */
+    /** The app we just opened, as long as it may still turn out to be in a small window. */
     private Intent opened;
 
-    /** De app heeft de focus, maar wij zijn nog te zien: ze kwam in een klein venster. Dan vragen we ze opnieuw, zo groot als het scherm. */
+    /** The app has the focus, but we are still visible: it came in a small window. Then we ask for it again, as big as the screen. */
     private final Runnable enlarge = new Runnable() {
         @Override public void run() {
-            // Gepauzeerd: de app komt waarschijnlijk wel over ons heen, maar start traag. Dan nog even geduld.
+            // Paused: the app will probably cover us, but starts slowly. Then be patient a little longer.
             if (!front && SystemClock.uptimeMillis() - lastLaunch < 4000) { handler.postDelayed(this, 1000); return; }
             Intent i = opened;
             opened = null;
@@ -1175,17 +1178,17 @@ public class TvActivity extends Activity {
             Dex.windowed = true;
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try { startActivity(i, Dex.fullscreen(TvActivity.this, Dex.display(TvActivity.this).getDisplayId())); }
-            catch (RuntimeException e) { android.util.Log.w("Vistryx", "Kon de app niet vergroten", e); }
+            catch (RuntimeException e) { android.util.Log.w("Vistryx", "Could not enlarge the app", e); }
         }
     };
 
-    /** Wat er op een echt toestel zou openen. */
+    /** What would open on a real device. */
     private String simulated(Intent i) {
         if (i.getComponent() != null && apps != null) for (App a : apps) if (a.component.equals(i.getComponent())) return a.label;
         return i.getComponent() != null && i.getComponent().getPackageName().equals(getPackageName()) ? t("report.title") : t("simulation.androidScreen");
     }
 
-    // Overgang tussen tv-scherm en app
+    // Transition between TV screen and app
     private ZoomView zoom;
     private boolean away;
 
@@ -1210,20 +1213,20 @@ public class TvActivity extends Activity {
         android.graphics.RectF onScreen = new android.graphics.RectF(from);
         onScreen.offset(at[0], at[1]);
         if (isPreview() || Can.sim || !DexHomeService.cover(a, onScreen)) { zoom.open(go); return; }
-        // Onder de zwevende kaart; voor de weg terug begint het beeld weer hier.
+        // Below the floating card; for the way back the image starts here again.
         zoom.setVisibility(View.INVISIBLE);
         final ZoomView z = zoom;
         handler.postDelayed(new Runnable() { @Override public void run() { if (zoom == z) z.full(); } }, OpeningView.DARK);
         handler.postDelayed(go, OpeningView.DARK);
     }
 
-    /** De app kwam niet vooraan. */
+    /** The app didn't come to the front. */
     private final Runnable notAway = new Runnable() { @Override public void run() { if (!away) returned(); } };
-    /** De app draait in een venster: wij blijven zichtbaar en horen er dan gewoon uit te zien. */
+    /** The app runs in a window: we stay visible and should simply look normal then. */
     private final Runnable windowed = new Runnable() { @Override public void run() { endZoom(); } };
     private final Runnable back = new Runnable() { @Override public void run() { returned(); } };
 
-    /** Terug op het tv-scherm: het beeld krimpt tot de tegel van de app. */
+    /** Back on the TV screen: the image shrinks to the tile of the app. */
     private void returned() {
         handler.removeCallbacks(back);
         handler.removeCallbacks(notAway);
@@ -1232,14 +1235,14 @@ public class TvActivity extends Activity {
         if (zoom == null) return;
         final ZoomView z = zoom;
         zoom = null;
-        // Sommige tv-schermen weigeren op een toestel dat geen tv is en sluiten zichzelf meteen.
+        // Some TV screens refuse on a device that is not a TV and close themselves right away.
         String pkg = z.app.component.getPackageName();
         if (away && z.app.tv != null && store.tvScreen(pkg) && SystemClock.uptimeMillis() - lastLaunch < 6000 && store.tvHint(pkg)) {
             Toast.makeText(this, t("tvScreen.notWorking"), Toast.LENGTH_LONG).show();
         }
         away = false;
         sound();
-        root.post(new Runnable() { // na een eventuele herbouw van de tegels
+        root.post(new Runnable() { // after the tiles may have been built again
             @Override public void run() {
                 z.close(tileOf(z.app), new Runnable() { @Override public void run() { root.removeView(z); } });
             }
@@ -1258,7 +1261,7 @@ public class TvActivity extends Activity {
         sound();
     }
 
-    /** Waar de tegel van deze app nu staat, of null als ze niet volledig in beeld is. */
+    /** Where the tile of this app is now, or null if it is not completely in view. */
     private android.graphics.RectF tileOf(App a) {
         View f = focused();
         if (f instanceof CardView && ((CardView) f).app.id.equals(a.id)) return visible((CardView) f);
@@ -1286,7 +1289,7 @@ public class TvActivity extends Activity {
         return false;
     }
 
-    /** Sluit de app zoals je dat zelf zou doen, zie CloseApp. Kan de dienst het hier niet, dan opent de pagina waar jij het kan. */
+    /** Closes the app as you would do it yourself, see CloseApp. If the service can't do it here, the page opens where you can. */
     private void closeApp(App a) {
         if (Can.sim) { say(t("simulation.closes", a.label)); Running.forget(store, a.component.getPackageName()); rebuild(); return; }
         android.graphics.RectF from = tileOf(a);
@@ -1296,13 +1299,13 @@ public class TvActivity extends Activity {
         if (start(DexHomeService.page(a), true)) Toast.makeText(this, t("appWindow.tapForceStop", a.label), Toast.LENGTH_LONG).show();
     }
 
-    /** Label van de tegel waarvoor het menu openstaat: de rij en de app. */
+    /** Tag of the tile the menu is open for: the row and the app. */
     private String menuTag = "";
 
     private void menu(final App a, int focus) {
         final boolean fav = store.list(Store.FAV).contains(a.id);
         if (overlay == null) menuTag = focused() == null ? "" : String.valueOf(focused().getTag());
-        // Nog open en Onlangs geopend volgen de tijd, daar valt niets te verplaatsen.
+        // Still open and Recently opened follow time, there is nothing to move there.
         final boolean movable = menuTag.startsWith((fav ? t("common.yourApps") : t(ROWS[store.kind(a)])) + "|");
         Panel p = new Panel(a.label, null);
         final boolean open = running.contains(a.component.getPackageName());
@@ -1370,14 +1373,14 @@ public class TvActivity extends Activity {
         int kind = store.kind(a);
         String key = own ? Store.FAV : "order" + kind;
         if (!own) {
-            // Vul de bewaarde volgorde aan met de apps die er nog niet in staan.
+            // Complete the saved order with the apps that are not in it yet.
             List<App> row = new ArrayList<App>();
             for (App x : apps) if (store.kind(x) == kind) row.add(x);
             l = store.list(key);
             for (App x : ordered(row, kind)) if (!l.contains(x.id)) l.add(x.id);
         }
         int i = l.indexOf(a.id), n = i + d;
-        // Apps overslaan die niet in deze rij te zien zijn.
+        // Skip apps that are not visible in this row.
         for (; n >= 0 && n < l.size(); n += d) {
             App x = find(l.get(n));
             if (x != null && !hidden.contains(x.id) && (own || !fav.contains(x.id) && store.kind(x) == kind)) break;
@@ -1395,7 +1398,7 @@ public class TvActivity extends Activity {
         menu(a, (d < 0 ? 2 : 3) + (running.contains(a.component.getPackageName()) ? 2 : 0));
     }
 
-    /** Het pictogram staat vlak naast het tandwiel, dus vragen we het eerst; de keuze staat veilig op Annuleren. */
+    /** The icon is right next to the gear, so we ask first; the choice is safely on Cancel. */
     private void askLeave() {
         if (isPreview()) { leave(); return; }
         Panel p = panel(t("exit.ask"), null);
@@ -1409,9 +1412,9 @@ public class TvActivity extends Activity {
         p.show(0);
     }
 
-    /** Het menu van Android staat niet op de tv, dus wacht hier niet voor niets. */
+    /** Android's menu is not on the TV, so don't wait here for nothing. */
     void lookAtTablet() {
-        if (overlay != null) { say(t("power.choosePowerOff")); return; } // niet door een ander venster heen
+        if (overlay != null) { say(t("power.choosePowerOff")); return; } // not through another window
         Panel p = panel(t("power.lookAtDevice"), null);
         p.small = true;
         p.note(t("power.lookAtDeviceAbout"));
@@ -1424,7 +1427,7 @@ public class TvActivity extends Activity {
         if (!DexHomeService.powerOff()) say(t("power.needsService"));
     }
 
-    /** Sluit af. De dienst opent ons pas weer als DeX opnieuw start of als je er zelf om vraagt. */
+    /** Close. The service only opens us again when DeX starts again or if you ask for it yourself. */
     void leave() {
         closeOverlay();
         if (isPreview()) { finish(); return; }
@@ -1435,7 +1438,7 @@ public class TvActivity extends Activity {
         overridePendingTransition(0, android.R.anim.fade_out);
     }
 
-    // ---------------------------------------------------------------- achtergrond
+    // ---------------------------------------------------------------- background
 
     private int backgroundSeq;
 
@@ -1456,21 +1459,21 @@ public class TvActivity extends Activity {
         }).start();
     }
 
-    // Afwisselen
+    // Rotating
     private long swapped;
 
-    /** Plant de volgende achtergrond. start: net aangezet, dus vanaf nu tellen. */
+    /** Plans the next background. start: just turned on, so count from now. */
     void rotate(boolean start) {
         handler.removeCallbacks(swap);
         if (!front || !store.rotate()) return;
         if (start) swapped = SystemClock.elapsedRealtime();
         long left = swapped + store.rotateMinutes() * 60000L - SystemClock.elapsedRealtime();
-        handler.postDelayed(swap, Math.max(left, 4000)); // niet tijdens de overgang terug uit een app
+        handler.postDelayed(swap, Math.max(left, 4000)); // not during the transition back from an app
     }
 
     private final Runnable swap = new Runnable() {
         @Override public void run() {
-            // Niet terwijl je in een menu bezig bent.
+            // Not while you are busy in a menu.
             if (splash != null || zoom != null || overlay != null && !resting) { handler.postDelayed(this, 4000); return; }
             final int seq = ++backgroundSeq, n = Background.after(store.background()), w = width, h = height;
             swapped = SystemClock.elapsedRealtime();
@@ -1497,7 +1500,7 @@ public class TvActivity extends Activity {
         }
     };
 
-    /** Beweegt de achtergrond enkel als dat mag, wij vooraan staan en de opstartanimatie klaar is. */
+    /** Only moves the background if that is allowed, we are in front and the startup animation is done. */
     void move() {
         int n = store.background();
         boolean on = store.liveBackground() && LiveView.allowed(this);
@@ -1507,30 +1510,30 @@ public class TvActivity extends Activity {
         sound();
     }
 
-    /** Het achtergrondgeluid speelt enkel op het tv-scherm zelf. */
+    /** The background sound only plays on the TV screen itself. */
     private void sound() {
         Ambient.Kind k = front && splash == null && zoom == null ? Ambient.chosen(this, store) : null;
         ambient.play(k == null ? null : k.file, store.ambientStrength());
     }
 
-    // ---------------------------------------------------------------- rustscherm
+    // ---------------------------------------------------------------- rest screen
 
-    /** Na zoveel milliseconden zonder invoer blijft enkel de achtergrond over, en later mag het scherm van Android uitgaan. */
+    /** After this many milliseconds without input only the background remains, and later Android's display may turn off. */
     private static final int REST = 60000, SLEEP = 2 * 3600000;
     private boolean resting;
     private long lastInput;
     private int restSeq;
-    /** Wat het scherm wakker maakte, doet verder niets tot je het loslaat. */
+    /** What woke the screen does nothing else until you let go of it. */
     private int wakeKey;
     private boolean wakeStick, wakeTouch;
 
-    /** Begint opnieuw te tellen, of stopt als we niet vooraan staan of het rustscherm uit staat. */
+    /** Starts counting again, or stops if we are not in front or the rest screen is off. */
     void watch() {
         active();
         handler.removeCallbacks(idle);
         handler.removeCallbacks(sleep);
         boolean on = front && focused && store.rest();
-        // Anders gaat het scherm uit voor het rustscherm er is.
+        // Otherwise the display turns off before the rest screen is there.
         root.setKeepScreenOn(on);
         if (on) handler.postDelayed(idle, REST);
     }
@@ -1556,7 +1559,7 @@ public class TvActivity extends Activity {
                 handler.post(new Runnable() {
                     @Override public void run() { 
                         if (seq != restSeq || !resting) return;
-                        if (n == store.background()) hideAll(b); else rest(); // net gewisseld
+                        if (n == store.background()) hideAll(b); else rest(); // just switched
                     }
                 });
             }
@@ -1576,7 +1579,7 @@ public class TvActivity extends Activity {
 
     private void fade(View v, float to) { v.animate().alpha(to).setDuration(to == 0 == (v != restClock) ? 1200 : 250).start(); }
 
-    /** Er is invoer. Geeft true als die het scherm wakker maakte. */
+    /** There is input. Returns true if it woke the screen. */
     private boolean active() {
         lastInput = SystemClock.uptimeMillis();
         if (!resting) return false;
@@ -1591,7 +1594,7 @@ public class TvActivity extends Activity {
         return true;
     }
 
-    /** Volume en muziek regelen mag zonder het scherm wakker te maken. */
+    /** Controlling volume and music is allowed without waking the screen. */
     private boolean soundKey(int k) {
         switch (k) {
             case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: case KeyEvent.KEYCODE_VOLUME_MUTE:
@@ -1625,9 +1628,9 @@ public class TvActivity extends Activity {
 
     void say(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 
-    // ---------------------------------------------------------------- vensters en zijpaneel
+    // ---------------------------------------------------------------- windows and side panel
 
-    /** Regel die op links en rechts reageert, zoals het volume. */
+    /** Line that reacts to left and right, such as the volume. */
     interface Adjust { void by(int d); }
 
     static final class Row extends LinearLayout {
@@ -1637,13 +1640,13 @@ public class TvActivity extends Activity {
 
     Panel panel(String title, Runnable back) { return new Panel(title, back); }
 
-    /** Het instellingenvenster: links de rubrieken met pictogram, rechts de pagina van de gekozen rubriek. */
+    /** The settings window: on the left the sections with an icon, on the right the page of the chosen section. */
     private final class Window {
         final Theme th;
         final FrameLayout pane = new FrameLayout(TvActivity.this);
         final List<Row> rail = new ArrayList<Row>();
         int section = -1;
-        /** Staat rechts de eerste pagina van een rubriek, of een pagina dieper? */
+        /** Is the first page of a section on the right, or a page deeper? */
         boolean top;
 
         Window(Theme th) {
@@ -1693,7 +1696,7 @@ public class TvActivity extends Activity {
             overlayBox = all;
         }
 
-        /** Eigen afgeronde hoeken, want niet elk toestel knipt de inhoud van een vlak bij. */
+        /** Our own rounded corners, because not every device clips the content of an area. */
         private GradientDrawable corners(float top, float bottom) {
             GradientDrawable g = round(th.rail, 0);
             g.setCornerRadii(new float[] {top * u, top * u, 0, 0, bottom * u, bottom * u, bottom * u, bottom * u});
@@ -1738,7 +1741,7 @@ public class TvActivity extends Activity {
                 @Override public void onFocusChange(View x, boolean on) {
                     if (!on || window != Window.this) return;
                     inPane = false;
-                    // Met de muis pas na een klik, anders wisselt de pagina telkens je langs een rubriek beweegt.
+                    // With the mouse only after a click, otherwise the page changes every time you move past a section.
                     if (!mouse) menu.open(i);
                 }
             });
@@ -1764,7 +1767,7 @@ public class TvActivity extends Activity {
             });
             View old = pane.getChildAt(0);
             pane.addView(content, new FrameLayout.LayoutParams(-1, -1));
-            // Eerst de nieuwe focus, dan pas de oude pagina weg: anders springt ze even naar de rubrieken.
+            // First the new focus, only then remove the old page: otherwise it jumps to the sections for a moment.
             if (in) focusAt(focus);
             else if (!mouse || !rail.contains(focused())) rail.get(section).requestFocus();
             if (old != null) pane.removeView(old);
@@ -1780,24 +1783,24 @@ public class TvActivity extends Activity {
             View to = overlayNav.next(f, dx, dy);
             if (to != null && overlayNav.laneOf(to) >= first) return to.requestFocus();
             if (dx >= 0) return false;
-            back(); // links van de pagina staan de rubrieken
+            back(); // the sections are to the left of the page
             return true;
         }
     }
 
     private Window window;
-    /** Staat de keuze rechts in het instellingenvenster, en niet bij de rubrieken? */
+    /** Is the selection on the right in the settings window, and not at the sections? */
     private boolean inPane;
-    /** Het vlak van het open venster of paneel, en de titel waarmee je met de muis teruggaat. */
+    /** The area of the open window or panel, and the title with which you go back with the mouse. */
     private View overlayBox, overlayTitle;
 
-    /** Zet de keuze bij de rubrieken voor de volgende pagina getoond wordt. */
+    /** Puts the selection at the sections before the next page is shown. */
     void toRail() { inPane = false; }
     void toPane() { inPane = true; }
 
     boolean windowShows(int section) { return window != null && window.top && window.section == section; }
 
-    /** De i-de keuze vanaf een baan, of de laatste als er minder zijn. */
+    /** The i-th choice from a lane, or the last one if there are fewer. */
     private static View viewAt(Nav n, int lane, int i) {
         View v = null;
         for (; lane < n.lanes.size(); lane++) for (View x : n.lanes.get(lane).views) {
@@ -1807,7 +1810,7 @@ public class TvActivity extends Activity {
         return v;
     }
 
-    /** Welke regel van het open paneel de focus heeft. */
+    /** Which line of the open panel has the focus. */
     int panelFocus() {
         View f = focused();
         if (overlayNav == null || f == null || window != null && !inPane) return 0;
@@ -1822,9 +1825,9 @@ public class TvActivity extends Activity {
         final LinearLayout list = new LinearLayout(TvActivity.this);
         final Nav n = new Nav();
         final Runnable back;
-        /** Rubriek van het instellingenvenster, of -1 voor een pagina dieper of een zijpaneel. */
+        /** Section of the settings window, or -1 for a page deeper or a side panel. */
         int section = -1;
-        /** Klein venster in het midden, voor een korte vraag. */
+        /** Small window in the middle, for a short question. */
         boolean small;
         final TextView title;
         private LinearLayout grid;
@@ -1839,7 +1842,7 @@ public class TvActivity extends Activity {
             t.setText(back == null ? title : "‹  " + title);
             style(t, 20, th.text, true);
             t.setPadding(px(14), px(4), px(14), px(14));
-            if (back != null) t.setOnClickListener(new View.OnClickListener() { // voor de muis
+            if (back != null) t.setOnClickListener(new View.OnClickListener() { // for the mouse
                 @Override public void onClick(View v) { back(); }
             });
             list.addView(t);
@@ -1873,7 +1876,7 @@ public class TvActivity extends Activity {
             return v;
         }
 
-        /** Regel met een vinkje dat je aan- en uitzet. */
+        /** Line with a check mark that you turn on and off. */
         void check(String label, String sub, boolean on, Runnable r) {
             Row v = item(label, sub, r);
             mark(v, tick(v), label, on);
@@ -1889,7 +1892,7 @@ public class TvActivity extends Activity {
             t.setBackground(d);
         }
 
-        /** Regel met een schuifbalk: links en rechts, slepen met de muis, of kiezen om er step bij te doen. */
+        /** Line with a slider: left and right, drag with the mouse, or choose to add one step. */
         void slide(String label, final int value, final int min, final int max, final int step, final Slide s) {
             final int[] now = {value};
             final SlideBar bar = new SlideBar(TvActivity.this, u, th.light ? 0xFF1A5FD0 : 0xFFF1F3F4, th.onFocus);
@@ -1981,7 +1984,7 @@ public class TvActivity extends Activity {
             return t;
         }
 
-        /** Regel met een voorbeeldbeeld; zonder beeld een kleurverloop. */
+        /** Line with an example image; without an image a colour gradient. */
         ImageView picture(Bitmap image, String label, Runnable r) {
             if (window != null) return tile(image, label, r);
             Row l = row(label, r);
@@ -1994,7 +1997,7 @@ public class TvActivity extends Activity {
             return i;
         }
 
-        /** In het venster staan voorbeeldbeelden met drie naast elkaar. */
+        /** In the window, the example images are three next to each other. */
         private ImageView tile(Bitmap image, String label, Runnable r) {
             Row l = cell(3, label, r);
             l.setOrientation(LinearLayout.VERTICAL);
@@ -2008,7 +2011,7 @@ public class TvActivity extends Activity {
             return i;
         }
 
-        /** Vakje in een rooster met een vast aantal kolommen. */
+        /** Box in a grid with a fixed number of columns. */
         private Row cell(int columns, String label, Runnable r) {
             if (grid == null || gridUsed == columns) {
                 grid = new LinearLayout(TvActivity.this);
@@ -2030,7 +2033,10 @@ public class TvActivity extends Activity {
             return l;
         }
 
-        /** Knop naast de vorige. Een rode knop met focus wordt feller en krijgt een rand, zodat je het verschil altijd ziet. */
+        /**
+         * Button next to the previous one. A red button with focus becomes brighter and gets a border, so you always
+         * see the difference.
+         */
         void button(String label, boolean red, Runnable r) {
             boolean first = grid == null;
             if (first) {
@@ -2064,7 +2070,7 @@ public class TvActivity extends Activity {
             grid.addView(t, lp);
         }
 
-        /** App met icoon en schakelaar, twee naast elkaar. Schakelt ter plekke, zodat de lijst niet verspringt. */
+        /** App with icon and switch, two next to each other. Switches on the spot, so the list doesn't jump. */
         void app(final App app, boolean on, final Flip flip) {
             final boolean[] now = {on};
             final Row[] self = new Row[1];
@@ -2158,7 +2164,7 @@ public class TvActivity extends Activity {
         }
     }
 
-    /** Wat op het startscherm staat is veranderd; bouw het opnieuw op zodra het venster dichtgaat. */
+    /** What is on the home screen has changed; build it again as soon as the window closes. */
     void changed() { dirty = true; }
 
     List<App> apps() { return apps; }
@@ -2176,7 +2182,7 @@ public class TvActivity extends Activity {
         overlay.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Sounds.play(Sounds.BACK); closeOverlay(); }
         });
-        // Wat het venster niet zelf kan scrollen, mag niet bij de startpagina eronder terechtkomen.
+        // What the window can't scroll itself must not end up at the start page below it.
         overlay.setOnGenericMotionListener(new View.OnGenericMotionListener() {
             @Override public boolean onGenericMotion(View v, MotionEvent e) { return e.getActionMasked() == MotionEvent.ACTION_SCROLL; }
         });
@@ -2187,7 +2193,7 @@ public class TvActivity extends Activity {
     boolean closeOverlay() {
         if (overlay == null || asking) return false;
         View back = beforeOverlay;
-        // Eerst de focus terugzetten, anders springt ze even naar een willekeurige plek.
+        // First put the focus back, otherwise it jumps to a random place for a moment.
         overlayNav = null;
         overlayBack = null;
         window = null;
@@ -2202,7 +2208,7 @@ public class TvActivity extends Activity {
         return true;
     }
 
-    // ---------------------------------------------------------------- stijl
+    // ---------------------------------------------------------------- style
 
     private void style(TextView t, float size, int color, boolean bold) {
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
@@ -2238,9 +2244,9 @@ public class TvActivity extends Activity {
         return g;
     }
 
-    // ---------------------------------------------------------------- invoer
+    // ---------------------------------------------------------------- input
 
-    /** Maakt een view bedienbaar met controller, toetsenbord, muis en aanraking. */
+    /** Makes a view usable with controller, keyboard, mouse and touch. */
     private void wire(final View v, Nav.Lane lane, String tag, final Runnable action) {
         lane.views.add(v);
         v.setTag(tag);
@@ -2257,7 +2263,7 @@ public class TvActivity extends Activity {
         });
         v.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View x, MotionEvent e) {
-                // Anders dient de eerste klik enkel om focus te geven.
+                // Otherwise the first click only serves to give focus.
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { mouse = true; x.requestFocus(); }
                 return false;
             }
@@ -2272,7 +2278,7 @@ public class TvActivity extends Activity {
         });
     }
 
-    /** Scrolt zo dat de rij met focus op een vaste, rustige plek staat. */
+    /** Scrolls so that the row with focus is in a fixed, calm place. */
     private void align(View v) {
         int lane = nav.laneOf(v);
         if (lane < 0) return;
@@ -2305,7 +2311,7 @@ public class TvActivity extends Activity {
                 wakeStick = moved;
                 return true;
             }
-            if (moved) input(PAD); // een trillende joystick mag de muispijl niet wegnemen
+            if (moved) input(PAD); // a trembling joystick must not take the pointer away
             pad.stickIsMouse = store.joystickMouse();
             pad.configure(store);
             Rumble.from(e);
@@ -2314,7 +2320,7 @@ public class TvActivity extends Activity {
             return true;
         }
         if (e.isFromSource(android.view.InputDevice.SOURCE_MOUSE)) {
-            // Scrollen onder een stilstaande muis mag de focus niet verplaatsen.
+            // Scrolling under a mouse that stands still must not move the focus.
             if (e.getActionMasked() != MotionEvent.ACTION_HOVER_EXIT
                     && (Math.abs(e.getRawX() - mouseX) > 1 || Math.abs(e.getRawY() - mouseY) > 1)) {
                 boolean known = mouseX >= 0;
@@ -2375,7 +2381,7 @@ public class TvActivity extends Activity {
             cursor.setZ(20);
             root.addView(cursor, new FrameLayout.LayoutParams(-2, -2));
         }
-        // Eén pijl tegelijk: die van een usb-muis komt terug zodra ze beweegt.
+        // One pointer at a time: that of a USB mouse comes back as soon as it moves.
         cursor.bringToFront();
         cursor.setVisibility(View.VISIBLE);
         arrow();
@@ -2388,17 +2394,17 @@ public class TvActivity extends Activity {
         arrow();
     }
 
-    /** De pijl van Android zelf (usb-muis): weg in rust, naast onze eigen pijl en zodra je de controller gebruikt. */
+    /** Android's own pointer (USB mouse): gone at rest, next to our own pointer and as soon as you use the controller. */
     private void arrow() {
         root.setPointerIcon(resting || padOnly || cursorShown() ? android.view.PointerIcon.getSystemIcon(this, android.view.PointerIcon.TYPE_NULL) : null);
     }
 
     private boolean cursorShown() { return cursor != null && cursor.getVisibility() == View.VISIBLE; }
 
-    /** Geeft de focus aan wat onder de muispijl ligt, of geeft null als daar niets is. */
+    /** Gives the focus to what is under the pointer, or returns null if there is nothing. */
     private View hoverCursor() { return hover(cx, cy); }
 
-    /** De muis van de gsm tekent de service; de plaats is die op het scherm. */
+    /** The service draws the phone's mouse; the position is the one on the screen. */
     void hoverAt(float x, float y) {
         if (splash != null || zoom != null || active()) return;
         hideCursor();
@@ -2409,7 +2415,7 @@ public class TvActivity extends Activity {
         hover(x - at[0], y - at[1]);
     }
 
-    /** Een tik van de gsm op een toestel waar de dienst zelf niet kan tikken. */
+    /** A tap from the phone on a device where the service itself can't tap. */
     void tapAt(float x, float y, boolean hold) {
         int[] at = new int[2];
         root.getLocationOnScreen(at);
@@ -2425,7 +2431,7 @@ public class TvActivity extends Activity {
         e.recycle();
     }
 
-    /** Scrollen van de gsm, zoals met een muiswiel: positief is terug naar boven. */
+    /** Scrolling from the phone, as with a mouse wheel: positive is back up. */
     void scrollAt(float x, float y, float dy) {
         active();
         hoverAt(x, y);
@@ -2459,7 +2465,7 @@ public class TvActivity extends Activity {
         pressedView = null;
     }
 
-    /** De toetsen waarmee je de vraag naar de taal beantwoordt. */
+    /** The keys with which you answer the question about the language. */
     private static boolean answers(int k) {
         return k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_TAB || k == KeyEvent.KEYCODE_BUTTON_A
                 || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER;
@@ -2476,10 +2482,10 @@ public class TvActivity extends Activity {
             return true;
         }
         if (splash != null && !e.isSystem() || splash != null && k == KeyEvent.KEYCODE_BACK) {
-            if (first) splash.end(); // elke knop slaat de animatie over
+            if (first) splash.end(); // every button skips the animation
             return true;
         }
-        if (zoom != null && !e.isSystem()) return true; // er gaat al een app open
+        if (zoom != null && !e.isSystem()) return true; // an app is already opening
         if (KeyEvent.isGamepadButton(k) && k != KeyEvent.KEYCODE_BUTTON_MODE) {
             Rumble.from(e);
             if (e.getDeviceId() > 0 && (k == KeyEvent.KEYCODE_BUTTON_L2 || k == KeyEvent.KEYCODE_BUTTON_R2)) Pad.triggerKeys = true;
@@ -2505,7 +2511,7 @@ public class TvActivity extends Activity {
         if (k == KeyEvent.KEYCODE_BUTTON_A && first && cursorShown() && hoverCursor() == null) {
             android.graphics.Rect r = new android.graphics.Rect();
             if (overlayTitle != null && overlayTitle.getGlobalVisibleRect(r) && r.contains((int) cx, (int) cy)) back();
-            else if (overlayBox == null || !overlayBox.getGlobalVisibleRect(r) || !r.contains((int) cx, (int) cy)) closeOverlay(); // ernaast geklikt
+            else if (overlayBox == null || !overlayBox.getGlobalVisibleRect(r) || !r.contains((int) cx, (int) cy)) closeOverlay(); // clicked next to it
             return true;
         }
         switch (k) {
@@ -2566,13 +2572,13 @@ public class TvActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
-    /** Typen start meteen een zoekopdracht. Android levert het teken volgens de ingestelde AZERTY-indeling. */
+    /** Typing starts a search right away. Android supplies the character according to the AZERTY layout that is set. */
     private boolean type(KeyEvent e) {
         if (e.isCtrlPressed() || e.isMetaPressed()
                 || (e.getMetaState() & KeyEvent.META_ALT_LEFT_ON) != 0) return false;
         int c = e.getUnicodeChar();
         if (c == 0) return false;
-        if ((c & KeyCharacterMap.COMBINING_ACCENT) != 0) { // ^ en ¨ op AZERTY
+        if ((c & KeyCharacterMap.COMBINING_ACCENT) != 0) { // ^ and ¨ on AZERTY
             deadKey = c & KeyCharacterMap.COMBINING_ACCENT_MASK;
             return true;
         }
@@ -2588,7 +2594,7 @@ public class TvActivity extends Activity {
         return true;
     }
 
-    /** Getypt op de gsm: wist eerst del tekens en zoekt dan verder. */
+    /** Typed on the phone: first erases del characters and then searches on. */
     void typeFromPhone(int del, String s) {
         active();
         if (overlay != null || splash != null || zoom != null) return;
@@ -2624,7 +2630,7 @@ public class TvActivity extends Activity {
         return true;
     }
 
-    /** Staat de focus op een letter van het zoekscherm? */
+    /** Is the focus on a letter of the search screen? */
     private boolean onLetter() {
         if (tab != SEARCH || overlay != null) return false;
         int lane = nav.laneOf(focused());
@@ -2640,7 +2646,7 @@ public class TvActivity extends Activity {
         say(on ? t("joystick.nowMouse") : t("joystick.nowArrows"));
     }
 
-    /** View en Menu samen drie seconden ingedrukt: altijd terug naar de standaardindeling. */
+    /** View and Menu held together for three seconds: always back to the default layout. */
     private void rescue(int k, boolean down) {
         if (k == KeyEvent.KEYCODE_BUTTON_SELECT) viewHeld = down;
         else if (k == KeyEvent.KEYCODE_BUTTON_START) menuHeld = down;
@@ -2677,7 +2683,7 @@ public class TvActivity extends Activity {
 
     @Override public void onBackPressed() { back(); }
 
-    /** Terug sluit nooit het startscherm zelf. */
+    /** Back never closes the home screen itself. */
     private void back() {
         if (asking) return;
         mouse = false;
@@ -2697,7 +2703,7 @@ public class TvActivity extends Activity {
         f.requestFocus();
     }
 
-    // Voor de tests.
+    // For the tests.
     List<App> appsForTest() { return apps; }
     int tabForTest() { return tab; }
     String queryForTest() { return query; }

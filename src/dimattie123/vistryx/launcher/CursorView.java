@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -8,12 +8,12 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.View;
 
-/** Muispijl voor de joystick. */
+/** Pointer for the joystick. */
 final class CursorView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path arrow = new Path();
     private final int size;
-    /** De laag zonder venster waarin deze pijl staat, of null. */
+    /** The layer without a window that this pointer is in, or null. */
     SurfaceLayer on;
 
     int size() { return size; }
@@ -31,7 +31,7 @@ final class CursorView extends View {
     }
 
     void at(float x, float y) {
-        float o = 2 * size / 26f; // de punt van de pijl
+        float o = 2 * size / 26f; // the tip of the pointer
         setTranslationX(x - o);
         setTranslationY(y - o);
         if (on != null) on.at(x - o, y - o);

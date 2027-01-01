@@ -1,11 +1,11 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
 import android.content.Context;
 import android.content.res.Configuration;
 
-/** Kleuren van de menu's en het schermtoetsenbord. */
+/** Colours of the menus and the on-screen keyboard. */
 final class Theme {
     static final int DARK = 0, LIGHT = 1, AUTO = 2;
 

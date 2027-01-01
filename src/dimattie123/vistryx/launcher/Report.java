@@ -1,4 +1,4 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
@@ -31,9 +31,9 @@ import java.util.ArrayDeque;
 import java.util.Locale;
 
 /**
- * Wat dit toestel over DeX vertelt, om VISTRYX TV op andere toestellen te laten werken. Er vertrekt niets vanzelf: je leest
- * het en deelt het zelf. Het rapport is in het Engels, omdat ook anderen het invullen. Geen namen van apps of schermen,
- * geen toestel-id's en niets wat je typt.
+ * What this device tells about DeX, to make VISTRYX TV work on other devices. Nothing leaves by itself: you read it and
+ * share it yourself. The report is in English, because others fill it in too. No names of apps or screens, no device
+ * ids and nothing of what you type.
  */
 public final class Report extends Activity {
     private static final int LINES = 80, LONGEST = 2000;
@@ -47,7 +47,7 @@ public final class Report extends Activity {
         LOG.add(SystemClock.uptimeMillis() / 1000 + "s " + s);
     }
 
-    /** Welk scherm van het systeem kwam vooraan? Van gewone apps noteren we enkel dat het een app was. */
+    /** Which screen of the system came to the front? Of ordinary apps we only note that it was an app. */
     static void front(Context c, int display, String pkg, String cls, boolean desktop) {
         if (display == Display.DEFAULT_DISPLAY && !desktop) return;
         boolean known = pkg.equals(c.getPackageName()) || pkg.equals("com.android.systemui") || pkg.equals("com.android.settings")
@@ -56,10 +56,10 @@ public final class Report extends Activity {
         log("window on display " + display + ": " + (known ? pkg + "/" + cls : "an app") + (desktop ? " (desktop)" : ""));
     }
 
-    /** Startschermen van Samsung en Google mogen met naam in het rapport; een ander startscherm koos je zelf, dus dat noemen we niet. */
+    /** Home screens of Samsung and Google may be named in the report; you chose another home screen yourself, so we don't name that. */
     private static boolean maker(String pkg) { return pkg.matches("(com\\.sec|com\\.samsung|com\\.android|com\\.google|dimattie123)\\..*"); }
 
-    /** Deze blijven staan, ook als het log intussen vol is. */
+    /** These stay, also if the log is full in the meantime. */
     private static String full = "not asked", app = "none opened yet", intro = "not played yet", pointer = "none yet", phone = "not connected yet";
     static synchronized void full(String s) { full = s; log("full screen: " + s); }
     static synchronized void app(String s) { app = s; log(s); }
@@ -69,7 +69,7 @@ public final class Report extends Activity {
 
     private static boolean watching;
 
-    /** Bewaart waar de app vastliep, zonder de melding zelf, want daar kan een naam in staan. */
+    /** Keeps where the app crashed, without the message itself, because that can contain a name. */
     static void watch(Context any) {
         if (watching) return;
         watching = true;
@@ -77,7 +77,7 @@ public final class Report extends Activity {
         final Thread.UncaughtExceptionHandler was = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread t, Throwable e) {
-                try { c.getSharedPreferences("rapport", 0).edit().putString("crash", About.version(c) + ", " + crash(e)).commit(); } catch (RuntimeException x) { /* dan zonder */ }
+                try { c.getSharedPreferences("rapport", 0).edit().putString("crash", About.version(c) + ", " + crash(e)).commit(); } catch (RuntimeException x) { /* then without */ }
                 if (was != null) was.uncaughtException(t, e);
             }
         });
@@ -93,7 +93,7 @@ public final class Report extends Activity {
         return b.toString();
     }
 
-    /** Waarom Android ons de laatste keren stopte. */
+    /** Why Android stopped us the last few times. */
     private static String exits(Context c) {
         if (Build.VERSION.SDK_INT < 30) return "unknown before Android 11";
         StringBuilder b = new StringBuilder();
@@ -134,13 +134,13 @@ public final class Report extends Activity {
         log(b.toString());
     }
 
-    /** Een ander beeldsignaal maakt een tv even zwart. */
+    /** Another video signal makes a TV black for a moment. */
     static void changed(Context c, int id) {
         Display d = c.getSystemService(DisplayManager.class).getDisplay(id);
         if (d != null) log("display changed: " + display(c, d) + " mode=" + d.getMode().getModeId());
     }
 
-    /** Hoe groot ons tv-scherm werkelijk is en welke balken er nog staan. */
+    /** How big our TV screen really is and which bars are still there. */
     @SuppressWarnings("deprecation")
     static void window(Activity a) {
         View v = a.getWindow().getDecorView();
@@ -154,7 +154,7 @@ public final class Report extends Activity {
                 + "\n  " + anonymous(a.getResources().getConfiguration());
     }
 
-    /** Zonder de provider, het land en de talen van het toestel: het rapport komt openbaar te staan. */
+    /** Without the provider, the country and the languages of the device: the report becomes public. */
     static String anonymous(android.content.res.Configuration of) {
         android.content.res.Configuration f = new android.content.res.Configuration(of);
         f.mcc = f.mnc = 0;
@@ -214,19 +214,19 @@ public final class Report extends Activity {
         return b.toString();
     }
 
-    /** Wat er gekopieerd of gedeeld wordt: eerst de eigen woorden, dan het rapport, zo dat GitHub het netjes toont. */
+    /** What is copied or shared: first your own words, then the report, in a way that GitHub shows it neatly. */
     static String all(String note, String report) {
         note = note.trim();
         return "### What went wrong\n" + (note.isEmpty() ? "(nothing written)" : note) + "\n\n### Report\n```\n" + report.trim() + "\n```\n";
     }
 
-    /** Een taalfout: welke taal, de eigen woorden en enkel de versie van de app. De rest van het rapport helpt daar niet bij. */
+    /** A language mistake: which language, your own words and only the version of the app. The rest of the report doesn't help there. */
     static String language(String note, String report) {
         note = note.trim();
         return "### Language mistake\nLanguage: " + dimattie123.vistryx.link.Language.NAMES[dimattie123.vistryx.link.Language.index()] + "\n\n" + (note.isEmpty() ? "(nothing written)" : note) + "\n\n### Report\n```\n" + brief(report) + "\n```\n";
     }
 
-    /** De naam en de versie van de app: de eerste twee regels. */
+    /** The name and the version of the app: the first two lines. */
     private static String brief(String report) { return report.substring(0, report.indexOf('\n', report.indexOf('\n') + 1)).trim(); }
 
     private boolean shared, open;
@@ -239,7 +239,7 @@ public final class Report extends Activity {
     }
 
     @Override protected void onDestroy() {
-        // Al doorgegeven: het volgende rapport begint weer leeg.
+        // Already passed on: the next report starts empty again.
         if (shared && isFinishing()) kept().edit().remove("note").remove("language").apply();
         super.onDestroy();
     }
@@ -249,7 +249,7 @@ public final class Report extends Activity {
         show(false);
     }
 
-    /** Eén van de twee soorten meldingen. */
+    /** One of the two kinds of reports. */
     private RadioButton kind(String name, final boolean language, boolean now, Theme th) {
         RadioButton b = new RadioButton(this);
         b.setId(language ? 2 : 1);

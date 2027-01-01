@@ -1,12 +1,12 @@
-// Gemaakt door DiMattie123 · © 2026
+// Made by DiMattie123 · © 2026
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
-/** De kleuren van de app, donker of licht. Alles leest ze bij het tekenen of opbouwen, dus na een keuze volstaat opnieuw opbouwen. */
+/** The colours of the app, dark or light. Everything reads them while drawing or building, so after a choice building again is enough. */
 final class Look {
     static final int DARK = 0, LIGHT = 1, PHONE = 2;
 
-    /** on: tekst op een vlak in de kleur van text of accent. */
+    /** on: text on an area in the colour of text or accent. */
     static int bg, text, on, grey, card, accent, press, good, bad, pad, padHeld;
     static boolean light;
 
