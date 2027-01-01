@@ -223,7 +223,7 @@ Wil je de app gewoon gebruiken? Dan heb je dit niet nodig: haal ze bij [Releases
 
 ## Zelf bouwen
 
-Je hebt Linux nodig, maar geen Android Studio. De pakketten staan bovenaan in [build.sh](build.sh).
+Je hebt Linux nodig, maar geen Android Studio.
 
 1. Installeer de pakketten. Op Ubuntu 24.04, waar we dit getest hebben:
 

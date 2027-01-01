@@ -22,9 +22,10 @@ def walk(gr,a,v):
         dv=d.findtext('version')
         if not dv or '$' in dv: print('SKIP',d.findtext('groupId'),d.findtext('artifactId'),dv);continue
         walk(d.findtext('groupId'),d.findtext('artifactId'),dv)
-walk('org.robolectric','robolectric',R); walk('junit','junit','4.13.2')
+walk('org.robolectric','robolectric',R); walk('junit','junit','4.13.2'); walk('org.hamcrest','hamcrest-core','1.3')
 fs=[(g_,a,v) for (g_,a),v in seen.items()]
-fs+=[('org.robolectric','android-all','14-robolectric-10818077'),('org.robolectric','android-all-instrumented','14-robolectric-10818077-i7')]
+fs+=[('org.robolectric','android-all','14-robolectric-10818077'),('org.robolectric','android-all-instrumented','14-robolectric-10818077-i7'),('org.robolectric','android-all-instrumented','15-robolectric-12650502-i7')]
+os.makedirs('/tmp/lib',exist_ok=True)
 def dl(t):
     gr,a,v=t; o=f'/tmp/lib/{a}-{v}.jar'
     if os.path.exists(o): return

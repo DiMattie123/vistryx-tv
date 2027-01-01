@@ -223,7 +223,7 @@ Just want to use the app? Then you don't need any of this: get it from [Releases
 
 ## Build it yourself
 
-You need Linux. You don't need Android Studio. The packages are named at the top of [build.sh](build.sh).
+You need Linux. You don't need Android Studio.
 
 1. Install the packages. On Ubuntu 24.04, where we tested this:
 

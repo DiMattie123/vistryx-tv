@@ -4,6 +4,8 @@
 
 [Back to the project page](README.md) · **[Watch the installation video](video/VISTRYX-TV-installation-EN.mp4)** (2.5 minutes)
 
+The videos and pictures were made with Beta 21. Beta 22 works the same. Only the file names now end in 22.
+
 VISTRYX TV Beta gives Samsung DeX on your TV a home screen that you control with a controller, mouse, keyboard or phone. Look up your device below and open only the steps that go with it.
 
 Good to know: some banking apps may block themselves while this app is installed. This is probably because of the Accessibility service: Android lets such a service see what is on the screen, and some banking apps are strict about that. VISTRYX TV needs it for certain functions in DeX, such as OK in YouTube, full screen and closing apps. It doesn’t save what is on your screen or send it anywhere. If your banking app blocks itself, uninstall VISTRYX TV.

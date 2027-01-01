@@ -4,6 +4,8 @@
 
 [Terug naar de projectpagina](LEESMIJ.nl.md) · **[Bekijk de installatievideo](video/VISTRYX-TV-installatie-NL.mp4)** (2,5 minuten)
 
+De video’s en foto’s zijn gemaakt met Beta 21. Beta 22 werkt hetzelfde. Enkel de bestandsnamen eindigen nu op 22.
+
 VISTRYX TV Beta geeft Samsung DeX op je tv een startscherm dat je met een controller, muis, toetsenbord of gsm bedient. Zoek hieronder je toestel op en open enkel het stappenplan dat erbij hoort.
 
 Goed om te weten: sommige bank-apps kunnen zichzelf blokkeren zolang deze app geïnstalleerd is. Dat komt waarschijnlijk door de toegankelijkheidsdienst: Android laat zo’n dienst zien wat er op het scherm staat, en sommige bank-apps zijn daar streng op. VISTRYX TV heeft de dienst nodig voor bepaalde functies in DeX, zoals OK in YouTube, volledig scherm en apps sluiten. De app bewaart niet wat er op je scherm staat en stuurt het nergens naartoe. Blokkeert je bank-app zichzelf, verwijder VISTRYX TV dan.
