@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.app.Activity;
 import dimattie123.vistryx.link.Video;
@@ -73,7 +73,7 @@ public final class RemoteActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         dp = getResources().getDisplayMetrics().density;
-        dimattie123.vistryx.link.Taal.start(this);
+        dimattie123.vistryx.link.Language.start(this);
         store = new Tablets(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
@@ -198,7 +198,7 @@ public final class RemoteActivity extends Activity {
     }
 
     private void look() {
-        Tik.on = store.tik();
+        Haptics.on = store.tik();
         int n = store.look();
         Look.set(n == Look.LIGHT || n == Look.PHONE && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES);
         setTheme(Look.light ? R.style.AppLight : R.style.App); // voor de vensters met een vraag
@@ -309,7 +309,7 @@ public final class RemoteActivity extends Activity {
     };
 
     private void told(String s) {
-        if (s.startsWith("lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Taal.CODES).contains(s.substring(5))) {
+        if (s.startsWith("lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Language.CODES).contains(s.substring(5))) {
             language(s.substring(5));
         } else if (s.startsWith("does ")) {
             does(s.substring(5));
@@ -416,15 +416,15 @@ public final class RemoteActivity extends Activity {
             @Override public void run() { store.volume(!keys); showSettings(); }
         }, null);
         card(t("Tegel in snelle instellingen"), t("Opent de afstandsbediening vanuit elke app"), new Runnable() { @Override public void run() { askTile(); } }, null);
-        card(t("Trillen bij aanraken"), Tik.on ? t("Aan, licht zoals bij typen") : t("Uit"), new Runnable() {
+        card(t("Trillen bij aanraken"), Haptics.on ? t("Aan, licht zoals bij typen") : t("Uit"), new Runnable() {
             @Override public void run() {
-                store.tik(!Tik.on);
-                Tik.on = store.tik();
+                store.tik(!Haptics.on);
+                Haptics.on = store.tik();
                 showSettings();
-                Tik.tap(root);
+                Haptics.tap(root);
             }
         }, null);
-        card(t("Taal van de app"), dimattie123.vistryx.link.Taal.NAMES[dimattie123.vistryx.link.Taal.index()] + (!store.langWish() ? "" : t("\nGaat ook in VISTRYX TV in zodra je verbindt")), new Runnable() {
+        card(t("Taal van de app"), dimattie123.vistryx.link.Language.NAMES[dimattie123.vistryx.link.Language.index()] + (!store.langWish() ? "" : t("\nGaat ook in VISTRYX TV in zodra je verbindt")), new Runnable() {
             @Override public void run() { askLanguage(); }
         }, null);
         card(t("Thema"), t(LOOKS[store.look()]), new Runnable() { @Override public void run() { askLook(); } }, null);
@@ -460,12 +460,12 @@ public final class RemoteActivity extends Activity {
 
     /** Enkel de taal van deze app en VISTRYX TV; die van de gsm zelf blijft zoals ze is. */
     private void askLanguage() {
-        new AlertDialog.Builder(this).setTitle(t("Taal van de app")).setSingleChoiceItems(dimattie123.vistryx.link.Taal.NAMES, dimattie123.vistryx.link.Taal.index(), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t("Taal van de app")).setSingleChoiceItems(dimattie123.vistryx.link.Language.NAMES, dimattie123.vistryx.link.Language.index(), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int n) {
                 d.dismiss();
-                String code = dimattie123.vistryx.link.Taal.CODES[n];
-                if (code.equals(dimattie123.vistryx.link.Taal.code())) return;
-                dimattie123.vistryx.link.Taal.set(RemoteActivity.this, code);
+                String code = dimattie123.vistryx.link.Language.CODES[n];
+                if (code.equals(dimattie123.vistryx.link.Language.code())) return;
+                dimattie123.vistryx.link.Language.set(RemoteActivity.this, code);
                 store.langWish(true); // tot de tablet hetzelfde zegt
                 if (conn != null && conn.up()) conn.send("set lang " + code);
                 showSettings();
@@ -475,11 +475,11 @@ public final class RemoteActivity extends Activity {
 
     /** De taal van de tablet, bij het verbinden en telkens ze daar verandert. */
     private void language(String code) {
-        String mine = dimattie123.vistryx.link.Taal.code();
+        String mine = dimattie123.vistryx.link.Language.code();
         if (store.langWish() && !code.equals(mine)) { conn.send("set lang " + mine); return; }
         boolean wished = store.langWish();
         store.langWish(false);
-        if (!code.equals(mine)) dimattie123.vistryx.link.Taal.set(this, code);
+        if (!code.equals(mine)) dimattie123.vistryx.link.Language.set(this, code);
         else if (!wished) return;
         if (page == SETTINGS) showSettings();
         else if (page == CHOOSE) showChoose();
@@ -500,13 +500,13 @@ public final class RemoteActivity extends Activity {
     }
 
     private void licences() {
-        StringBuilder b = new StringBuilder(t("Deze app: ")).append(dimattie123.vistryx.link.Eigen.about())
+        StringBuilder b = new StringBuilder(t("Deze app: ")).append(dimattie123.vistryx.link.AppLicense.about())
                 .append("\n\n").append(t("Pictogrammen: ")).append("Material Icons, Google, Apache License 2.0. ").append(t("Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan."))
                 .append("\n\n").append(t("Koppelen met je tv: ")).append("Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0.")
                 .append("\n\n").append(t("De volledige tekst van de licenties:")).append("\n\n");
-        for (String file : new String[] {"apache-2.0.txt", "eigen.txt"}) {
-            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenties/" + file), "UTF-8"))) {
-                for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.Eigen.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
+        for (String file : new String[] {"apache-2.0.txt", "app-license.txt"}) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenses/" + file), "UTF-8"))) {
+                for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.AppLicense.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
             } catch (java.io.IOException e) {
                 android.util.Log.w("VistryxRemote", "Geen licentietekst", e);
             }
@@ -599,7 +599,7 @@ public final class RemoteActivity extends Activity {
             l.addView(t);
             l.setContentDescription(t("{0} openen op tv", a.name));
             l.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View x) { Tik.tap(x); send("g " + a.id); }
+                @Override public void onClick(View x) { Haptics.tap(x); send("g " + a.id); }
             });
             row.addView(l, p);
         }
@@ -688,7 +688,7 @@ public final class RemoteActivity extends Activity {
         mark(l, mark, id, name);
         l.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View x) {
-                Tik.tap(x);
+                Haptics.tap(x);
                 if (!linked()) return;
                 if (!picks.remove(id)) picks.add(id);
                 mark(l, mark, id, name);
@@ -778,7 +778,7 @@ public final class RemoteActivity extends Activity {
         b.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { r.run(); }
         });
-        Tik.onDown(b);
+        Haptics.onDown(b);
         LinearLayout.LayoutParams p = row.getOrientation() == LinearLayout.HORIZONTAL ? lp(0, px(56), 1) : lp(px(60), 0, 1);
         p.setMargins(px(4), px(4), px(4), px(4));
         row.addView(b, p);
@@ -1014,7 +1014,7 @@ public final class RemoteActivity extends Activity {
             t.setGravity(Gravity.CENTER);
             t.setBackground(press(i == tab ? Look.text : 0, 22));
             t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tab(n); } });
-            Tik.onDown(t);
+            Haptics.onDown(t);
             l.addView(t, lp(0, px(44), 1));
         }
         root.addView(l, lp(-1, px(44), 0));
@@ -1076,7 +1076,7 @@ public final class RemoteActivity extends Activity {
         t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         l.addView(t, lp(-2, -2, 0));
         l.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { button(button); } });
-        Tik.onDown(l);
+        Haptics.onDown(l);
         LinearLayout.LayoutParams p = lp(-1, px(48), 0);
         p.setMargins(px(4), px(4), px(4), px(4));
         content.addView(l, p);
@@ -1112,7 +1112,7 @@ public final class RemoteActivity extends Activity {
             b.setContentDescription(t("Volledig scherm van de video"));
             b.setBackground(press(Look.padHeld, 16));
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { button("full"); } });
-            Tik.onDown(b);
+            Haptics.onDown(b);
             FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(px(48), px(48), Gravity.BOTTOM | Gravity.END);
             at.setMargins(0, 0, px(12), px(12));
             f.addView(b, at);

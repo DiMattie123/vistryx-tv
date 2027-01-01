@@ -15,9 +15,9 @@ import java.util.Map;
 
 /**
  * De taal van deze app, los van de taal van het toestel. De teksten staan in het Nederlands in de code;
- * assets/taal.txt heeft per regel het Nederlands, Engels, Frans, Spaans en Duits, gescheiden door tabs.
+ * assets/translations.txt heeft per regel het Nederlands, Engels, Frans, Spaans en Duits, gescheiden door tabs.
  */
-public final class Taal {
+public final class Language {
     public static final String[] CODES = {"nl", "en", "fr", "es", "de"};
     /** Elke taal in haar eigen naam: zo vind je ze altijd terug. */
     public static final String[] NAMES = {"Nederlands", "English", "Français", "Español", "Deutsch"};
@@ -27,7 +27,7 @@ public final class Taal {
     private static volatile Map<String, String> words = new HashMap<String, String>();
     private static boolean started;
 
-    private Taal() {}
+    private Language() {}
 
     /** De volgorde bij de vraag van de eerste keer: Engels eerst. */
     public static final int[] ORDER = {1, 0, 2, 3, 4};
@@ -51,7 +51,7 @@ public final class Taal {
     private static void use(Context c, String code) {
         int n = Math.max(0, Arrays.asList(CODES).indexOf(code));
         Map<String, String> m = new HashMap<String, String>();
-        if (n > 0) try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("taal.txt"), "UTF-8"))) {
+        if (n > 0) try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("translations.txt"), "UTF-8"))) {
             for (String l = r.readLine(); l != null; l = r.readLine()) {
                 String[] p = l.split("\t", -1);
                 if (p.length == CODES.length && !l.startsWith("#")) m.put(p[0].replace("\\n", "\n"), p[n].replace("\\n", "\n"));

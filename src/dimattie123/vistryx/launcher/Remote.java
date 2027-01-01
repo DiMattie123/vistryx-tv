@@ -88,7 +88,7 @@ final class Remote {
         name = Link.deviceName(c);
         assets = c.getAssets();
         try {
-            String[] v = new String(bytes("gsm-app.txt"), StandardCharsets.UTF_8).trim().split(" ");
+            String[] v = new String(bytes("phone-app.txt"), StandardCharsets.UTF_8).trim().split(" ");
             newestCode = Integer.parseInt(v[0]);
             newestName = v[1];
         } catch (IOException e) {
@@ -467,7 +467,7 @@ final class Remote {
                 @Override public void run() {
                     if (stopped) return;
                     if (!known) { prove(Client.this, s); return; }
-                    if (s.startsWith("set lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Taal.CODES).contains(s.substring(9))) {
+                    if (s.startsWith("set lang ") && java.util.Arrays.asList(dimattie123.vistryx.link.Language.CODES).contains(s.substring(9))) {
                         host.language(s.substring(9));
                     } else if (s.matches("version [0-9]{1,9} fixed")) {
                         // Deze gsm-app mag niets installeren, dus bieden we haar niets aan.
@@ -476,7 +476,7 @@ final class Remote {
                         Report.phone("version " + s.substring(8) + ", on board " + newestCode);
                         if (Integer.parseInt(s.substring(8)) < newestCode) text("newer " + newestName);
                     } else if (s.equals("update")) {
-                        try { send(Link.UPDATE, apkForTest != null ? apkForTest : bytes("gsm-app.apk")); }
+                        try { send(Link.UPDATE, apkForTest != null ? apkForTest : bytes("phone-app.apk")); }
                         catch (IOException e) { Log.w("Vistryx", "Gsm-app niet te lezen", e); }
                     } else host.command(s);
                 }

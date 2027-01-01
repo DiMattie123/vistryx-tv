@@ -2,22 +2,22 @@
 
 Known work that we have postponed. Nothing here is needed to use or build the apps. Remove an item when it is done.
 
-Paths are the ones in use when this was written (1 January 2027). If a file has moved, look for its new name: `gedeeld/` is planned to become `shared/`, and `gsm/` to become `phone/`.
+Paths are the ones in use when this was written (1 January 2027). If a file has moved, look for its new name.
 
 ## 1. Move the build and the tests to Gradle
 
-**Now:** there is no Gradle or Maven. `build.sh`, `gsm/build.sh` and `sim/build.sh` call `aapt2`, `javac`, `dalvik-exchange`, `zipalign` and `apksigner` themselves. The tests are ordinary JUnit and Robolectric tests, but `test/get.py` downloads their libraries and `test/runtest.sh` compiles and starts them.
+**Now:** there is no Gradle or Maven. `build.sh`, `phone/build.sh` and `sim/build.sh` call `aapt2`, `javac`, `dalvik-exchange`, `zipalign` and `apksigner` themselves. The tests are ordinary JUnit and Robolectric tests, but `test/get.py` downloads their libraries and `test/runtest.sh` compiles and starts them.
 
 **Why change:** Gradle does this work already, and Android contributors expect `./gradlew test` and a project that opens in Android Studio.
 
 **Keep in mind:**
 
-- There are three apps: the TV app (root), the phone app (`gsm/`) and the simulator (`sim/`). `gedeeld/` is shared code.
-- The simulator is built from the source and resources of both other apps, and merges the three `taal.txt` files. The first file that has a text wins.
-- The TV app contains the finished phone app as `assets/gsm-app.apk`, with its version in `assets/gsm-app.txt`. So the phone app has to be built first. `GSM_APK` can supply one that was already released.
+- There are three apps: the TV app (root), the phone app (`phone/`) and the simulator (`sim/`). `shared/` is shared code.
+- The simulator is built from the source and resources of both other apps, and merges the three `translations.txt` files. The first file that has a text wins.
+- The TV app contains the finished phone app as `assets/phone-app.apk`, with its version in `assets/phone-app.txt`. So the phone app has to be built first. `GSM_APK` can supply one that was already released.
 - The package in the source differs from the installed app ID, for example `dimattie123.vistryx.launcher` and `dimattie123.vistryx`. Keep the app IDs and the signing key the same, or updates stop working.
 - `ZONDER_DIENST=1` builds the TV app without the accessibility service.
-- `test/taal.py` has to keep running before every build.
+- `test/check_translations.py` has to keep running before every build.
 - Minimum Android version 26, target 34, Java 8 language level.
 - `test/stubs/androidx` holds stand-ins for AndroidX Test. They can probably go once the real library is a test dependency.
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
@@ -215,7 +215,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     @Override
     protected void onServiceConnected() {
         Report.watch(this);
-        dimattie123.vistryx.link.Taal.start(this);
+        dimattie123.vistryx.link.Language.start(this);
         store = new Store(this);
         closing = new Closing(this, store) {
             @Override boolean there(int window) { return seesWindows() && placeOf(window) != null; }
@@ -1646,7 +1646,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 return;
             }
         }
-        remote.language(dimattie123.vistryx.link.Taal.code());
+        remote.language(dimattie123.vistryx.link.Language.code());
         remote.does(Can.does(this));
         tellField();
     }
@@ -1706,8 +1706,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         @Override public boolean pinFailed() { return pinFailed && SetupActivity.open == null; }
 
         @Override public void language(String code) {
-            if (code.equals(dimattie123.vistryx.link.Taal.code())) return;
-            dimattie123.vistryx.link.Taal.set(DexHomeService.this, code);
+            if (code.equals(dimattie123.vistryx.link.Language.code())) return;
+            dimattie123.vistryx.link.Language.set(DexHomeService.this, code);
             updateRemote();
             TvActivity.languageChanged();
         }

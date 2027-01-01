@@ -4,16 +4,16 @@ VISTRYX TV Beta, VISTRYX TV Remote Beta en VISTRYX TV Simulatie
 Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 en 30 december 2026.
 VISTRYX TV is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
 
-Pictogrammen (res/drawable en gsm/res/drawable)
-  Material Icons, Google, Apache License 2.0, zie assets/licenties/apache-2.0.txt
+Pictogrammen (res/drawable en phone/res/drawable)
+  Material Icons, Google, Apache License 2.0, zie assets/licenses/apache-2.0.txt
   https://github.com/google/material-design-icons
-  Aangepast: gsm/res/drawable/ic_play.xml, samengesteld uit play_arrow en pause.
+  Aangepast: phone/res/drawable/ic_play.xml, samengesteld uit play_arrow en pause.
 
 Achtergrond 9 Blauwe planeet (bg9.jpg, live9_*)
   NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon.
   City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC).
   De beelden komen uit https://github.com/franky-adl/threejs-earth, die NASA als bron vermeldt; van de code daar is niets gebruikt.
-  Image files taken from threejs-earth, Copyright (c) 2023 franky-adl, MIT License. Tekst: assets/licenties/mit.txt
+  Image files taken from threejs-earth, Copyright (c) 2023 franky-adl, MIT License. Tekst: assets/licenses/mit.txt
   https://www.nasa.gov/nasa-brand-center/images-and-media/ : in de VS niet auteursrechtelijk beschermd, NASA noemen, geen goedkeuring door NASA suggereren.
 
 Achtergronden 2 Avondbergen, 6 Noorderlicht, 7 Sterrennacht, 8 Bergmeer, 10 Ochtendmist (bgN.jpg, live6_*, live7_1, live8_*)
@@ -27,16 +27,16 @@ Achtergronden 2 Avondbergen, 6 Noorderlicht, 7 Sterrennacht, 8 Bergmeer, 10 Ocht
 Achtergronden 1 Maanlicht, 3 Duinen, 4 Nevelbos, 5 Zijde: eigen werk.
 
 Ruis in de bewegende achtergronden 6, 8 en 9 (functie uit() in assets/live/*.frag)
-  Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License. Tekst: assets/licenties/mit.txt
+  Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License. Tekst: assets/licenses/mit.txt
 
 Koppelen van de gsm (Spake.java)
   Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0. Eigen Java, volgens die broncode.
 
 Geluid
-  Instrumenten in assets/geluid en res/raw/start_*.mp4: VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0,
+  Instrumenten in assets/ambient en res/raw/start_*.mp4: VSCO 2 Community Edition, Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0,
   https://github.com/sgossner/VSCO-2-CE
   Een deel van de opnames in start_*.mp4 kwam via het pakket tiny-orchestra 0.2.0, ook CC0 1.0.
-  assets/bediening (zacht): eigen werk.
+  assets/controls (zacht): eigen werk.
 
 Logo, pictogrammen van de apps en opstartanimatie: eigen werk, op de letters en de instrumenten na.
 

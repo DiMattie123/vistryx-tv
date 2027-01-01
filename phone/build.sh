@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}"
-. ../tools/sleutel.sh
+. ../tools/signing-key.sh
 VERSION_CODE=${VERSION_CODE:-22} VERSION_NAME=${VERSION_NAME:-beta-22}
 rm -rf out && mkdir -p out/gen out/classes
 aapt2 compile --dir res -o out/res.zip
@@ -14,7 +14,7 @@ aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --min-sdk-
 aapt2 link -I "$ANDROID_JAR" --manifest AndroidManifest.xml -A assets --java out/gen --rename-manifest-package dimattie123.vistryx.remote --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
-  $(find src ../gedeeld out/gen -name '*.java')
+  $(find src ../shared out/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
 cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)

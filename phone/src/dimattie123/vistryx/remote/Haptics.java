@@ -7,10 +7,10 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /** Lichte trilling bij het aanraken: dezelfde die Android voor een toets van het toetsenbord gebruikt. Te kiezen bij Instellingen. */
-final class Tik {
+final class Haptics {
     static boolean on = true;
 
-    private Tik() {}
+    private Haptics() {}
 
     static void tap(View v) { if (on) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }
 

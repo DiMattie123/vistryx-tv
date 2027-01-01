@@ -15,7 +15,7 @@ vec2 beeld() {
 }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 float golf(float n, float fase) { return sin(fase + n * R * u_t); }
-// Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License, see licenties/mit.txt
+// Noise function after 'Hash without Sine', Copyright (c) 2014 David Hoskins, MIT License, see licenses/mit.txt
 void uit(vec3 c) {                             // naar scherm, met ruis tegen kleurbanden
   vec2 g = fract(gl_FragCoord.xy * vec2(0.1031, 0.1030)); 
   float a = dot(g, g.yx + 33.33); g += a; float n = fract((g.x + g.y) * g.x * 7.13 + a);

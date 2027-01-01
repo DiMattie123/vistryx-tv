@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -67,7 +67,7 @@ final class About {
     /** Onze eigen licentie, en wat van anderen is. De namen en vaste zinnen staan zoals de makers ze vragen, dus die vertalen we niet; zie ook COPYRIGHT.txt. */
     static String[][] credits() {
         return new String[][] {
-            {t("Deze app: "), dimattie123.vistryx.link.Eigen.about()},
+            {t("Deze app: "), dimattie123.vistryx.link.AppLicense.about()},
             {t("Achtergrond Blauwe planeet: "), "NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon. "
                 + "City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC). "
                 + "Image files taken from threejs-earth, Copyright (c) 2023 franky-adl, MIT License."},
@@ -85,12 +85,12 @@ final class About {
     }
 
     /** De teksten van de MIT-licentie, de Apache-licentie en onze eigen licentie. */
-    static String licence(Context c) { return text(c, "mit.txt") + "\n\n" + text(c, "apache-2.0.txt") + "\n\n" + text(c, "eigen.txt"); }
+    static String licence(Context c) { return text(c, "mit.txt") + "\n\n" + text(c, "apache-2.0.txt") + "\n\n" + text(c, "app-license.txt"); }
 
     private static String text(Context c, String file) {
         StringBuilder b = new StringBuilder();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("licenties/" + file), "UTF-8"))) {
-            for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.Eigen.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("licenses/" + file), "UTF-8"))) {
+            for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.AppLicense.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
         } catch (IOException e) {
             Log.w("Vistryx", "Geen licentietekst", e);
         }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -43,7 +43,7 @@ final class TouchView extends View {
     private final Runnable hold = new Runnable() {
         @Override public void run() {
             held = true;
-            Tik.hold(TouchView.this);
+            Haptics.hold(TouchView.this);
             out.send("l");
         }
     };
@@ -98,7 +98,7 @@ final class TouchView extends View {
                 removeCallbacks(hold);
                 if (dragging) out.send("u");
                 else if (!held && !moved && !scrolling && e.getEventTime() - downAt < TAP) {
-                    Tik.tap(this);
+                    Haptics.tap(this);
                     out.send("c");
                     tapAt = e.getEventTime();
                 }

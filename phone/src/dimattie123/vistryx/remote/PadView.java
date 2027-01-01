@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.remote;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -34,7 +34,7 @@ final class PadView extends View {
     private final Runnable again = new Runnable() {
         @Override public void run() {
             if (held < 0) return;
-            if (held == 4) { menu = true; Tik.hold(PadView.this); out.press("menu"); return; }
+            if (held == 4) { menu = true; Haptics.hold(PadView.this); out.press("menu"); return; }
             out.press(NAMES[held]);
             postDelayed(this, REPEAT);
         }
@@ -54,7 +54,7 @@ final class PadView extends View {
             if (held < 0) return false;
             getParent().requestDisallowInterceptTouchEvent(true);
             menu = false;
-            Tik.tap(this);
+            Haptics.tap(this);
             if (held < 4) out.press(NAMES[held]);
             postDelayed(again, held == 4 ? HOLD : FIRST);
         } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {

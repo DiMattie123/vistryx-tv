@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -16,7 +16,7 @@ import android.view.WindowInsets;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import dimattie123.vistryx.link.Taal;
+import dimattie123.vistryx.link.Language;
 import dimattie123.vistryx.remote.RemoteActivity;
 
 /** Kies een toestel en bekijk de schermen van VISTRYX TV en de afstandsbediening zoals ze zich daar aanpassen. Zonder DeX, dienst of netwerk. */
@@ -26,7 +26,7 @@ public final class SimActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Taal.start(this);
+        Language.start(this);
         final ScrollView s = new ScrollView(this);
         s.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @SuppressWarnings("deprecation")
@@ -68,10 +68,10 @@ public final class SimActivity extends Activity {
         });
         button(t("Afstandsbediening bekijken"), RemoteActivity.class);
 
-        card(t("Taal"), Taal.NAMES[Taal.index()], new Runnable() {
+        card(t("Taal"), Language.NAMES[Language.index()], new Runnable() {
             @Override public void run() {
-                new AlertDialog.Builder(SimActivity.this).setTitle(t("Taal")).setSingleChoiceItems(Taal.NAMES, Taal.index(), new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int n) { d.dismiss(); Taal.set(SimActivity.this, Taal.CODES[n]); fill(); }
+                new AlertDialog.Builder(SimActivity.this).setTitle(t("Taal")).setSingleChoiceItems(Language.NAMES, Language.index(), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int n) { d.dismiss(); Language.set(SimActivity.this, Language.CODES[n]); fill(); }
                 }).show();
             }
         });

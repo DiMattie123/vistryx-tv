@@ -70,13 +70,13 @@ public class PhoneTest {
             public void command(String l) { cmd.add(l); }
             public void clients(String n) { if (n != null) joined++; }
             public void pin(String n, String p) { pin = p; }
-            public void language(String c) { spoken.add(c); dimattie123.vistryx.link.Taal.set(org.robolectric.RuntimeEnvironment.getApplication(), c); tv.language(c); }
+            public void language(String c) { spoken.add(c); dimattie123.vistryx.link.Language.set(org.robolectric.RuntimeEnvironment.getApplication(), c); tv.language(c); }
         });
         tv.field(0);
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn gsm");
     }
 
-    void language(int n) { tap(dimattie123.vistryx.link.Taal.t("Taal van de app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
+    void language(int n) { tap(dimattie123.vistryx.link.Language.t("Taal van de app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
     interface Look { void at(String page) throws Exception; }
     /** Langs elke pagina van de app, zonder tablet. */
     void pages(Look l) throws Exception {
@@ -87,28 +87,28 @@ public class PhoneTest {
         for (String p : new String[] {"Muis", "Typen", "Apps", "Apps kiezen"}) { tap(tr(p)); l.at(p); }
         ac.pause().stop().destroy();
     }
-    static String tr(String s) { return dimattie123.vistryx.link.Taal.t(s); }
+    static String tr(String s) { return dimattie123.vistryx.link.Language.t(s); }
 
     @Test public void nothingForgottenInTranslation() throws Exception {
         TvTest.fakeLanguage(); final java.util.Set<String> left = new java.util.TreeSet<String>();
         pages(new Look() { public void at(String p) {
             TvTest.texts(a.getWindow().getDecorView(), left); if (dialog() != null) TvTest.texts(dialog().getWindow().getDecorView(), left);
         } });
-        dimattie123.vistryx.link.Taal.set(ctx, "nl"); for (String s : left) System.out.println("ZONDER " + s);
+        dimattie123.vistryx.link.Language.set(ctx, "nl"); for (String s : left) System.out.println("ZONDER " + s);
     }
     void fits(final String code) throws Exception {
-        dimattie123.vistryx.link.Taal.set(RuntimeEnvironment.getApplication(), code); final java.util.Set<String> out = new java.util.TreeSet<String>();
+        dimattie123.vistryx.link.Language.set(RuntimeEnvironment.getApplication(), code); final java.util.Set<String> out = new java.util.TreeSet<String>();
         pages(new Look() { public void at(String p) throws Exception { shot("gsm-" + code + "-" + p.replace(" ", "")); TvTest.cut(a.getWindow().getDecorView(), out); } });
-        dimattie123.vistryx.link.Taal.set(ctx, "nl"); for (String s : out) System.out.println("AFGEKAPT " + code + " " + s);
+        dimattie123.vistryx.link.Language.set(ctx, "nl"); for (String s : out) System.out.println("AFGEKAPT " + code + " " + s);
     }
-    @Test public void fitsAll() throws Exception { for (String c : dimattie123.vistryx.link.Taal.CODES) fits(c); }
+    @Test public void fitsAll() throws Exception { for (String c : dimattie123.vistryx.link.Language.CODES) fits(c); }
 
     /** De eerste keer: Engels, met de vraag welke taal je wil. */
     @Test public void firstLanguage() throws Exception {
-        ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("taal", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.vistryx.link.Taal.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false);
-        ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); assertEquals("en", dimattie123.vistryx.link.Taal.code()); assertNotNull(find("Settings")); shot("p-taalvraag"); android.app.AlertDialog q = dialog(); assertNotNull(q);
+        ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("taal", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false);
+        ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); assertEquals("en", dimattie123.vistryx.link.Language.code()); assertNotNull(find("Settings")); shot("p-taalvraag"); android.app.AlertDialog q = dialog(); assertNotNull(q);
         android.widget.ListView l = q.getListView(); assertEquals(5, l.getAdapter().getCount()); l.performItemClick(l.getAdapter().getView(4, null, l), 4, 4); q.getButton(-1).performClick(); idle(); a = ac.get(); idle();
-        assertEquals("de", dimattie123.vistryx.link.Taal.code()); assertNotNull(find("Einstellungen")); assertFalse("de tv beslist bij het verbinden", ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false)); dimattie123.vistryx.link.Taal.set(ctx, "nl");
+        assertEquals("de", dimattie123.vistryx.link.Language.code()); assertNotNull(find("Einstellungen")); assertFalse("de tv beslist bij het verbinden", ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false)); dimattie123.vistryx.link.Language.set(ctx, "nl");
     }
 
     /** Elke gsm met elk toestel met DeX, oud en nieuw door elkaar: koppelen met pincode, wat het toestel kan, een opdracht en de taal. */
@@ -117,7 +117,7 @@ public class PhoneTest {
         try {
             for (int dex : new int[] {26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37}) for (int gsm : new int[] {26, 29, 31, 36, 37}) {
                 String who = "gsm " + gsm + " met DeX op " + dex; Can.sdk = dex; Can.second = dex >= 27; dimattie123.vistryx.remote.PhoneForTest.sdk(gsm); pin = null; cmd.clear(); spoken.clear();
-                for (String n : new String[] {"remote", "tv", "geheim"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.vistryx.link.Taal.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneForTest.local();
+                for (String n : new String[] {"remote", "tv", "geheim"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.vistryx.link.Language.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneForTest.local();
                 ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); wait(who + " gevonden", new Ok() { public boolean yes() { return find("Mijn tablet: ") != null; } }); if (find("Mijn tablet: Nieuw") != null) { tap("Mijn tablet: Nieuw");
                     wait(who + " pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin); } else fail(who + " was al gekoppeld");
                 wait(who + " verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle();
@@ -125,13 +125,13 @@ public class PhoneTest {
                 View pad = find("Pijltjes en OK"); touch(pad, 0, .5f, .5f, 0); touch(pad, 1, .5f, .5f, 50); wait(who + " OK", new Ok() { public boolean yes() { return cmd.contains("b ok"); } }); tv.language("de"); wait(who + " Duits", new Ok() { public boolean yes() { return find("Verbunden") != null; } });
                 ac.pause().stop().destroy(); tv.stop(); idle(); done++;
             }
-        } finally { Can.sdk = was; Can.second = second; dimattie123.vistryx.remote.PhoneForTest.sdk(phone); dimattie123.vistryx.link.Taal.set(ctx, "nl"); }
+        } finally { Can.sdk = was; Can.second = second; dimattie123.vistryx.remote.PhoneForTest.sdk(phone); dimattie123.vistryx.link.Language.set(ctx, "nl"); }
         assertEquals(55, done);
     }
 
     /** De taal gaat naar beide kanten mee, ook als ze zonder tablet gekozen is; die van het toestel blijft. */
     @Test public void languages() throws Exception {
-        ctx = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Taal.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
+        ctx = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Language.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
         st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneForTest.local(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
         wait("tablet", new Ok() { public boolean yes() { return find("Mijn tablet: Nieuw") != null; } }); tap("Mijn tablet: Nieuw");
         wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin);
@@ -143,11 +143,11 @@ public class PhoneTest {
         wait("wens vervuld", new Ok() { public boolean yes() { return !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
         // zonder verbinding gekozen: de tablet volgt bij het verbinden, ook al zegt hij eerst zijn eigen taal
         tv.stop(); final int w = joined; idle(); language(3); assertNotNull(find("Ajustes")); assertTrue(ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false));
-        a.onBackPressed(); idle(); spoken.clear(); tablet(); tv.language("fr"); dimattie123.vistryx.link.Taal.set(ctx, "es");
+        a.onBackPressed(); idle(); spoken.clear(); tablet(); tv.language("fr"); dimattie123.vistryx.link.Language.set(ctx, "es");
         for (int i = 0; i < 40 && joined == w; i++) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1)); Thread.sleep(50); }
         wait("Spaans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[es]") && !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
-        assertEquals("es", dimattie123.vistryx.link.Taal.code()); assertEquals(device, java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
-        dimattie123.vistryx.link.Taal.set(ctx, "nl"); ac.pause().stop().destroy(); tv.stop();
+        assertEquals("es", dimattie123.vistryx.link.Language.code()); assertEquals(device, java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
+        dimattie123.vistryx.link.Language.set(ctx, "nl"); ac.pause().stop().destroy(); tv.stop();
     }
 
     @Test public void wholeRoute() throws Exception {
@@ -262,7 +262,7 @@ public class PhoneTest {
     }
 
 
-    @org.junit.Before public void dutch() { dimattie123.vistryx.link.Taal.set(RuntimeEnvironment.getApplication(), "nl"); }
+    @org.junit.Before public void dutch() { dimattie123.vistryx.link.Language.set(RuntimeEnvironment.getApplication(), "nl"); }
 
     @Test public void addresses() {
         for (String s : new String[] {"192.168.0.25", " 10.0.0.4:8766 ", "172.20.1.1"}) assertTrue(s, PhoneForTest.address(s));

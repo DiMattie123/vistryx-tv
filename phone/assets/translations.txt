@@ -1,4 +1,4 @@
-# Nederlands, Engels, Frans, Spaans, Duits, gescheiden door tabs. test/taal.py controleert of er niets ontbreekt.
+# Nederlands, Engels, Frans, Spaans, Duits, gescheiden door tabs. test/check_translations.py controleert of er niets ontbreekt.
 Nieuw	New	Nouveau	Nuevo	Neu
 Je toestel met DeX brak het koppelen af. Probeer het opnieuw.	Your DeX device stopped the pairing. Try again.	L'appareil avec DeX a interrompu l'association. Réessayez.	El dispositivo con DeX interrumpió la vinculación. Inténtalo de nuevo.	Dein Gerät mit DeX hat das Koppeln abgebrochen. Versuche es erneut.
 Geen antwoord van 	No answer from 	Pas de réponse de 	Sin respuesta de 	Keine Antwort von 

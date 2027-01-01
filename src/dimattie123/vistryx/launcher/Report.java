@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -112,7 +112,7 @@ public final class Report extends Activity {
     private static String settings(Context c) {
         Store s = new Store(c);
         android.os.PowerManager p = c.getSystemService(android.os.PowerManager.class);
-        return "language " + dimattie123.vistryx.link.Taal.code() + ", open by itself " + s.auto() + ", startup animation " + s.intro() + ", background " + s.background() + ", phone remote " + s.remote()
+        return "language " + dimattie123.vistryx.link.Language.code() + ", open by itself " + s.auto() + ", startup animation " + s.intro() + ", background " + s.background() + ", phone remote " + s.remote()
                 + ", stick as mouse " + s.joystickMouse() + ", animations " + android.animation.ValueAnimator.areAnimatorsEnabled() + ", power saving " + (p != null && p.isPowerSaveMode());
     }
 
@@ -223,7 +223,7 @@ public final class Report extends Activity {
     /** Een taalfout: welke taal, de eigen woorden en enkel de versie van de app. De rest van het rapport helpt daar niet bij. */
     static String language(String note, String report) {
         note = note.trim();
-        return "### Language mistake\nLanguage: " + dimattie123.vistryx.link.Taal.NAMES[dimattie123.vistryx.link.Taal.index()] + "\n\n" + (note.isEmpty() ? "(nothing written)" : note) + "\n\n### Report\n```\n" + brief(report) + "\n```\n";
+        return "### Language mistake\nLanguage: " + dimattie123.vistryx.link.Language.NAMES[dimattie123.vistryx.link.Language.index()] + "\n\n" + (note.isEmpty() ? "(nothing written)" : note) + "\n\n### Report\n```\n" + brief(report) + "\n```\n";
     }
 
     /** De naam en de versie van de app: de eerste twee regels. */
@@ -235,7 +235,7 @@ public final class Report extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        dimattie123.vistryx.link.Taal.start(this);
+        dimattie123.vistryx.link.Language.start(this);
     }
 
     @Override protected void onDestroy() {

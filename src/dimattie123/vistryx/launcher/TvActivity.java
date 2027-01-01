@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -179,7 +179,7 @@ public class TvActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        dimattie123.vistryx.link.Taal.start(this);
+        dimattie123.vistryx.link.Language.start(this);
         Report.watch(this);
         store = new Store(this);
         pad = new Pad(padListener);
@@ -240,11 +240,11 @@ public class TvActivity extends Activity {
         Panel p = panel(t("Kies je taal"), null);
         p.small = true;
         p.note(t("Je kan dit later veranderen bij Instellingen > Systeem."));
-        for (int i : dimattie123.vistryx.link.Taal.ORDER) {
-            final String code = dimattie123.vistryx.link.Taal.CODES[i];
-            p.item(dimattie123.vistryx.link.Taal.NAMES[i], new Runnable() {
+        for (int i : dimattie123.vistryx.link.Language.ORDER) {
+            final String code = dimattie123.vistryx.link.Language.CODES[i];
+            p.item(dimattie123.vistryx.link.Language.NAMES[i], new Runnable() {
                 @Override public void run() {
-                    dimattie123.vistryx.link.Taal.set(TvActivity.this, code);
+                    dimattie123.vistryx.link.Language.set(TvActivity.this, code);
                     DexHomeService.refresh();
                     rebuildLanguage(); // gaat daarna verder met opstarten, zie build
                 }
@@ -484,7 +484,7 @@ public class TvActivity extends Activity {
         if (hasWindowFocus()) focused = true;
         askFull();
         DexHomeService.screenChanged();
-        if (!dimattie123.vistryx.link.Taal.chosen(this)) { if (!asking) askLanguage(); }
+        if (!dimattie123.vistryx.link.Language.chosen(this)) { if (!asking) askLanguage(); }
         else if (asking) rebuildLanguage(); // intussen op een ander scherm of op de gsm gekozen
         else introIfDue();
         move();
@@ -740,7 +740,7 @@ public class TvActivity extends Activity {
         loadBackground();
         rebuild();
         if (!asked) return;
-        if (!dimattie123.vistryx.link.Taal.chosen(this)) { askLanguage(); return; }
+        if (!dimattie123.vistryx.link.Language.chosen(this)) { askLanguage(); return; }
         if (front) introIfDue();
         handler.postDelayed(askService, 700);
     }

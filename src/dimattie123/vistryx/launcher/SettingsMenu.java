@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -773,7 +773,7 @@ final class SettingsMenu {
 
     private static String storage() {
         StatFs s = new StatFs(Environment.getDataDirectory().getPath());
-        return String.format(dimattie123.vistryx.link.Taal.locale(), "%.1f GB", s.getAvailableBytes() / 1e9) + t(" vrij");
+        return String.format(dimattie123.vistryx.link.Language.locale(), "%.1f GB", s.getAvailableBytes() / 1e9) + t(" vrij");
     }
 
     private void apps(int focus) {
@@ -873,11 +873,11 @@ final class SettingsMenu {
     private void language(int focus) {
         TvActivity.Panel p = a.panel(t("Taal van de app"), new Runnable() { @Override public void run() { system(1); } });
         p.note(t("Geldt voor VISTRYX TV en voor VISTRYX TV Remote op je gsm. De taal van je toestellen zelf verandert niet."));
-        for (int i = 0; i < dimattie123.vistryx.link.Taal.CODES.length; i++) {
+        for (int i = 0; i < dimattie123.vistryx.link.Language.CODES.length; i++) {
             final int n = i;
-            p.item(dimattie123.vistryx.link.Taal.NAMES[i] + (i == dimattie123.vistryx.link.Taal.index() ? "  ✓" : ""), new Runnable() {
+            p.item(dimattie123.vistryx.link.Language.NAMES[i] + (i == dimattie123.vistryx.link.Language.index() ? "  ✓" : ""), new Runnable() {
                 @Override public void run() {
-                    dimattie123.vistryx.link.Taal.set(a, dimattie123.vistryx.link.Taal.CODES[n]);
+                    dimattie123.vistryx.link.Language.set(a, dimattie123.vistryx.link.Language.CODES[n]);
                     DexHomeService.refresh(); // ook naar een verbonden gsm
                     a.rebuildLanguage(); // eerst het venster van de instellingen terug, daarin hoort deze pagina
                     a.toPane();
@@ -892,10 +892,10 @@ final class SettingsMenu {
     private void system(int focus) {
         TvActivity.Panel p = top(SYSTEM);
         p.item(t("Fysiek toetsenbord"), t("Kies hier Belgisch voor AZERTY"), android(Settings.ACTION_HARD_KEYBOARD_SETTINGS));
-        p.item(t("Taal van de app"), dimattie123.vistryx.link.Taal.NAMES[dimattie123.vistryx.link.Taal.index()], new Runnable() {
-            @Override public void run() { language(dimattie123.vistryx.link.Taal.index()); }
+        p.item(t("Taal van de app"), dimattie123.vistryx.link.Language.NAMES[dimattie123.vistryx.link.Language.index()], new Runnable() {
+            @Override public void run() { language(dimattie123.vistryx.link.Language.index()); }
         });
-        p.item(t("Taal van je toestel"), Locale.getDefault().getDisplayName(dimattie123.vistryx.link.Taal.locale()), android(Settings.ACTION_LOCALE_SETTINGS));
+        p.item(t("Taal van je toestel"), Locale.getDefault().getDisplayName(dimattie123.vistryx.link.Language.locale()), android(Settings.ACTION_LOCALE_SETTINGS));
         p.item(t("Datum en tijd"), null, android(Settings.ACTION_DATE_SETTINGS));
         p.item(t("Toegankelijkheid"), null, android(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         p.item(t("Software-update en info"), t("Android ") + Can.android() + ", " + Can.model(), android(Settings.ACTION_DEVICE_INFO_SETTINGS));

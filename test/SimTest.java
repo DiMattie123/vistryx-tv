@@ -60,7 +60,7 @@ public class SimTest {
 
     /** Met de vinger op het tandwiel, zoals op een gsm. */
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void gear() throws Exception {
-        android.content.Context c = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Taal.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
+        android.content.Context c = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Language.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
         TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start();
         View v = find(t.a.getWindow().getDecorView(), "Instellingen"); int[] at = new int[2]; v.getLocationInWindow(at); long now = android.os.SystemClock.uptimeMillis();
         for (int act : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) { MotionEvent e = MotionEvent.obtain(now, now + 60 * act, act, at[0] + v.getWidth() / 2f, at[1] + v.getHeight() / 2f, 0); e.setSource(InputDevice.SOURCE_TOUCHSCREEN); t.a.dispatchTouchEvent(e); idle(); }
@@ -75,13 +75,13 @@ public class SimTest {
     @Test public void firstLanguage() throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); TvTest.fresh(c); SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); assertNotNull(find(a.getWindow().getDecorView(), "VISTRYX TV Simulation"));
         AlertDialog q = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); android.widget.ListView l = q.getListView(); assertEquals(5, l.getAdapter().getCount()); l.performItemClick(l.getAdapter().getView(4, null, l), 4, 4); q.getButton(-1).performClick(); idle();
-        assertEquals("de", dimattie123.vistryx.link.Taal.code()); assertTrue(all(a), all(a).contains("Gerät mit DeX")); shot(a, "duits");
+        assertEquals("de", dimattie123.vistryx.link.Language.code()); assertTrue(all(a), all(a).contains("Gerät mit DeX")); shot(a, "duits");
     }
 
     @Test public void everyDevice() throws Exception {
-        assertTrue(RuntimeEnvironment.getApplication() instanceof SimApp); dimattie123.vistryx.link.Taal.set(RuntimeEnvironment.getApplication(), "nl");
+        assertTrue(RuntimeEnvironment.getApplication() instanceof SimApp); dimattie123.vistryx.link.Language.set(RuntimeEnvironment.getApplication(), "nl");
         SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); shot(a, "keuze");
-        tap(a, "Licenties"); String lic = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); for (String[] c : About.credits()) assertTrue(c[1], lic.contains(c[0] + c[1])); assertFalse(lic.contains("[yyyy]")); assertTrue(lic.contains("END OF TERMS")); assertTrue(lic.contains(dimattie123.vistryx.link.Eigen.NAME)); assertTrue(lic.contains("How to Apply These Terms")); org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss(); idle();
+        tap(a, "Licenties"); String lic = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); for (String[] c : About.credits()) assertTrue(c[1], lic.contains(c[0] + c[1])); assertFalse(lic.contains("[yyyy]")); assertTrue(lic.contains("END OF TERMS")); assertTrue(lic.contains(dimattie123.vistryx.link.AppLicense.NAME)); assertTrue(lic.contains("How to Apply These Terms")); org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss(); idle();
         int was = SimApp.dex(a);
         for (int n = 0; n < SimApp.DEX.length; n++) {
             SimApp.Device d = SimApp.DEX[n]; pick(a, SimApp.DEX[was].toString(), n); was = n; pick(a, "Bedient het toestel hierboven", n % SimApp.PHONES.length);
@@ -103,7 +103,7 @@ public class SimTest {
 
     /** Het tv-scherm met alle instellingen, op een oud en een nieuw toestel; er mag niets buiten de app openen. */
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void tvScreen() throws Exception {
-        android.content.Context c = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Taal.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
+        android.content.Context c = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Language.set(c, "nl"); new Store(c).intro(0); new Store(c).noticeSeen(true);
         for (int n : new int[] {0, 3, 9, 10}) {
             SimApp.prefs(c).edit().putInt("dex", n).commit(); SimApp.apply(c); TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start();
             t.key(KeyEvent.KEYCODE_ENTER); Intent s = t.started(); assertNull(String.valueOf(s), s);
@@ -115,8 +115,8 @@ public class SimTest {
     /** Elk toestel in elke taal: de schermen openen, er staat geen Nederlands meer in, en op de tv past alles in zijn vak. */
     void all(int from, int to) throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); new Store(c).intro(0); new Store(c).noticeSeen(true); int done = 0;
-        for (int n = from; n < to; n++) for (String code : dimattie123.vistryx.link.Taal.CODES) {
-            SimApp.prefs(c).edit().putInt("dex", n).putInt("gsm", n % SimApp.PHONES.length).commit(); SimApp.apply(c); dimattie123.vistryx.link.Taal.set(c, code); String who = SimApp.DEX[n] + " " + code;
+        for (int n = from; n < to; n++) for (String code : dimattie123.vistryx.link.Language.CODES) {
+            SimApp.prefs(c).edit().putInt("dex", n).putInt("gsm", n % SimApp.PHONES.length).commit(); SimApp.apply(c); dimattie123.vistryx.link.Language.set(c, code); String who = SimApp.DEX[n] + " " + code;
             ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " instellen", code, "VISTRYX TV instellen", sc.get()); sc.pause().stop().destroy();
             ActivityController<dimattie123.vistryx.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); idle(); check(who + " remote", code, null, rc.get()); rc.pause().stop().destroy();
             TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start(); Set<String> cut = new TreeSet<String>(); View root = t.a.getWindow().getDecorView();
@@ -126,7 +126,7 @@ public class SimTest {
         assertEquals((to - from) * 5, done);
     }
     static void check(String who, String code, String nl, Activity a) {
-        String s = all(a); assertTrue(who, s.length() > 20); if (nl != null) assertTrue(who + ": " + s, s.contains(dimattie123.vistryx.link.Taal.t(nl)));
+        String s = all(a); assertTrue(who, s.length() > 20); if (nl != null) assertTrue(who + ": " + s, s.contains(dimattie123.vistryx.link.Language.t(nl)));
         if (!code.equals("nl")) for (String w : new String[] {" het ", " een ", " niet ", " wordt ", " jouw ", " toestel "}) assertFalse(who + ": " + s, s.contains(w));
     }
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesOldest() throws Exception { all(0, 3); }

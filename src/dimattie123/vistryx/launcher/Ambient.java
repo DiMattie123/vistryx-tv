@@ -28,7 +28,7 @@ import java.util.List;
  * en komt terug als die zwijgt.
  */
 final class Ambient implements AudioManager.OnAudioFocusChangeListener {
-    static final String DIR = "geluid/";
+    static final String DIR = "ambient/";
     /** Na elke stilte van een andere app wachten we even: tussen twee nummers valt ook een stilte. */
     private static final int RETRY = 1500, AFTER_LOSS = 8000;
 
@@ -37,7 +37,7 @@ final class Ambient implements AudioManager.OnAudioFocusChangeListener {
         Kind(String file, String name, String about) { this.file = file; this.name = name; this.about = about; }
     }
 
-    /** De geluiden uit assets/geluid/index.txt: bestand=naam=uitleg. */
+    /** De geluiden uit assets/ambient/index.txt: bestand=naam=uitleg. */
     static List<Kind> kinds(Context c) {
         List<Kind> out = new ArrayList<Kind>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open(DIR + "index.txt"), "UTF-8"))) {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dimattie123.vistryx.launcher;
 
-import static dimattie123.vistryx.link.Taal.t;
+import static dimattie123.vistryx.link.Language.t;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -22,7 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
-import dimattie123.vistryx.link.Taal;
+import dimattie123.vistryx.link.Language;
 
 /** Eenmalig instellen, op de tablet of in DeX. */
 public class SetupActivity extends Activity {
@@ -33,7 +33,7 @@ public class SetupActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        Taal.start(this);
+        Language.start(this);
         store = new Store(this);
         ScrollView s = new ScrollView(this);
         s.setFillViewport(true);
@@ -316,17 +316,17 @@ public class SetupActivity extends Activity {
     /** Helemaal bovenaan, met een wereldbol en het Engels erbij: zo vind je ze ook als je de taal niet kan lezen. */
     private void language() {
         String s = t("Taal van de app");
-        button("\uD83C\uDF10  " + s + (Taal.index() == 1 ? "" : " (Language)") + ": " + Taal.NAMES[Taal.index()], new View.OnClickListener() {
+        button("\uD83C\uDF10  " + s + (Language.index() == 1 ? "" : " (Language)") + ": " + Language.NAMES[Language.index()], new View.OnClickListener() {
             @Override public void onClick(View v) { askLanguage(); }
         });
     }
 
     private void askLanguage() {
-        new AlertDialog.Builder(this).setTitle(t("Taal van de app")).setSingleChoiceItems(Taal.NAMES, Taal.index(), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t("Taal van de app")).setSingleChoiceItems(Language.NAMES, Language.index(), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int n) {
                 d.dismiss();
-                if (n == Taal.index()) return;
-                Taal.set(SetupActivity.this, Taal.CODES[n]);
+                if (n == Language.index()) return;
+                Language.set(SetupActivity.this, Language.CODES[n]);
                 languageChanged();
             }
         }).setNegativeButton(t("Annuleren"), null).show();

@@ -1,4 +1,4 @@
-# Nederlands, Engels, Frans, Spaans, Duits, gescheiden door tabs. test/taal.py controleert of er niets ontbreekt.
+# Nederlands, Engels, Frans, Spaans, Duits, gescheiden door tabs. test/check_translations.py controleert of er niets ontbreekt.
 Nieuw	New	Nouveau	Nuevo	Neu
 Maanlicht	Moonlight	Clair de lune	Luz de luna	Mondlicht
 Avondbergen	Evening mountains	Montagnes du soir	Montañas al anochecer	Abendberge

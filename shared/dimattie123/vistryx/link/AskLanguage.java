@@ -12,16 +12,16 @@ public final class AskLanguage {
 
     /** Doet niets als er al een taal gekozen is. Na de keuze loopt done. */
     public static void show(final Activity a, final Runnable done) {
-        if (Taal.chosen(a)) return;
-        String[] names = new String[Taal.ORDER.length];
-        for (int i = 0; i < names.length; i++) names[i] = Taal.NAMES[Taal.ORDER[i]];
+        if (Language.chosen(a)) return;
+        String[] names = new String[Language.ORDER.length];
+        for (int i = 0; i < names.length; i++) names[i] = Language.NAMES[Language.ORDER[i]];
         final int[] at = {0};
-        new AlertDialog.Builder(a).setTitle(Taal.t("Kies je taal")).setCancelable(false)
+        new AlertDialog.Builder(a).setTitle(Language.t("Kies je taal")).setCancelable(false)
                 .setSingleChoiceItems(names, 0, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int n) { at[0] = n; }
                 }).setPositiveButton("OK", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int n) {
-                        Taal.set(a, Taal.CODES[Taal.ORDER[at[0]]]);
+                        Language.set(a, Language.CODES[Language.ORDER[at[0]]]);
                         done.run();
                     }
                 }).show();

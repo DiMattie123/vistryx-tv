@@ -53,8 +53,8 @@
         android:label="@string/app_name"
         android:icon="@mipmap/icon5"
         android:allowBackup="true"
-        android:dataExtractionRules="@xml/uitwisseling"
-        android:fullBackupContent="@xml/uitwisseling_oud"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:resizeableActivity="true"
         android:theme="@style/Tv">
 

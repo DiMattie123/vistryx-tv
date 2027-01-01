@@ -19,14 +19,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Korte geluiden bij het bedienen van VISTRYX TV, zie assets/bediening. Eén druk is één geluid: van alles wat in dezelfde beurt
+ * Korte geluiden bij het bedienen van VISTRYX TV, zie assets/controls. Eén druk is één geluid: van alles wat in dezelfde beurt
  * gebeurt, klinkt enkel het belangrijkste. Vraagt geen audiofocus, zodat muziek gewoon doorspeelt.
  */
 final class Sounds {
     /** Van minst naar meest belangrijk. */
     static final int MOVE = 0, END = 1, TYPE = 2, OPEN = 3, BACK = 4, HOME = 5;
-    private static final String[] FILES = {"verplaats", "einde", "typen", "open", "terug", "thuis"};
-    private static final String DIR = "bediening/";
+    private static final String[] FILES = {"move", "end", "type", "open", "back", "home"};
+    private static final String DIR = "controls/";
     /** Bij ingedrukt houden of snel bewegen: zo vaak hoogstens. Aan het einde van een rij is één keer genoeg. */
     private static final int MOVE_GAP = 70, END_GAP = 600, DEMO_GAP = 550;
 
@@ -46,7 +46,7 @@ final class Sounds {
 
     private Sounds() {}
 
-    /** De stijlen uit assets/bediening/index.txt: id=naam=uitleg. */
+    /** De stijlen uit assets/controls/index.txt: id=naam=uitleg. */
     static List<Ambient.Kind> styles(Context c) {
         List<Ambient.Kind> out = new ArrayList<Ambient.Kind>();
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open(DIR + "index.txt"), "UTF-8"))) {

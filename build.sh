@@ -4,24 +4,24 @@
 # Bouwt VISTRYX TV (out/dex-tv.apk) zonder Android Studio.
 # Nodig op Ubuntu: apt install default-jdk aapt apksigner dalvik-exchange zipalign
 # ANDROID_JAR: android.jar van API 34 (of org.robolectric:android-all 14 van Maven Central)
-# KEYSTORE en KEYSTORE_PASS: je eigen sleutel. Zonder die twee maakt tools/sleutel.sh een proefsleutel op je computer (~/.vistryx).
+# KEYSTORE en KEYSTORE_PASS: je eigen sleutel. Zonder die twee maakt tools/signing-key.sh een proefsleutel op je computer (~/.vistryx).
 # Een app met een andere sleutel kan je niet over de uitgegeven app zetten; verwijder die dan eerst.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}"
-. ./tools/sleutel.sh
+. ./tools/signing-key.sh
 VERSION_CODE=${VERSION_CODE:-22} VERSION_NAME=${VERSION_NAME:-beta-22}
-python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
+python3 -I test/check_translations.py || { echo "Zet de ontbrekende vertalingen in assets/translations.txt of phone/assets/translations.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat VISTRYX TV ze kan aanbieden aan een gsm-app die zichzelf mag bijwerken. Sinds test-14 mag de gsm-app
 # dat niet meer en meldt ze "version <n> fixed"; laat dit staan voor als ze dat recht ooit terugkrijgt.
-bash gsm/build.sh
+bash phone/build.sh
 cp -r assets out/assets
 # GSM_APK: een al uitgegeven gsm-app die ongewijzigd meegaat.
-if [ -n "${GSM_APK:-}" ]; then cp "$GSM_APK" gsm/out/remote.apk; fi
-cp gsm/out/remote.apk out/assets/gsm-app.apk
-aapt2 dump badging out/assets/gsm-app.apk | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2/p" > out/assets/gsm-app.txt
-grep -qE '^[0-9]+ .+' out/assets/gsm-app.txt
+if [ -n "${GSM_APK:-}" ]; then cp "$GSM_APK" phone/out/remote.apk; fi
+cp phone/out/remote.apk out/assets/phone-app.apk
+aapt2 dump badging out/assets/phone-app.apk | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2/p" > out/assets/phone-app.txt
+grep -qE '^[0-9]+ .+' out/assets/phone-app.txt
 aapt2 compile --dir res -o out/res.zip
 # ZONDER_DIENST=1 laat de toegankelijkheidsdienst weg, voor toestellen waar Play Protect die blokkeert.
 MANIFEST=AndroidManifest.xml
@@ -37,7 +37,7 @@ aapt2 link -I "$ANDROID_JAR" --manifest $MANIFEST -A out/assets --java out/gen \
   --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -o out/base.apk out/res.zip
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp "$ANDROID_JAR" -d out/classes \
-  $(find src gedeeld out/gen -name '*.java')
+  $(find src shared out/gen -name '*.java')
 dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
 cp out/base.apk out/unaligned.apk
 (cd out && zip -q unaligned.apk classes.dex)

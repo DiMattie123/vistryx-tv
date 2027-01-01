@@ -82,7 +82,7 @@ final class App {
         for (Thread t : help) try { t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         if (!todo.isEmpty()) Tiles.tidy(c);
         for (App a : out) a.tv = tv(normal, forTv, a.component);
-        final Collator col = Collator.getInstance(dimattie123.vistryx.link.Taal.locale());
+        final Collator col = Collator.getInstance(dimattie123.vistryx.link.Language.locale());
         Collections.sort(out, new Comparator<App>() {
             @Override public int compare(App x, App y) { return col.compare(x.label, y.label); }
         });
@@ -101,7 +101,7 @@ final class App {
         List<String[]> out = new ArrayList<String[]>();
         for (String id : first) if (all.containsKey(id)) out.add(all.remove(id));
         List<String[]> rest = new ArrayList<String[]>(all.values());
-        final Collator col = Collator.getInstance(dimattie123.vistryx.link.Taal.locale());
+        final Collator col = Collator.getInstance(dimattie123.vistryx.link.Language.locale());
         Collections.sort(rest, new Comparator<String[]>() {
             @Override public int compare(String[] x, String[] y) { return col.compare(x[1], y[1]); }
         });

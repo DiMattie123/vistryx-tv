@@ -1,6 +1,6 @@
 # Gemaakt door DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Heeft elke tekst een vertaling? python3 -I test/taal.py [ontbrekend]: stopt met een fout als er iets ontbreekt of niet klopt."""
+"""Heeft elke tekst een vertaling? python3 -I test/check_translations.py [ontbrekend]: stopt met een fout als er iets ontbreekt of niet klopt."""
 import re, glob, sys, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 LIT = r'"(?:[^"\\\n]|\\.)*"'
@@ -19,10 +19,10 @@ def keys(files, extra):
             if l.count('=') == 2 and not l.startswith('#'): out += [x.strip() for x in l.split('=')[1:]]
     return list(dict.fromkeys(k for k in out if re.search('[A-Za-z]{2}', k)))
 LISTS = 'NAMES ABOUT ACTIONS LABELS SHORT SECTIONS CURVES STRENGTHS THEMES  EFFECT_NAMES TILES  TABS ROWS LOOKS APPS'.split()
-SHARED = [f for f in glob.glob('gedeeld/dimattie123/vistryx/link/*.java') if not f.endswith('Taal.java')]
-SETS = {'assets/taal.txt': (glob.glob('src/dimattie123/vistryx/**/*.java', recursive=True) + SHARED, ['assets/geluid/index.txt', 'assets/bediening/index.txt']),
-        'gsm/assets/taal.txt': (glob.glob('gsm/src/dimattie123/vistryx/remote/*.java') + SHARED, []),
-        'sim/assets/taal.txt': (glob.glob('sim/src/dimattie123/vistryx/launcher/*.java'), [])}
+SHARED = [f for f in glob.glob('shared/dimattie123/vistryx/link/*.java') if not f.endswith('/Language.java')]
+SETS = {'assets/translations.txt': (glob.glob('src/dimattie123/vistryx/**/*.java', recursive=True) + SHARED, ['assets/ambient/index.txt', 'assets/controls/index.txt']),
+        'phone/assets/translations.txt': (glob.glob('phone/src/dimattie123/vistryx/remote/*.java') + SHARED, []),
+        'sim/assets/translations.txt': (glob.glob('sim/src/dimattie123/vistryx/launcher/*.java'), [])}
 bad = 0
 for target, (files, extra) in SETS.items():
     have = {}
