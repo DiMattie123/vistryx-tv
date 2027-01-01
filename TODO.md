@@ -90,10 +90,105 @@ File, folder and class names are in English and the interface texts have English
 
 ## 9. Replace texts that are glued together from pieces
 
-About 50 keys end in `Prefix` or `Suffix`. They hold a piece of a sentence that the code joins to a value, for example `battery.levelPrefix` + `80` + `%` + `battery.chargerConnectedSuffix`. A translator cannot change the word order that way.
+**Ask DiMattie123 first:** this changes how texts are built in about 45 places, and the new sentences need a check in all five languages. See the questions at the end of this item.
 
-**Fix:** use one key with placeholders for the whole sentence, such as `Battery {0}%, charger connected`. `Language.t` already replaces `{0}` and `{1}`.
+**Now:** 49 keys end in `Prefix` or `Suffix`. They are not whole texts, but pieces of a sentence that the code joins to a value. Two of them, `about.namePrefix` and `appWindow.closedSuffix`, are not used at all (see item 11).
 
-## 10. Remove texts that nothing uses
+Example, in `BatteryView.java`:
+
+```java
+t("battery.levelPrefix") + level + "%" + (plugged ? t("battery.chargerConnectedSuffix") : "")
+```
+
+With 80% and the charger connected, this gives `"Battery "` + `80` + `"%"` + `", charger connected"`.
+
+**Why change it:**
+
+- **Word order is fixed.** The translator only gets `"Battery "` and `", charger connected"`. A language that wants "Charger connected, battery at 80%" cannot have that, because the order is in the code. The current five languages are close enough to get by; a new language may not be.
+- **A piece makes no sense on its own.** `" connected"` or `"%, right "` can't be translated well without reading the code. The adjective may even need another form, depending on what comes before it.
+- **Spaces matter.** Many pieces start or end with a space. If an editor or a translation website removes it, words stick together. `test/check_translations.py` compares those spaces, but only against the Dutch text.
+- **Plurals are only half solved.** The code chooses between "1 app" and a number + `" apps"`. Languages with more than two plural forms, such as Polish, don't fit.
+
+**What would change:** each group of pieces becomes one key with the whole sentence, with `{0}` and `{1}` for the values. `Language.t` already replaces those.
+
+```
+battery.level                   Battery {0}%
+battery.levelChargerConnected   Battery {0}%, charger connected
+```
+
+```java
+plugged ? t("battery.levelChargerConnected", level) : t("battery.level", level)
+```
+
+People should see the same texts as before, except where a translation gets better.
+
+**Why it is not a quick find and replace:**
+
+- **Pieces are shared.** `common.versionPrefix` is used with three different endings, `joystick.percentRightPrefix` in two sentences, and `network.connectedViaPrefix` both with and without `network.noInternetSuffix`. Each combination needs its own whole sentence.
+- **Optional parts multiply.** A sentence with one optional part needs two keys, and with two optional parts up to four. In `SettingsMenu.java`, the controller line adds the battery only if the controller reports it.
+- **Every sentence has to be made again in five languages.** Joining the old pieces gives a first version, but someone who knows the language should read it.
+- **Values can come from other people or devices**, such as the name of a phone or an app. A name that contains `{1}` must not be filled in a second time. `t(key, a, b)` handles that; keep it that way.
+- **There are at most two values.** A sentence with three, such as version + year + maker, needs another version of `t`.
+- **Tests look for the joined Dutch texts**, such as `"Disney+, nog open"`. They should still pass without changes, and that is a good check that nothing moved.
+- **Not every piece needs this.** `"Simulation: "` or `": on"` in front of or behind a value works as a label in most languages. Start with the real sentences: `battery.*`, `network.*`, `phone.*`, `joystick.*`, `remote.connect.*` and `remote.pairing.*`.
+
+To find them all:
+
+```
+grep -rnE 't\("[A-Za-z.]*(Prefix|Suffix)"\)' src shared phone/src sim/src
+```
+
+**Questions for DiMattie123:**
+
+1. Are more languages planned? If not, this has little urgency.
+2. Should all pieces go, or only the real sentences?
+3. Who checks the new French, Spanish and German sentences?
+
+**Done when:** no sentence is joined from pieces any more, the pieces are gone from the `translations.txt` files, and the tests pass.
+
+## 10. Stop using row titles as internal labels
+
+**Ask DiMattie123 first:** this is in the code that remembers the focus and moves apps, so the owner should agree and try it with a controller. See the questions at the end of this item.
+
+**Now:** every app tile on the home screen has a hidden label (an Android *tag*) made of the title of its row and the ID of the app. The title is the translated text on the screen:
+
+| Language | Label of the same tile |
+| --- | --- |
+| Dutch | `Jouw apps\|t.disney/.Main` |
+| English | `Your apps\|t.disney/.Main` |
+| German | `Deine Apps\|t.disney/.Main` |
+
+All of this is in `TvActivity.java`:
+
+- `homePage()` passes the translated title to `row()`, which passes it on through `strip()` to `card()`. There the label is made: `name + "|" + a.id`.
+- `menu()` compares the start of the label with the translated title, to decide whether "Move left" and "Move right" appear. Tiles in the "Still open" row can't be moved.
+- `rebuild()`, and the code that moves an app, search for the tile with the same label to put the focus back.
+
+**Why change it:** a text for people is also used as a name for the code.
+
+- **Two rows with the same title get mixed up.** If a translator gives "Your apps" and "Still open" the same title, the same app has the same label in both rows. The focus can then jump to the wrong row, and the move options can appear in a row where they don't belong. Nothing warns the translator.
+- **A label stops matching when the language changes**, because the title in it is from the old language.
+- **Changing a text can break tests.** `TvTest.java` has 16 labels with a Dutch title, such as `"Nog open|t.disney/.Main"`.
+
+It works today: the row titles are different from each other in all five languages. So this prevents a future bug; it does not fix one that people have now.
+
+**What would change:** each row gets a fixed internal name that is never shown or translated, for example `favorites`, `open`, `media`, `games` and `other`. `row()` gets that name next to the title, and the label becomes `favorites|t.disney/.Main` in every language. Nothing changes on the screen, and saved settings are not affected, because these labels are never saved.
+
+**Why it needs care, although it is a small change:**
+
+- **All places have to change together.** If the label is made in the new way but compared in the old way, the move options disappear without an error.
+- **The focus depends on it.** With a controller there is no pointer, so a focus that jumps makes the app hard to use. Try it on a real device: open a tile's menu, move an app left and right, and close an app in the "Still open" row.
+- **The same kind of label is used elsewhere**, such as `grid|…`, `tab:…`, `key:…` and `web:…`. The new names must not clash with those.
+- **The 16 labels in `TvTest.java` change too.** Normally a test that needs changing is a warning, so check each one.
+
+**Questions for DiMattie123:**
+
+1. Is there a reason to use the title, or did it just grow this way?
+2. Are these row names fine: `favorites`, `open`, `media`, `games`, `other`?
+3. Can you try it with a controller on a real DeX device before it is released?
+
+**Done when:** no label contains a translated text, the tests pass, and moving and closing apps works with a controller.
+
+## 11. Remove texts that nothing uses
 
 `test/check_translations.py` lists the keys that the code does not use. Check them, and delete the lines that are not needed.
