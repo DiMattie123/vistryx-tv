@@ -291,3 +291,19 @@ The accessibility service looks at buttons of Android and of other apps. Android
 **How to test:** set the device (not only the app) to a language that is not in the list, such as Italian. Open two apps from VISTRYX TV and close one with the cross of its window and one from the taskbar: both have to leave the "Still open" row. Then close an app from VISTRYX TV, and try full screen of a video from the phone. Repeat it in Dutch and English. Add tests for the words to `TvTest`.
 
 **Done when:** closing apps and full screen work on a device in a language that is not in the lists.
+
+## 14. Ask DiMattie123 about testing with two emulators
+
+[test/EMULATORS.md](test/EMULATORS.md) explains a way to test the finished apps on a computer: one emulator is the TV, the other the phone, and a second display takes the place of DeX. We used it on 2 January 2027 to check that pairing and saved settings still work after the change to English names, between beta-22 and the new version.
+
+**Why ask:** the repository had nothing about testing with emulators. DiMattie123 knows how the apps were tested until now, and has real DeX devices to compare with.
+
+**Questions for DiMattie123:**
+
+1. Did you already test in some other way that we should write down?
+2. Is a second display with Android's own desktop close enough to DeX to be useful, or does it behave differently on points that matter?
+3. Should this be a fixed step before a release, when pairing, saved settings or the manifest change?
+4. Is it worth turning into a script? It is now done by hand, and a script would depend on key presses and texts on the screen.
+5. Can you repeat the update from beta-22, signed with the release key, on a real DeX device and a real phone? The emulators can't show that.
+
+**Done when:** DiMattie123 has answered, and the guide is corrected, kept or removed.
