@@ -11,12 +11,13 @@ public final class PhoneForTest {
     public interface Events { void on(String s); void image(Bitmap b); }
     private final Context c; private final Events out; private final Tablets store; private Conn conn;
     public PhoneForTest(Context c, Events out) { this.c = c; this.out = out; store = new Tablets(c); Finder.extra = "127.0.0.1"; }
-    public void open(String host, int port) { go(new Tablets.Tablet("adres", host, host, port, null)); }
+    public void open(String host, int port) { go(new Tablets.Tablet("address", host, host, port, null)); }
     public void again() { go(store.all().get(0)); }
     public void close() { if (conn != null) conn.stop(); }
     public void send(String s) { if (s.startsWith("pin ")) conn.pin(s.substring(4)); else conn.send(s); }
     public void anew() { Tablets.Tablet t = store.all().get(0); go(t.with(null)); }
     public String saved() { StringBuilder b = new StringBuilder(); for (Tablets.Tablet t : store.all()) b.append(t.id).append(' ').append(dimattie123.vistryx.link.Link.hex(t.secret)).append(';'); return b.toString(); }
+    public static String kept(Context c) { Tablets s = new Tablets(c); return s.vibrate() + " " + s.langWish() + " " + s.me() + " " + s.all().get(0).name; }
     public void at(String host, int port) { go(store.all().get(0).at(host, port)); }
     public static int sdk() { return RemoteActivity.sdk; }
     public static void sdk(int v) { RemoteActivity.sdk = v; }

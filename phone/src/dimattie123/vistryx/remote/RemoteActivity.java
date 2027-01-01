@@ -198,7 +198,7 @@ public final class RemoteActivity extends Activity {
     }
 
     private void look() {
-        Haptics.on = store.tik();
+        Haptics.on = store.vibrate();
         int n = store.look();
         Look.set(n == Look.LIGHT || n == Look.PHONE && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES);
         setTheme(Look.light ? R.style.AppLight : R.style.App); // for the windows with a question
@@ -355,7 +355,7 @@ public final class RemoteActivity extends Activity {
         stopFinder();
         drop();
         demo = new Demo();
-        tablet = new Tablets.Tablet("simulatie", Demo.does == null ? t("remote.demo.tvName") : Demo.name, "", 0, null);
+        tablet = new Tablets.Tablet("simulation", Demo.does == null ? t("remote.demo.tvName") : Demo.name, "", 0, null);
         if (Demo.does == null) can = null; else does(Demo.does);
         demoApps();
         field = 2;
@@ -418,8 +418,8 @@ public final class RemoteActivity extends Activity {
         card(t("remote.tile.title"), t("remote.tile.about"), new Runnable() { @Override public void run() { askTile(); } }, null);
         card(t("remote.vibration.title"), Haptics.on ? t("remote.vibration.on") : t("common.off"), new Runnable() {
             @Override public void run() {
-                store.tik(!Haptics.on);
-                Haptics.on = store.tik();
+                store.vibrate(!Haptics.on);
+                Haptics.on = store.vibrate();
                 showSettings();
                 Haptics.tap(root);
             }
@@ -908,7 +908,7 @@ public final class RemoteActivity extends Activity {
         boolean home = n[0] == 10 || n[0] == 192 && n[1] == 168 || n[0] == 172 && n[1] >= 16 && n[1] < 32;
         if (!home || n[4] < 1 || n[4] > 65535) return null;
         String host = n[0] + "." + n[1] + "." + n[2] + "." + n[3];
-        return new Tablets.Tablet("adres", host, host, n[4], null);
+        return new Tablets.Tablet("address", host, host, n[4], null);
     }
 
     // ---------------------------------------------------------------- PIN

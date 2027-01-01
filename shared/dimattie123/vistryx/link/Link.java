@@ -25,7 +25,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Note: an older phone app that is already paired (from test-6 on) must always be able to connect, to update itself. So
- * change nothing about signing in with a secret (KNOWN, "hi", "ok") and about "version", "update" and UPDATE.
+ * change nothing about signing in with a secret (OLD_KNOWN, "hi", "ok") and about "version", "update" and UPDATE. New
+ * apps use KNOWN and PAIR, which only differ in the words that are mixed into the keys, see Words.
  *
  * Encrypted connection between VISTRYX TV and the phone app; both apps use this file. A paired phone proves with a
  * shared secret who it is. A new phone first agrees on a one-time key (ECDH) and then proves that it knows the PIN, see
@@ -60,8 +61,45 @@ public final class Link {
         Behind() { super("This app is too old to pair"); }
     }
 
-    /** How a phone begins. OLD_PAIR gave the PIN to whoever answered, and is always refused. */
-    private static final int OLD_PAIR = 0, KNOWN = 1, PAIR = 2;
+    /** The other side hung up on our greeting: a VISTRYX TV up to beta-22 does that if it doesn't know KNOWN and PAIR yet. */
+    public static final class Older extends IOException {
+        Older() { super("Doesn't know this greeting"); }
+    }
+
+    /**
+     * How a phone begins. UNSAFE_PAIR gave the PIN to whoever answered, and is always refused. The phone tries KNOWN or
+     * PAIR first, and OLD_KNOWN or OLD_PAIR if the tablet doesn't know those. That is not less safe: the steps are the
+     * same, and the number counts in the keys, so nobody in between can change it unnoticed.
+     */
+    private static final int UNSAFE_PAIR = 0, OLD_KNOWN = 1, OLD_PAIR = 2, KNOWN = 3, PAIR = 4;
+
+    /**
+     * The words that are mixed into the keys, so every key only fits its own purpose. They are not secret, but both apps
+     * have to use exactly the same ones: never change them, or the apps no longer understand each other.
+     */
+    static final class Words {
+        final String phone, tablet, phoneProof, tabletProof, secret;
+        final byte[] phoneName, tabletName;
+        private Words(String phone, String tablet, byte[] phoneName, byte[] tabletName, String phoneProof, String tabletProof, String secret) {
+            this.phone = phone;
+            this.tablet = tablet;
+            this.phoneName = phoneName;
+            this.tabletName = tabletName;
+            this.phoneProof = phoneProof;
+            this.tabletProof = tabletProof;
+            this.secret = secret;
+        }
+
+        // tools/rename.sh skips lines with getBytes(StandardCharsets, so these names stay as they are.
+        private static final Words NOW = new Words("phone", "tablet",
+                "VISTRYX TV phone".getBytes(StandardCharsets.US_ASCII), "VISTRYX TV tablet".getBytes(StandardCharsets.US_ASCII),
+                "proof phone", "proof tablet", "secret");
+        /** The Dutch words of the apps up to beta-22. Needed as long as such an app can connect. */
+        private static final Words OLD = new Words("gsm", "tablet",
+                "VISTRYX TV gsm".getBytes(StandardCharsets.US_ASCII), "VISTRYX TV tablet".getBytes(StandardCharsets.US_ASCII),
+                "bewijs gsm", "bewijs tablet", "geheim");
+        private static Words of(int mode) { return mode >= KNOWN ? NOW : OLD; }
+    }
 
     /** Looks up the secret of a paired phone, or returns null. */
     public interface Secrets { byte[] of(String id); }
@@ -83,18 +121,25 @@ public final class Link {
     public final boolean pairing;
     /** When pairing: SHA-256 of everything both sides said at the start. */
     final byte[] start;
+    final Words words;
 
-    private Link(DataInputStream in, DataOutputStream out, int limit, String id, byte[] start) {
+    private Link(DataInputStream in, DataOutputStream out, int limit, String id, byte[] start, Words words) {
         this.in = in;
         this.out = out;
         this.limit = limit;
         this.id = id;
         this.pairing = start != null;
         this.start = start;
+        this.words = words;
     }
 
-    /** Side of the phone. Without a secret, pairing begins. */
-    public static Link connect(Socket s, String id, byte[] secret) throws IOException {
+    /** Side of the phone. Without a secret, pairing begins. After Older, try again with connectOld on a new socket. */
+    public static Link connect(Socket s, String id, byte[] secret) throws IOException { return connect(s, id, secret, secret == null ? PAIR : KNOWN); }
+
+    /** The same, for a VISTRYX TV up to beta-22. */
+    public static Link connectOld(Socket s, String id, byte[] secret) throws IOException { return connect(s, id, secret, secret == null ? OLD_PAIR : OLD_KNOWN); }
+
+    private static Link connect(Socket s, String id, byte[] secret, int mode) throws IOException {
         try {
             DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
             DataOutputStream out = new DataOutputStream(s.getOutputStream());
@@ -103,7 +148,7 @@ public final class Link {
             ByteArrayOutputStream log = new ByteArrayOutputStream();
             DataOutputStream h = new DataOutputStream(log);
             h.writeInt(MAGIC);
-            h.writeByte(pair ? PAIR : KNOWN);
+            h.writeByte(mode);
             h.write(bytes(id));
             h.write(random(NONCE));
             if (pair) key(h, mine);
@@ -111,7 +156,11 @@ public final class Link {
             out.flush();
             int status;
             try { status = in.readUnsignedByte(); }
-            catch (java.io.EOFException e) { if (pair) throw new Old(); throw e; } // this is how an older VISTRYX TV reacts
+            catch (java.io.EOFException | java.net.SocketException e) { // hung up
+                if (mode >= KNOWN) throw new Older();
+                if (pair) throw new Old();
+                throw e;
+            }
             if (status == 1) throw new Unknown();
             if (status == 2 && pair) throw new Behind();
             if (status != 0) throw new IOException("Unexpected answer");
@@ -123,9 +172,9 @@ public final class Link {
                 h.write(other);
                 secret = agree(mine, other);
             }
-            Link l = new Link(in, out, 4 << 20, id, pair ? sha(log) : null);
-            l.sendKey = derive(secret, "gsm", log.toByteArray());
-            l.readKey = derive(secret, "tablet", log.toByteArray());
+            Link l = new Link(in, out, 4 << 20, id, pair ? sha(log) : null, Words.of(mode));
+            l.sendKey = derive(secret, l.words.phone, log.toByteArray());
+            l.readKey = derive(secret, l.words.tablet, log.toByteArray());
             return l;
         } catch (GeneralSecurityException e) {
             throw new IOException(e);
@@ -139,7 +188,7 @@ public final class Link {
             DataOutputStream out = new DataOutputStream(s.getOutputStream());
             if (in.readInt() != MAGIC) throw new IOException("Not a VISTRYX TV phone");
             int mode = in.readUnsignedByte();
-            if (mode == OLD_PAIR) { // not 1, because then that app starts again by itself
+            if (mode == UNSAFE_PAIR) { // not 1, because then that app starts again by itself
                 out.writeByte(2);
                 out.flush();
                 throw new Old();
@@ -148,7 +197,7 @@ public final class Link {
             byte[] id = new byte[ID], nonce = new byte[NONCE];
             in.readFully(id);
             in.readFully(nonce);
-            boolean pair = mode == PAIR;
+            boolean pair = mode == PAIR || mode == OLD_PAIR;
             byte[] other = pair ? key(in) : null;
             byte[] secret = pair ? null : secrets.of(hex(id));
             if (!pair && secret == null) {
@@ -173,9 +222,9 @@ public final class Link {
             out.writeByte(0);
             out.write(reply.toByteArray());
             out.flush();
-            Link l = new Link(in, out, 16384, hex(id), pair ? sha(log) : null);
-            l.sendKey = derive(secret, "tablet", log.toByteArray());
-            l.readKey = derive(secret, "gsm", log.toByteArray());
+            Link l = new Link(in, out, 16384, hex(id), pair ? sha(log) : null, Words.of(mode));
+            l.sendKey = derive(secret, l.words.tablet, log.toByteArray());
+            l.readKey = derive(secret, l.words.phone, log.toByteArray());
             return l;
         } catch (GeneralSecurityException e) {
             throw new IOException(e);

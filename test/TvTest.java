@@ -530,7 +530,7 @@ public class TvTest {
 
     /** As after installing: no language chosen yet. */
     static void fresh(android.content.Context c) throws Exception {
-        c.getSharedPreferences("taal", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false); dimattie123.vistryx.link.Language.start(c);
+        c.getSharedPreferences("language", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false); dimattie123.vistryx.link.Language.start(c);
     }
     private void firstStart() throws Exception {
         fresh(ctx); assertEquals("en", dimattie123.vistryx.link.Language.code()); assertFalse(dimattie123.vistryx.link.Language.chosen(ctx));
@@ -1228,7 +1228,7 @@ public class TvTest {
         // on the phone
         ph.send("set lang fr"); wait("tv volgt", new Ok() { public boolean yes() { return dimattie123.vistryx.link.Language.code().equals("fr") && p.has("lang fr"); } }); settle(); assertNotNull(starts(root, "Pour vous")); assertTrue(a.overlayForTest());
         for (String x : new String[] {"set lang ", "set lang xx", "set lang ../nl", "set lang FR"}) ph.send(x); ph.send("b nix"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals("fr", dimattie123.vistryx.link.Language.code());
-        assertEquals("fr", ctx.getSharedPreferences("taal", 0).getString("taal", "")); assertEquals(device, Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
+        assertEquals("fr", ctx.getSharedPreferences("language", 0).getString("language", "")); assertEquals(device, Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
         // a fresh start reads the saved choice
         java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false); dimattie123.vistryx.link.Language.start(ctx); assertEquals("Pour vous", dimattie123.vistryx.link.Language.t("home.forYou"));
         dimattie123.vistryx.link.Language.set(ctx, "nl"); ph.close(); s.onDestroy(); TvActivity.current = null; TvActivity.focused = false; dex = -1;
@@ -2206,18 +2206,18 @@ public class TvTest {
         final List<String> heard = new ArrayList<String>(); Sounds.Speaker was = Sounds.speaker;
         Sounds.speaker = new Sounds.Speaker() { public void load(Context c, String s) {} public void play(Context c, String s, int k, float v) { heard.add(s + k); } };
         try {
-            start(); List<Ambient.Kind> all = Sounds.styles(ctx); assertEquals(1, all.size()); assertEquals("zacht", all.get(0).file);
+            start(); List<Ambient.Kind> all = Sounds.styles(ctx); assertEquals(1, all.size()); assertEquals("soft", all.get(0).file);
             for (Ambient.Kind k : all) for (String f : new String[] {"move", "end", "type", "open", "back", "home"}) try (java.io.InputStream in = ctx.getAssets().open("controls/" + k.file + "-" + f + ".wav")) { assertTrue(in.available() > 1000); } catch (java.io.IOException e) { fail(k.file + f); }
             key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[]", heard.toString());                    // off by default
             key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Uit"); shot("m3-effecten"); heard.clear();
-            key(A); assertEquals("zacht", new Store(ctx).sounds()); assertEquals("[zacht3]", heard.toString()); shot("m4-effect"); assertNull("geen stijlen meer", starts(a.getWindow().getDecorView(), "Zacht")); heard.clear(); key(B); assertEquals("[zacht4]", heard.toString()); assertEquals("Geluidseffecten: Aan", focus()); key(A); heard.clear();
-            go("Sterkte"); heard.clear(); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[zacht3]", heard.toString()); assertEquals(8, new Store(ctx).soundsStrength());
+            key(A); assertEquals("soft", new Store(ctx).sounds()); assertEquals("[soft3]", heard.toString()); shot("m4-effect"); assertNull("geen stijlen meer", starts(a.getWindow().getDecorView(), "Zacht")); heard.clear(); key(B); assertEquals("[soft4]", heard.toString()); assertEquals("Geluidseffecten: Aan", focus()); key(A); heard.clear();
+            go("Sterkte"); heard.clear(); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[soft3]", heard.toString()); assertEquals(8, new Store(ctx).soundsStrength());
             while (a.overlayForTest()) key(B); key(KeyEvent.KEYCODE_ESCAPE); heard.clear();
-            key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[zacht0]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("[zacht0, zacht1]", heard.toString()); heard.clear();
-            key(KeyEvent.KEYCODE_MENU); assertEquals("[zacht3]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_BACK); assertEquals("[zacht4]", heard.toString()); heard.clear();
-            key(KeyEvent.KEYCODE_V); assertEquals("[zacht2]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_BACK); assertEquals("[zacht4]", heard.toString()); heard.clear();
-            for (int i = 0; i < 5; i++) { Sounds.play(Sounds.MOVE); shadowOf(Looper.getMainLooper()).idle(); } assertEquals("[zacht0]", heard.toString()); heard.clear(); run(200); // holding doesn't rattle
-            ac.newIntent(new Intent()); settle(); assertEquals("[zacht5]", heard.toString());
+            key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("[soft0]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_DPAD_LEFT); key(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("[soft0, soft1]", heard.toString()); heard.clear();
+            key(KeyEvent.KEYCODE_MENU); assertEquals("[soft3]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_BACK); assertEquals("[soft4]", heard.toString()); heard.clear();
+            key(KeyEvent.KEYCODE_V); assertEquals("[soft2]", heard.toString()); heard.clear(); key(KeyEvent.KEYCODE_BACK); assertEquals("[soft4]", heard.toString()); heard.clear();
+            for (int i = 0; i < 5; i++) { Sounds.play(Sounds.MOVE); shadowOf(Looper.getMainLooper()).idle(); } assertEquals("[soft0]", heard.toString()); heard.clear(); run(200); // holding doesn't rattle
+            ac.newIntent(new Intent()); settle(); assertEquals("[soft5]", heard.toString());
             key(KeyEvent.KEYCODE_BUTTON_START); choose("Geluid"); choose("Geluidseffecten: Aan"); key(A); assertEquals("", new Store(ctx).sounds()); heard.clear(); key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("[]", heard.toString());
         } finally { Sounds.speaker = was; }
     }
@@ -2337,5 +2337,20 @@ public class TvTest {
         // the ordinary remote starts with another mark
         java.net.Socket x = new java.net.Socket("127.0.0.1", port); x.setSoTimeout(12000); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); int b; try { o.writeInt(0x44585431); o.writeByte(2); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); o.flush(); // sometimes the TV already hangs up while we are still writing
             b = x.getInputStream().read(); } catch (java.net.SocketException e) { b = -1; } assertEquals(-1, b); x.close(); assertNull(s.pinForTest()); s.onDestroy(); dex = -1;
+    }
+
+    /** After updating from beta-22 or older: what was saved under a Dutch name is still there, and only under the new name. */
+    @Test public void keepsOldSettings() {
+        for (String f : new String[] {"tv", "private", "language", "report"}) ctx.getSharedPreferences(f, 0).edit().clear().commit();
+        ctx.getSharedPreferences("geheim", 0).edit().putString("tabletId", "aabb").putString("phones", "0011 " + "22 Mijn gsm").commit(); ctx.getSharedPreferences("taal", 0).edit().putString("taal", "fr").commit(); ctx.getSharedPreferences("rapport", 0).edit().putString("crash", "oude crash").commit();
+        ctx.getSharedPreferences("tv", 0).edit().putString("sounds", "zacht").putInt("soundsStrength", 9).putBoolean("tvtip:t.disney", true).putBoolean("tvwissel:t.netflix", true).putString("fav", "t.netflix/.Main").commit();
+        for (int i = 0; i < 2; i++) {
+            Store st = new Store(ctx); assertEquals("aabb", st.tabletId()); assertEquals(1, st.phones().size()); assertEquals("Mijn gsm", st.phones().get(0)[2]); assertEquals("22", dimattie123.vistryx.link.Link.hex(st.phoneSecret("0011")));
+            assertEquals("soft", st.sounds()); assertEquals(9, st.soundsStrength()); assertEquals("[t.netflix/.Main]", st.list("fav").toString()); assertEquals("[fav, sounds, soundsStrength, tvSwitched:t.netflix, tvTipShown:t.disney]", new java.util.TreeSet<String>(ctx.getSharedPreferences("tv", 0).getAll().keySet()).toString());
+            assertTrue(dimattie123.vistryx.link.Language.chosen(ctx)); assertEquals("{language=fr}", ctx.getSharedPreferences("language", 0).getAll().toString()); assertTrue(Report.text(ctx).contains("oude crash"));
+            for (String f : new String[] {"geheim", "taal", "rapport"}) { assertTrue(f, ctx.getSharedPreferences(f, 0).getAll().isEmpty()); assertFalse(f, new java.io.File(ctx.getDataDir(), "shared_prefs/" + f + ".xml").exists()); }
+        }
+        ctx.getSharedPreferences("geheim", 0).edit().putString("tabletId", "oud").commit(); assertEquals("a newer value wins", "aabb", new Store(ctx).tabletId());
+        boolean there = false; for (Ambient.Kind k : Sounds.styles(ctx)) there |= k.file.equals("soft"); assertTrue(there);
     }
 }

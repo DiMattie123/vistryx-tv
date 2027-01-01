@@ -77,7 +77,7 @@ public final class Report extends Activity {
         final Thread.UncaughtExceptionHandler was = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread t, Throwable e) {
-                try { c.getSharedPreferences("rapport", 0).edit().putString("crash", About.version(c) + ", " + crash(e)).commit(); } catch (RuntimeException x) { /* then without */ }
+                try { kept(c).edit().putString("crash", About.version(c) + ", " + crash(e)).commit(); } catch (RuntimeException x) { /* then without */ }
                 if (was != null) was.uncaughtException(t, e);
             }
         });
@@ -208,7 +208,7 @@ public final class Report extends Activity {
         b.append("\nTV screen\n  ").append(window).append("\n\nWhat worked\n");
         b.append("  own full screen: ").append(full).append("\n  last app: ").append(app).append(Dex.windowed ? " (now using screen-sized windows)" : "").append("\n  startup animation: ").append(intro)
                 .append("\n  pointer: ").append(pointer).append("\n  phone app: ").append(phone).append("\n  inputs: ").append(inputs()).append("\n  settings: ").append(settings(c)).append('\n');
-        String crash = c.getSharedPreferences("rapport", 0).getString("crash", null);
+        String crash = kept(c).getString("crash", null);
         b.append("  stopped before: ").append(exits(c)).append("\n  last crash: ").append(crash == null ? "none" : crash).append("\n\nLog (now ").append(SystemClock.uptimeMillis() / 1000).append("s)\n");
         for (String s : LOG) b.append("  ").append(s).append('\n');
         return b.toString();
@@ -231,7 +231,8 @@ public final class Report extends Activity {
 
     private boolean shared, open;
 
-    private android.content.SharedPreferences kept() { return getSharedPreferences("rapport", 0); }
+    private static android.content.SharedPreferences kept(Context c) { return dimattie123.vistryx.link.Saved.open(c, "report", "rapport"); }
+    private android.content.SharedPreferences kept() { return kept(this); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);

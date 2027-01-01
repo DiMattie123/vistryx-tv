@@ -56,14 +56,14 @@ public final class SimActivity extends Activity {
                 : t("simulation.mainDisplay"), new Runnable() { @Override public void run() { choose("dex", t("simulation.device"), SimApp.DEX, SimApp.dex(SimActivity.this)); } });
         final boolean rights = Can.simService;
         card(rights ? t("simulation.serviceOn") : t("simulation.serviceOff"), t("simulation.serviceAbout"), new Runnable() {
-            @Override public void run() { SimApp.prefs(SimActivity.this).edit().putBoolean("rechten", !rights).apply(); fill(); }
+            @Override public void run() { SimApp.prefs(SimActivity.this).edit().putBoolean("permissions", !rights).apply(); fill(); }
         });
         button(t("simulation.viewApp"), PreviewActivity.class);
         button(t("simulation.viewSetup"), SetupActivity.class);
 
         text(t("simulation.phone"), 15, BLUE, 28);
         card(SimApp.PHONES[SimApp.phone(this)].toString(), t("simulation.phoneAbout"), new Runnable() {
-            @Override public void run() { choose("gsm", t("simulation.phone"), SimApp.PHONES, SimApp.phone(SimActivity.this)); }
+            @Override public void run() { choose("phone", t("simulation.phone"), SimApp.PHONES, SimApp.phone(SimActivity.this)); }
         });
         button(t("simulation.viewRemote"), RemoteActivity.class);
 

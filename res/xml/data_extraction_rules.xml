@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The keys of paired phones stay on this device. -->
+<!-- private.xml: the keys of paired phones. geheim.xml: its name up to beta-22, until the app has moved it. -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="sharedpref" path="private.xml" />
         <exclude domain="sharedpref" path="geheim.xml" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="sharedpref" path="private.xml" />
         <exclude domain="sharedpref" path="geheim.xml" />
     </device-transfer>
 </data-extraction-rules>

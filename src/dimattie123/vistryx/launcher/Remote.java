@@ -95,7 +95,7 @@ final class Remote {
             Log.w("Vistryx", "No phone app included", e);
         }
         server = listen();
-        new Thread("gsm") { @Override public void run() { accept(); } }.start();
+        new Thread("phone") { @Override public void run() { accept(); } }.start();
         try {
             finder = new DatagramSocket(null);
             finder.setReuseAddress(true);

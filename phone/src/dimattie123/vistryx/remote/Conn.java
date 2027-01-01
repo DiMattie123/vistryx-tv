@@ -187,16 +187,17 @@ final class Conn {
 
     /** Returns true if the tablet answered. Otherwise it only comes back with an error. */
     private boolean session(Tablets.Tablet t) throws IOException {
-        Socket s = socket = new Socket();
-        if (stopped) return false;
-        Network w = Finder.wifi(c);
-        if (w != null) {
-            try { w.bindSocket(s); } catch (IOException e) { Log.i("VistryxRemote", "Can't choose Wi-Fi: " + e); }
+        Link l;
+        try {
+            Socket s = open(t);
+            if (s == null) return false;
+            l = Link.connect(s, store.me(), t.secret);
+        } catch (Link.Older e) { // perhaps a VISTRYX TV up to beta-22
+            close(socket);
+            Socket s = open(t);
+            if (s == null) return false;
+            l = Link.connectOld(s, store.me(), t.secret);
         }
-        s.connect(new InetSocketAddress(t.host, t.port), CONNECT);
-        s.setTcpNoDelay(true);
-        s.setSoTimeout(SILENCE);
-        Link l = Link.connect(s, store.me(), t.secret);
         l.write("hi " + Link.deviceName(c));
         link = l;
         while (true) {
@@ -214,6 +215,20 @@ final class Conn {
             else if (up) { if (!m.text().equals("o")) text(m.text()); }
             else if (greeting(t, m.text())) return true;
         }
+    }
+
+    /** A new connection with the tablet, or null if we stopped. */
+    private Socket open(Tablets.Tablet t) throws IOException {
+        Socket s = socket = new Socket();
+        if (stopped) return null;
+        Network w = Finder.wifi(c);
+        if (w != null) {
+            try { w.bindSocket(s); } catch (IOException e) { Log.i("VistryxRemote", "Can't choose Wi-Fi: " + e); }
+        }
+        s.connect(new InetSocketAddress(t.host, t.port), CONNECT);
+        s.setTcpNoDelay(true);
+        s.setSoTimeout(SILENCE);
+        return s;
     }
 
     /** Messages before we are connected. Returns true if it stops here. */

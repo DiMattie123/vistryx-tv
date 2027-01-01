@@ -36,15 +36,21 @@ public final class Language {
     public static synchronized void start(Context c) {
         if (started) return;
         started = true;
-        use(c, c.getSharedPreferences("taal", Context.MODE_PRIVATE).getString("taal", CODES[1]));
+        use(c, saved(c).getString("language", CODES[1]));
+    }
+
+    private static android.content.SharedPreferences saved(Context c) {
+        android.content.SharedPreferences p = Saved.open(c, "language", "taal");
+        Saved.rename(p, "taal", "language");
+        return p;
     }
 
     /** Did you already choose a language, here or on your other device? */
-    public static boolean chosen(Context c) { return c.getSharedPreferences("taal", Context.MODE_PRIVATE).contains("taal"); }
+    public static boolean chosen(Context c) { return saved(c).contains("language"); }
 
     public static synchronized void set(Context c, String code) {
         started = true;
-        c.getSharedPreferences("taal", Context.MODE_PRIVATE).edit().putString("taal", code).apply();
+        saved(c).edit().putString("language", code).apply();
         use(c, code);
     }
 

@@ -107,10 +107,10 @@ public class PhoneTest {
 
     /** The first time: English, with the question which language you want. */
     @Test public void firstLanguage() throws Exception {
-        ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("taal", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false);
+        ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("language", 0).edit().clear().commit(); java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false);
         ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); assertEquals("en", dimattie123.vistryx.link.Language.code()); assertNotNull(find("Settings")); shot("p-taalvraag"); android.app.AlertDialog q = dialog(); assertNotNull(q);
         android.widget.ListView l = q.getListView(); assertEquals(5, l.getAdapter().getCount()); l.performItemClick(l.getAdapter().getView(4, null, l), 4, 4); q.getButton(-1).performClick(); idle(); a = ac.get(); idle();
-        assertEquals("de", dimattie123.vistryx.link.Language.code()); assertNotNull(find("Einstellungen")); assertFalse("de tv beslist bij het verbinden", ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false)); dimattie123.vistryx.link.Language.set(ctx, "nl");
+        assertEquals("de", dimattie123.vistryx.link.Language.code()); assertNotNull(find("Einstellungen")); assertFalse("de tv beslist bij het verbinden", ctx.getSharedPreferences("remote", 0).getBoolean("langWish", false)); dimattie123.vistryx.link.Language.set(ctx, "nl");
     }
 
     /** Every phone with every device with DeX, old and new mixed: pairing with a PIN, what the device can do, a command and the language. */
@@ -119,7 +119,7 @@ public class PhoneTest {
         try {
             for (int dex : new int[] {26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37}) for (int gsm : new int[] {26, 29, 31, 36, 37}) {
                 String who = "gsm " + gsm + " met DeX op " + dex; Can.sdk = dex; Can.second = dex >= 27; dimattie123.vistryx.remote.PhoneForTest.sdk(gsm); pin = null; cmd.clear(); spoken.clear();
-                for (String n : new String[] {"remote", "tv", "geheim"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.vistryx.link.Language.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneForTest.local();
+                for (String n : new String[] {"remote", "tv", "private"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.vistryx.link.Language.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneForTest.local();
                 ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); wait(who + " gevonden", new Ok() { public boolean yes() { return find("Mijn tablet: ") != null; } }); if (find("Mijn tablet: Nieuw") != null) { tap("Mijn tablet: Nieuw");
                     wait(who + " pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin); } else fail(who + " was al gekoppeld");
                 wait(who + " verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle();
@@ -142,12 +142,12 @@ public class PhoneTest {
         ac.pause().stop(); idle(); ac.restart().resume(); final int j = joined; wait("terug", new Ok() { public boolean yes() { return joined > j || find("Connected") != null; } });
         // chosen on the phone, with a connection
         tap("Settings"); language(2); wait("Frans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[fr]"); } }); assertNotNull(find("Paramètres"));
-        wait("wens vervuld", new Ok() { public boolean yes() { return !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
+        wait("wens vervuld", new Ok() { public boolean yes() { return !ctx.getSharedPreferences("remote", 0).getBoolean("langWish", true); } });
         // chosen without a connection: the tablet follows when connecting, even though it first says its own language
-        tv.stop(); final int w = joined; idle(); language(3); assertNotNull(find("Ajustes")); assertTrue(ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", false));
+        tv.stop(); final int w = joined; idle(); language(3); assertNotNull(find("Ajustes")); assertTrue(ctx.getSharedPreferences("remote", 0).getBoolean("langWish", false));
         a.onBackPressed(); idle(); spoken.clear(); tablet(); tv.language("fr"); dimattie123.vistryx.link.Language.set(ctx, "es");
         for (int i = 0; i < 40 && joined == w; i++) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1)); Thread.sleep(50); }
-        wait("Spaans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[es]") && !ctx.getSharedPreferences("remote", 0).getBoolean("taalwens", true); } });
+        wait("Spaans naar de tablet", new Ok() { public boolean yes() { return spoken.toString().equals("[es]") && !ctx.getSharedPreferences("remote", 0).getBoolean("langWish", true); } });
         assertEquals("es", dimattie123.vistryx.link.Language.code()); assertEquals(device, java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
         dimattie123.vistryx.link.Language.set(ctx, "nl"); ac.pause().stop().destroy(); tv.stop();
     }
@@ -269,5 +269,12 @@ public class PhoneTest {
     @Test public void addresses() {
         for (String s : new String[] {"192.168.0.25", " 10.0.0.4:8766 ", "172.20.1.1"}) assertTrue(s, PhoneForTest.address(s));
         for (String s : new String[] {"", "8.8.8.8", "192.168.0.300", "tablet", "192.168.0.1:99999", "172.32.0.1"}) assertFalse(s, PhoneForTest.address(s));
+    }
+
+    /** After updating from beta-22 or older: the paired tablets and choices are still there. */
+    @Test public void keepsOldSettings() {
+        ctx = RuntimeEnvironment.getApplication(); android.content.SharedPreferences p = ctx.getSharedPreferences("remote", 0); p.edit().clear().putBoolean("tik", false).putBoolean("taalwens", true).putString("me", "0011").putString("tablets", "aabb 10.0.0.2 8775 22 Mijn tablet").commit();
+        for (int i = 0; i < 2; i++) { assertEquals("false true 0011 Mijn tablet", PhoneForTest.kept(ctx)); assertFalse(p.contains("tik")); assertFalse(p.contains("taalwens")); }
+        p.edit().putBoolean("vibrate", true).commit(); assertEquals("true true 0011 Mijn tablet", PhoneForTest.kept(ctx));
     }
 }

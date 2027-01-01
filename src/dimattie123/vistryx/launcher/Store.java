@@ -5,6 +5,7 @@ package dimattie123.vistryx.launcher;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
+import dimattie123.vistryx.link.Saved;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +18,10 @@ final class Store {
 
     Store(Context c) {
         p = c.getSharedPreferences("tv", Context.MODE_PRIVATE);
-        own = c.getSharedPreferences("geheim", Context.MODE_PRIVATE);
+        own = Saved.open(c, "private", "geheim");
+        Saved.rename(p, "tvwissel:", "tvSwitched:");
+        Saved.rename(p, "tvtip:", "tvTipShown:");
+        if (p.getString("sounds", "").equals("zacht")) sounds("soft");
     }
 
     boolean has(String key) { return p.contains(key); }
@@ -110,17 +114,17 @@ final class Store {
 
     /** If the app has its own TV screen, we open that, unless you turned it off. */
     boolean tvScreen(String pkg) { return p.getBoolean("tv:" + pkg, true); }
-    void tvScreen(String pkg, boolean on) { p.edit().putBoolean("tv:" + pkg, on).putBoolean("tvwissel:" + pkg, true).apply(); }
+    void tvScreen(String pkg, boolean on) { p.edit().putBoolean("tv:" + pkg, on).putBoolean("tvSwitched:" + pkg, true).apply(); }
     /** True once after you switched to another screen. */
     boolean tvSwitched(String pkg) {
-        if (!has("tvwissel:" + pkg)) return false;
-        p.edit().remove("tvwissel:" + pkg).apply();
+        if (!has("tvSwitched:" + pkg)) return false;
+        p.edit().remove("tvSwitched:" + pkg).apply();
         return true;
     }
     /** True once per app, for the explanation if a TV screen closes again right away. */
     boolean tvHint(String pkg) {
-        if (has("tvtip:" + pkg)) return false;
-        p.edit().putBoolean("tvtip:" + pkg, true).apply();
+        if (has("tvTipShown:" + pkg)) return false;
+        p.edit().putBoolean("tvTipShown:" + pkg, true).apply();
         return true;
     }
 

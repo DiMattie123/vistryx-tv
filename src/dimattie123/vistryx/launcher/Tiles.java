@@ -46,5 +46,8 @@ final class Tiles {
     static void tidy(Context c) {
         File[] all = new File(c.getCacheDir(), "tiles").listFiles();
         if (all != null) for (File f : all) if (System.currentTimeMillis() - f.lastModified() > OLD) f.delete();
+        File before = new File(c.getCacheDir(), "tegels"); // the name of this folder up to beta-22
+        File[] left = before.listFiles();
+        if (left != null) { for (File f : left) f.delete(); before.delete(); }
     }
 }

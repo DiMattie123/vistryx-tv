@@ -124,10 +124,25 @@ public class AttackTest {
         Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585458); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
         final ServerSocket later = new ServerSocket(0); new Thread() { @Override public void run() { try { Socket y = later.accept(); y.getOutputStream().write(2); y.getOutputStream().flush(); Thread.sleep(300); y.close(); } catch (Exception e) { } } }.start();
         ph.open("127.0.0.1", later.getLocalPort()); until("gsm te oud", "mislukt"); assertTrue(p.got.toString(), p.got.toString().contains(dimattie123.vistryx.link.Language.t("remote.connect.versionsDiffer"))); later.close(); p.got.clear();
-        final ServerSocket old = new ServerSocket(0); final int[] calls = {0}, mode = {-1};
-        new Thread() { @Override public void run() { try { while (true) { Socket y = old.accept(); calls[0]++; java.io.DataInputStream d = new java.io.DataInputStream(y.getInputStream()); d.readInt(); mode[0] = d.readUnsignedByte(); d.readFully(new byte[32]); d.readFully(new byte[d.readUnsignedShort()]); y.close(); } } catch (java.io.IOException e) { } } }.start();
-        ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(1, calls[0]); assertEquals(2, mode[0]); assertTrue(p.got.toString(), p.got.toString().contains(dimattie123.vistryx.link.Language.t("remote.connect.versionsDiffer"))); old.close();
+        final ServerSocket old = new ServerSocket(0); final int[] calls = {0}; final List<Integer> modes = Collections.synchronizedList(new ArrayList<Integer>());
+        new Thread() { @Override public void run() { try { while (true) { Socket y = old.accept(); calls[0]++; java.io.DataInputStream d = new java.io.DataInputStream(y.getInputStream()); d.readInt(); modes.add(d.readUnsignedByte()); d.readFully(new byte[32]); d.readFully(new byte[d.readUnsignedShort()]); y.close(); } } catch (java.io.IOException e) { } } }.start();
+        ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(2, calls[0]); assertEquals("[4, 2]", modes.toString()); assertTrue(p.got.toString(), p.got.toString().contains(dimattie123.vistryx.link.Language.t("remote.connect.versionsDiffer"))); old.close();
     }
+
+    /** Apps up to beta-22 use Dutch words in their keys. An old phone with this tablet, and this phone with an old tablet: both pair and come back without a PIN. */
+    @Test public void olderApps() throws Exception {
+        Link l = Link.connectOld(socket(), ME, null); l.write("hi oud"); assertEquals("pin", next(l)); Pair g = new Pair(true, pin(), l); l.write("pake " + g.message()); g.theirs(next(l).substring(5)); l.write("proof " + g.proof(true));
+        String ok = next(l); assertTrue(ok, ok.startsWith("ok ") && g.proves(false, ok.split(" ")[1])); assertEquals(Link.hex(g.secret()), Link.hex(st.phoneSecret(ME)));
+        l = Link.connectOld(socket(), ME, g.secret()); l.write("hi oud"); assertEquals("ok", next(l)); l = Link.connect(socket(), ME, g.secret()); l.write("hi bijgewerkt"); assertEquals("ok", next(l)); // also after the phone was updated
+        // an old tablet: hangs up on a greeting it doesn't know, and passes everything else on to the real one
+        final ServerSocket old = new ServerSocket(0); final List<Integer> modes = Collections.synchronizedList(new ArrayList<Integer>());
+        new Thread() { @Override public void run() { try { while (true) { Socket y = old.accept(); byte[] b = new byte[5]; new java.io.DataInputStream(y.getInputStream()).readFully(b); modes.add((int) b[4]); if (b[4] > 2) { y.close(); continue; }
+            Socket z = new Socket("127.0.0.1", port); z.getOutputStream().write(b); pump(y, z); pump(z, y); } } catch (java.io.IOException e) { } } }.start();
+        ph.open("127.0.0.1", old.getLocalPort()); until("pincode", "pin 0"); ph.send("pin " + pin()); until("verbonden", "can open"); assertEquals("[4, 2]", modes.toString()); String saved = ph.saved(); assertFalse(saved.isEmpty());
+        ph.close(); t.run(300); p.got.clear(); modes.clear(); ph.again(); until("terug", "can open"); assertEquals("[3, 1]", modes.toString()); assertFalse(p.has("pin 0")); assertEquals(saved, ph.saved());
+        ph.close(); t.run(300); p.got.clear(); ph.at("127.0.0.1", port); until("tablet bijgewerkt", "can open"); assertFalse(p.has("pin 0")); assertEquals(saved, ph.saved()); old.close();
+    }
+    static void pump(final Socket from, final Socket to) { new Thread() { @Override public void run() { try { byte[] b = new byte[4096]; for (int n; (n = from.getInputStream().read(b)) > 0; ) to.getOutputStream().write(b, 0, n); } catch (java.io.IOException e) { } try { from.close(); to.close(); } catch (java.io.IOException e) { } } }.start(); }
 
     /** Pair by itself: wrong PIN, changed messages and messages bounced back, on both sides. */
     @Test public void proofs() throws Exception {
@@ -146,7 +161,7 @@ public class AttackTest {
 
     /** Secrets of paired phones are kept apart, not with what goes into the backup. */
     @Test public void secretsApart() throws Exception {
-        pair(); assertEquals(1, st.phones().size()); android.content.SharedPreferences o = t.ctx.getSharedPreferences("tv", 0), n = t.ctx.getSharedPreferences("geheim", 0);
+        pair(); assertEquals(1, st.phones().size()); android.content.SharedPreferences o = t.ctx.getSharedPreferences("tv", 0), n = t.ctx.getSharedPreferences("private", 0);
         for (String k : new String[] {"phones", "tabletId"}) { assertFalse(k, o.contains(k)); assertTrue(k, n.contains(k)); }
     }
 }

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The same as data_extraction_rules.xml, for Android 8 to 11. -->
+<!-- private.xml: the keys of paired phones. geheim.xml: its name up to beta-22, until the app has moved it. -->
 <full-backup-content>
+    <exclude domain="sharedpref" path="private.xml" />
     <exclude domain="sharedpref" path="geheim.xml" />
 </full-backup-content>

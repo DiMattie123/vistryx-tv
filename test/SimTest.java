@@ -116,7 +116,7 @@ public class SimTest {
     void all(int from, int to) throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); new Store(c).intro(0); new Store(c).noticeSeen(true); int done = 0;
         for (int n = from; n < to; n++) for (String code : dimattie123.vistryx.link.Language.CODES) {
-            SimApp.prefs(c).edit().putInt("dex", n).putInt("gsm", n % SimApp.PHONES.length).commit(); SimApp.apply(c); dimattie123.vistryx.link.Language.set(c, code); String who = SimApp.DEX[n] + " " + code;
+            SimApp.prefs(c).edit().putInt("dex", n).putInt("phone", n % SimApp.PHONES.length).commit(); SimApp.apply(c); dimattie123.vistryx.link.Language.set(c, code); String who = SimApp.DEX[n] + " " + code;
             ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " instellen", code, "setup.title", sc.get()); sc.pause().stop().destroy();
             ActivityController<dimattie123.vistryx.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); idle(); check(who + " remote", code, null, rc.get()); rc.pause().stop().destroy();
             TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start(); Set<String> cut = new TreeSet<String>(); View root = t.a.getWindow().getDecorView();
@@ -133,4 +133,11 @@ public class SimTest {
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesMiddle() throws Exception { all(3, 6); }
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesNewest() throws Exception { all(6, 9); }
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesS26() throws Exception { all(9, SimApp.DEX.length); }
+
+    /** After updating from beta-22 or older: the chosen devices are still there. */
+    @Test public void keepsOldSettings() {
+        android.content.Context c = RuntimeEnvironment.getApplication(); SimApp.prefs(c).edit().clear().commit(); c.getSharedPreferences("simulatie", 0).edit().putInt("dex", 3).putInt("gsm", 1).putBoolean("rechten", false).commit();
+        for (int i = 0; i < 2; i++) { assertEquals(3, SimApp.dex(c)); assertEquals(1, SimApp.phone(c)); assertEquals("{dex=3, permissions=false, phone=1}", new java.util.TreeMap<String, Object>(SimApp.prefs(c).getAll()).toString()); assertTrue(c.getSharedPreferences("simulatie", 0).getAll().isEmpty()); }
+        SimApp.prefs(c).edit().clear().commit(); SimApp.apply(c);
+    }
 }

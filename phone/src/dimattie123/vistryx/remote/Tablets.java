@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 import dimattie123.vistryx.link.Link;
+import dimattie123.vistryx.link.Saved;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +31,11 @@ final class Tablets {
 
     private final SharedPreferences p;
 
-    Tablets(Context c) { p = c.getSharedPreferences("remote", Context.MODE_PRIVATE); }
+    Tablets(Context c) {
+        p = c.getSharedPreferences("remote", Context.MODE_PRIVATE);
+        Saved.rename(p, "tik", "vibrate");
+        Saved.rename(p, "taalwens", "langWish");
+    }
 
     synchronized String me() {
         String s = p.getString("me", "");
@@ -63,11 +68,11 @@ final class Tablets {
         p.edit().putString("tablets", TextUtils.join("\n", l)).apply();
     }
 
-    boolean tik() { return p.getBoolean("tik", true); }
-    void tik(boolean v) { p.edit().putBoolean("tik", v).apply(); }
+    boolean vibrate() { return p.getBoolean("vibrate", true); }
+    void vibrate(boolean v) { p.edit().putBoolean("vibrate", v).apply(); }
     /** Another language was chosen here, and the tablet doesn't know yet. */
-    boolean langWish() { return p.getBoolean("taalwens", false); }
-    void langWish(boolean v) { p.edit().putBoolean("taalwens", v).apply(); }
+    boolean langWish() { return p.getBoolean("langWish", false); }
+    void langWish(boolean v) { p.edit().putBoolean("langWish", v).apply(); }
     boolean volume() { return p.getBoolean("volume", true); }
     void volume(boolean v) { p.edit().putBoolean("volume", v).apply(); }
     int look() { return p.getInt("look", Look.DARK); }

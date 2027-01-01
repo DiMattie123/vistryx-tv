@@ -1,1 +1,1 @@
-zacht=common.soft=sound.softTapsAbout
+soft=common.soft=sound.softTapsAbout
