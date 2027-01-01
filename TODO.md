@@ -191,4 +191,45 @@ It works today: the row titles are different from each other in all five languag
 
 ## 11. Remove texts that nothing uses
 
-`test/check_translations.py` lists the keys that the code does not use. Check them, and delete the lines that are not needed.
+**Ask DiMattie123 first:** some of these may be meant for a feature that is still planned. See the questions at the end of this item.
+
+**Now:** 20 texts in the `translations.txt` files are not used by the app they belong to. They are probably left over from screens that were changed or removed. For example, `apps.rowRecentlyOpened` ("Recently opened") is translated into all five languages, but the app has no such row.
+
+Not used anywhere (16):
+
+| Key | English text | File |
+| --- | --- | --- |
+| `about.namePrefix` | VISTRYX TV | TV |
+| `appWindow.closedSuffix` | closed | TV |
+| `apps.rowRecentlyOpened` | Recently opened | TV |
+| `bluetooth.detectedAutomatically` | Mouse and keyboard are detected automatically | TV |
+| `controller.button.menuShort` | Menu | TV |
+| `controller.button.viewShort` | View | TV |
+| `joystick.normal` | Normal | TV |
+| `service.allFine` | Everything is fine. | TV |
+| `service.offAfterUpdate` | This happens after every update. Without the service, VISTRYX TV doesn't open by itself and the Xbox button doesn't work in other apps. Follow these steps in order: | TV |
+| `tiles.logo` | Logo | TV |
+| `welcome.continueToService` | Continue, and turn on the service | TV |
+| `remote.connect.retry` | Try again | phone |
+| `remote.demo.tap` | Tap | phone |
+| `remote.pairing.pair` | Pair | phone |
+| `remote.pairing.sixDigits` | 6 digits | phone |
+| `common.new` | New | TV and phone |
+
+Extra copies in `phone/assets/translations.txt` (4). The TV app uses these, but the phone app does not, so only the copy in the phone file can go:
+
+- `common.later`
+- `common.ok`
+- `common.search`
+- `common.yourApps`
+
+**Why change it:** users never see these texts and they do no harm, but whoever adds a language translates them for nothing.
+
+**How:** `python3 -I test/check_translations.py` lists the unused keys per file. Delete the lines that are not needed, then run the check and the tests again. `common.new` is in both files, so delete it in both.
+
+**Questions for DiMattie123:**
+
+1. Is any of these texts meant for something that is still planned?
+2. Can the rest be deleted?
+
+**Done when:** the check lists no unused keys, or only the ones that are kept on purpose.
