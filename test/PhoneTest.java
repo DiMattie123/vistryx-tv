@@ -39,7 +39,7 @@ public class PhoneTest {
     }
     void shot(String name) throws Exception {
         View d = a.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
     View find(View v, String s) {
         if (v.getVisibility() != View.VISIBLE) return null;

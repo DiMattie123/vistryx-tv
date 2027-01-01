@@ -131,7 +131,7 @@ public class TvTest {
         View d = a.getWindow().getDecorView();
         Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888);
         d.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         catch (Exception e) { throw new RuntimeException(e); }
     }
 
@@ -449,7 +449,7 @@ public class TvTest {
 
     void icon(String label, String pkg, String file) throws Exception {
         app(label, pkg, ApplicationInfo.CATEGORY_VIDEO, 0xFF336699);
-        Bitmap b = android.graphics.BitmapFactory.decodeFile("/tmp/iconen/" + file + ".png"); if (b == null) return; // zonder de echte iconen test de rest nog altijd
+        Bitmap b = android.graphics.BitmapFactory.decodeFile("test/.cache/iconen/" + file + ".png"); if (b == null) return; // zonder de echte iconen test de rest nog altijd
         shadowOf(ctx.getPackageManager()).addDrawableResolution(pkg, 0x7f990001, new android.graphics.drawable.BitmapDrawable(ctx.getResources(), b));
     }
     App card(String pkg) { for (App x : a.appsForTest()) if (x.component.getPackageName().equals(pkg)) return x; return null; }
@@ -728,7 +728,7 @@ public class TvTest {
         View d = s.getWindow().getDecorView();
         Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888);
         d.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/10-setup.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/10-setup.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         catch (Exception e) { throw new RuntimeException(e); }
     }
 
@@ -816,7 +816,7 @@ public class TvTest {
         assertTrue(setup().contains("Rapport bekijken"));
         Activity r = Robolectric.buildActivity(Report.class).setup().get(); press(starts(r.getWindow().getDecorView(), "Rapport bekijken")); run(50); List<String> l = new ArrayList<>(); texts(r.getWindow().getDecorView(), l);
         assertTrue(l.toString(), l.toString().contains("VISTRYX TV report")); View d = r.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/rapport.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/rapport.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         starts(d, "Kopiëren").performClick(); assertTrue(ctx.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString().startsWith("### What went wrong\n(nothing written)\n\n### Report\n```\nVISTRYX TV report"));
     }
 
@@ -1083,7 +1083,7 @@ public class TvTest {
     }
     void shotNow(String name) {
         View d = a.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         catch (Exception e) { throw new RuntimeException(e); }
     }
 
@@ -1174,7 +1174,7 @@ public class TvTest {
         assertEquals("az {67}", s.typed.toString());
         assertEquals(2, sh.getGesturesDispatched().size());              // toetsen klikken niet in de app
         Bitmap b = Bitmap.createBitmap(kb.getWidth(), kb.getHeight(), Bitmap.Config.ARGB_8888); kb.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/12-toetsenbord.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/12-toetsenbord.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         catch (Exception e) { throw new RuntimeException(e); }
         KeyEvent real = new KeyEvent(0, 0, 0, KeyEvent.KEYCODE_Q, 0, 0, 7, 0, 0, InputDevice.SOURCE_KEYBOARD);
         assertFalse(s.onKeyEvent(real)); assertNull(s.keyboardForTest()); // echt toetsenbord neemt over
@@ -1280,7 +1280,7 @@ public class TvTest {
         String code = ((android.widget.TextView) l.getChildAt(1)).getText().toString().replace(" ", "");
         pin.measure(View.MeasureSpec.makeMeasureSpec(800, 1 << 30), View.MeasureSpec.makeMeasureSpec(380, 1 << 30)); pin.layout(0, 0, 800, 380);
         Bitmap b = Bitmap.createBitmap(800, 380, Bitmap.Config.ARGB_8888); pin.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/90-pincode.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/90-pincode.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         final ShadowAccessibilityService sh = shadowOf(s);
         ph.send("pin 12345x");
         wait("foute pincode", new Ok() { public boolean yes() { return p.has("pin 2"); } });
@@ -1422,13 +1422,13 @@ public class TvTest {
         int w = v.wantWidth(), h = v.wantHeight(); v.layout(0, 0, w, h);
         for (int i = 0; i < 6; i++) {
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF33506B); v.draw(new Canvas(b)); run(v.duration() / 7);
-            try (FileOutputStream o = new FileOutputStream("/tmp/shots/c" + i + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+            try (FileOutputStream o = new FileOutputStream("test/out/shots/c" + i + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         }
         run(3000); assertNull(s.chargeForTest());
         ctx.sendStickyBroadcast(bat(100, 1, 5)); run(50); v = s.chargeForTest(); assertNotNull(v); v.layout(0, 0, w, h);
         for (int i = 0; i < 5; i++) {
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF33506B); v.draw(new Canvas(b)); run(v.duration() / 6);
-            try (FileOutputStream o = new FileOutputStream("/tmp/shots/v" + i + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+            try (FileOutputStream o = new FileOutputStream("test/out/shots/v" + i + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         }
         run(6000); assertNull(s.chargeForTest());
         s.onDestroy();
@@ -1457,7 +1457,7 @@ public class TvTest {
                 w.set(to[i], i == 2, i == 1 ? 1 : 0); for (int k = 0; k < (i == 0 ? 14 : 50); k++) w.step(.016f);
                 Bitmap b = Bitmap.createBitmap(w.wantWidth(), w.wantHeight(), Bitmap.Config.ARGB_8888); w.frame(new Canvas(b)); assertTrue(inked(b, false) > 1000); assertEquals("rand", 0, inked(b, true));
                 Bitmap t = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888); t.eraseColor(0xFF33506B); new Canvas(t).drawBitmap(b, 0, 0, null);
-                try (FileOutputStream o = new FileOutputStream("/tmp/shots/vol" + name[i] + ".png")) { t.compress(Bitmap.CompressFormat.PNG, 100, o); }
+                try (FileOutputStream o = new FileOutputStream("test/out/shots/vol" + name[i] + ".png")) { t.compress(Bitmap.CompressFormat.PNG, 100, o); }
             }
             // elke druk verlengt hem, daarna verdwijnt hij vanzelf
             for (int i = 0; i < 4; i++) { paint(v); run(40); } Buttons.media(ctx, Buttons.VOLUME_DOWN); assertSame(v, s.volumeForTest()); assertTrue(inked(paint(v), false) > 0);
@@ -1921,7 +1921,7 @@ public class TvTest {
         if (android.os.Build.VERSION.SDK_INT >= 34) {
             assertEquals(1, Refused.layers.size()); final Glass arrow = Refused.layers.get(0); assertEquals(dex, arrow.display); assertTrue(arrow.shown); assertEquals(4, arrow.order); assertTrue(arrow.filled() > 0); assertNotNull(s.cursorForTest()); assertEquals(s.cursorForTest()[0], arrow.x, 6); assertEquals(s.cursorForTest()[1], arrow.y, 6); assertEquals("enkel verschuiven", 1, arrow.frames); assertNotNull(s.layerForTest());
             run(8000); assertNull("weg na een tijd", s.cursorForTest()); assertFalse(arrow.shown); m.pointer(.01f, 0); assertNotNull(s.cursorForTest()); assertTrue(arrow.shown); assertEquals("dezelfde laag", 1, Refused.layers.size());
-            Remote.Host h = org.robolectric.util.ReflectionHelpers.getField(s, "remoteHost"); h.pin("S26", "123456"); assertNotNull(s.pinForTest()); assertEquals(2, Refused.layers.size()); run(3000); assertEquals("blijft staan", 2, Refused.layers.size()); Glass pin = Refused.layers.get(1); assertTrue(pin.open); assertTrue(pin.filled() > 1000); try (java.io.OutputStream o = new java.io.FileOutputStream("/tmp/shots/laag-pincode.png")) { pin.b.compress(Bitmap.CompressFormat.PNG, 100, o); } h.pin("S26", null); assertNull(s.pinForTest()); assertFalse(pin.open);
+            Remote.Host h = org.robolectric.util.ReflectionHelpers.getField(s, "remoteHost"); h.pin("S26", "123456"); assertNotNull(s.pinForTest()); assertEquals(2, Refused.layers.size()); run(3000); assertEquals("blijft staan", 2, Refused.layers.size()); Glass pin = Refused.layers.get(1); assertTrue(pin.open); assertTrue(pin.filled() > 1000); try (java.io.OutputStream o = new java.io.FileOutputStream("test/out/shots/laag-pincode.png")) { pin.b.compress(Bitmap.CompressFormat.PNG, 100, o); } h.pin("S26", null); assertNull(s.pinForTest()); assertFalse(pin.open);
             DexHomeService.volumePressed(1); run(200); assertEquals(3, Refused.layers.size()); java.util.Map<View, SurfaceLayer> all = org.robolectric.util.ReflectionHelpers.getField(s, "surfaces"); SurfaceLayer vol = all.get(s.volumeForTest()); for (int i = 0; i < 300 && s.volumeForTest() != null; i++) { vol.doFrame(0); run(33); } assertNull("volume verdwijnt", s.volumeForTest()); assertFalse(Refused.layers.get(2).open); assertTrue(Refused.layers.get(2).frames > 10); vol.doFrame(0);
             assertEquals(1, s.windows);
         } else assertNull(s.cursorForTest());
@@ -1946,7 +1946,7 @@ public class TvTest {
         try { for (int i = 0; i < 2; i++) { App a = tile(names[i], colors[i], 326, 186); OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Taal.t("{0} wordt geopend", names[i]), a.card, a.color, i == 0 ? new android.graphics.RectF(80, 518, 406, 704) : null, 2, 1920, 1080); v.layout(0, 0, 1920, 1080); int before = 0;
             for (int t : new int[] {80, 280, 410, 1100, 1300, 1450, 1600}) { run(t - before); before = t; if (t == 410) v.detail(tile(names[i], colors[i], 680, 388).card); if (t == 1100) { draw(v, i, t); v.leave(i == 0, new Runnable() { public void run() {} }); continue; } draw(v, i, t); } } } finally { OpeningView.moving = true; }
     }
-    static void draw(View v, int i, int t) throws Exception { Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF2E7D32); v.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream("/tmp/shots/opening-" + i + "-" + t + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
+    static void draw(View v, int i, int t) throws Exception { Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF2E7D32); v.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream("test/out/shots/opening-" + i + "-" + t + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
 
     /** Overal het leesrecht, met de uitleg die bij dat toestel hoort. */
     @Test public void readsWindowsOnlyWhereNeeded() throws Exception {

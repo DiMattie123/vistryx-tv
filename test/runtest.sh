@@ -4,17 +4,17 @@
 # test/runtest.sh tv <argumenten>     draait met de resources van VISTRYX TV; gsm <argumenten> met die van de gsm-app
 # LIB=<map> kiest een andere Robolectric: 4.16 voor Android 16 (S26Test, S26PhoneTest), 4.18 voor Android 17 (A17Test, A17PhoneTest)
 set -e
-cd "$(dirname "$0")/.."; mkdir -p /tmp/shots /tmp/rl
-R=$PWD; LIB=${LIB:-/tmp/lib}; L=$(ls $LIB/*.jar | grep -v android-all | tr '\n' ':'); A=/tmp/lib/android-all-14-robolectric-10818077.jar
+cd "$(dirname "$0")/.."; mkdir -p test/out/shots test/.cache/rl
+R=$PWD; LIB=${LIB:-test/.cache/lib}; L=$(ls $LIB/*.jar | grep -v android-all | tr '\n' ':'); A=test/.cache/lib/android-all-14-robolectric-10818077.jar
 WHAT=$1; shift || true
 if [ "$WHAT" = compile ]; then
-  TC=${TC:-/tmp/tc}; rm -rf "$TC"; mkdir -p "$TC"
-  cp -n /tmp/lib/android-all-instrumented-*.jar /tmp/rl/ 2>/dev/null || true
+  TC=${TC:-test/out/tc}; rm -rf "$TC"; mkdir -p "$TC"
+  cp -n test/.cache/lib/android-all-instrumented-*.jar test/.cache/rl/ 2>/dev/null || true
   javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d "$TC" $(find src gedeeld gsm/src out/gen gsm/out/gen test sim/src -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
   exit
 fi
 if [ "$WHAT" = sim ]; then DIR=sim PKG=dimattie123.vistryx.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=gsm PKG=dimattie123.vistryx.remote MIN=26; else DIR=. PKG=dimattie123.vistryx.launcher MIN=26; fi
-C=/tmp/tc-$WHAT/com/android/tools; mkdir -p $C
+C=test/out/tc-$WHAT/com/android/tools; mkdir -p $C
 cat > $C/test_config.properties <<P
 android_merged_manifest=$R/$DIR/out/AndroidManifest.xml
 android_resource_apk=$R/$DIR/out/test.apk
@@ -22,4 +22,4 @@ android_custom_package=$PKG
 P
 sed "0,/<uses-permission/s/<uses-permission/<uses-sdk android:minSdkVersion=\"$MIN\" android:targetSdkVersion=\"34\"\/><uses-permission/; s/android:name=\"\./android:name=\"$PKG./" $DIR/AndroidManifest.xml > $DIR/out/AndroidManifest.xml.$$ && mv $DIR/out/AndroidManifest.xml.$$ $DIR/out/AndroidManifest.xml
 [ "$WHAT" != sim ] || C="$R/sim/out/classes:"; [ "$WHAT" = sim ] || C=
-java --add-opens java.base/java.io=ALL-UNNAMED $OPT -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=/tmp/rl -cp "/tmp/tc-$WHAT:$C${TC:-/tmp/tc}:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"
+java --add-opens java.base/java.io=ALL-UNNAMED $OPT -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=test/.cache/rl -cp "test/out/tc-$WHAT:$C${TC:-test/out/tc}:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"

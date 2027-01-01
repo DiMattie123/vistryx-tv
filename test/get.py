@@ -25,9 +25,10 @@ def walk(gr,a,v):
 walk('org.robolectric','robolectric',R); walk('junit','junit','4.13.2'); walk('org.hamcrest','hamcrest-core','1.3')
 fs=[(g_,a,v) for (g_,a),v in seen.items()]
 fs+=[('org.robolectric','android-all','14-robolectric-10818077'),('org.robolectric','android-all-instrumented','14-robolectric-10818077-i7'),('org.robolectric','android-all-instrumented','15-robolectric-12650502-i7')]
-os.makedirs('/tmp/lib',exist_ok=True)
+LIB=os.path.join(os.path.dirname(os.path.abspath(__file__)),'.cache','lib')
+os.makedirs(LIB,exist_ok=True)
 def dl(t):
-    gr,a,v=t; o=f'/tmp/lib/{a}-{v}.jar'
+    gr,a,v=t; o=os.path.join(LIB,f'{a}-{v}.jar')
     if os.path.exists(o): return
     try: open(o,'wb').write(g(f"{gr.replace('.','/')}/{a}/{v}/{a}-{v}.jar"))
     except Exception as e: os.path.exists(o) and os.remove(o); return f'ERR {t} {e}'

@@ -29,7 +29,7 @@ public class SimTest {
     void idle() { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400)); }
     void shot(Activity a, String name) throws Exception {
         View d = a.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream("/tmp/shots/sim-" + android.os.Build.VERSION.SDK_INT + "-" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        try (FileOutputStream o = new FileOutputStream("test/out/shots/sim-" + android.os.Build.VERSION.SDK_INT + "-" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
     static View find(View v, String s) {
         if (v.getVisibility() != View.VISIBLE) return null;
