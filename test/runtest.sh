@@ -20,6 +20,15 @@ android_merged_manifest=$R/$DIR/out/AndroidManifest.xml
 android_resource_apk=$R/$DIR/out/test.apk
 android_custom_package=$PKG
 P
-sed "0,/<uses-permission/s/<uses-permission/<uses-sdk android:minSdkVersion=\"$MIN\" android:targetSdkVersion=\"34\"\/><uses-permission/; s/android:name=\"\./android:name=\"$PKG./" $DIR/AndroidManifest.xml > $DIR/out/AndroidManifest.xml.$$ && mv $DIR/out/AndroidManifest.xml.$$ $DIR/out/AndroidManifest.xml
+python3 -I - "$DIR" "$PKG" "$MIN" <<'P'
+import os, sys
+d, pkg, low = sys.argv[1:]
+s = open(d + '/AndroidManifest.xml', encoding='utf-8').read()
+s = s.replace('<uses-permission', f'<uses-sdk android:minSdkVersion="{low}" android:targetSdkVersion="34"/><uses-permission', 1)
+s = s.replace('android:name=".', f'android:name="{pkg}.')
+tmp = f'{d}/out/AndroidManifest.xml.{os.getpid()}'
+with open(tmp, 'w', encoding='utf-8') as f: f.write(s)
+os.replace(tmp, d + '/out/AndroidManifest.xml')
+P
 [ "$WHAT" != sim ] || C="$R/sim/out/classes:"; [ "$WHAT" = sim ] || C=
 java --add-opens java.base/java.io=ALL-UNNAMED $OPT -Xmx${MEM:-3g} -Drobolectric.createActivityContexts=true -Drobolectric.offline=true -Drobolectric.dependency.dir=test/.cache/rl -cp "test/out/tc-$WHAT:$C${TC:-test/out/tc}:$L$A" "$@" 2>&1 | grep -vE "Picked|at (org.junit|java.base|org.robolectric.(internal|Robolectric))"

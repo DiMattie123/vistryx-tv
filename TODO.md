@@ -23,7 +23,7 @@ Paths are the ones in use when this was written (1 January 2027). If a file has 
 
 **Done when:** all three apps build and the tests run with Gradle, on Linux and Mac, the README describes it, and `test/get.py`, `test/runtest.sh` and the `build.sh` files are gone.
 
-Gradle would replace items 2 to 6. Fix those separately only if the tests are needed before the move.
+Gradle would replace items 2 to 5. Fix those separately only if the tests are needed before the move.
 
 ## 2. `test/get.py`: an interrupted download leaves a broken file
 
@@ -59,18 +59,12 @@ The script only knows Robolectric 4.14.1. For the other two, `runtest.sh` expect
 
 **Also:** `runtest.sh` copies these files from `test/.cache/lib` to `test/.cache/rl`, so they take up space twice. Check whether Robolectric can read them from one folder.
 
-## 5. `test/runtest.sh`: does not work properly on a Mac
-
-The line that adds `<uses-sdk>` to the test manifest uses `sed "0,/…/"`. Only GNU `sed` (Linux) supports that. On a Mac it gives no error, but leaves the line out, so the tests run without the right target version.
-
-**Fix:** do the replacement with a few lines of Python, which the build needs anyway. Then run the tests on both Linux and Mac.
-
-## 6. `test/runtest.sh`: compile errors are hidden
+## 5. `test/runtest.sh`: compile errors are hidden
 
 `runtest.sh compile` ends with `| grep … || true` and a plain `exit`, so it reports success even when `javac` fails. The errors are shown, but a script or CI run does not notice them.
 
 **Fix:** keep the exit code of `javac` and return it.
 
-## 7. Explain in the README how to run the tests
+## 6. Explain in the README how to run the tests
 
 The README explains how to build the apps, but not how to test them. It should name the steps, the size of the downloads and which tests need which Android version. Write this after item 1, or the steps will change again.
