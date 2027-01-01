@@ -16,7 +16,7 @@ public final class AskLanguage {
         String[] names = new String[Language.ORDER.length];
         for (int i = 0; i < names.length; i++) names[i] = Language.NAMES[Language.ORDER[i]];
         final int[] at = {0};
-        new AlertDialog.Builder(a).setTitle(Language.t("Kies je taal")).setCancelable(false)
+        new AlertDialog.Builder(a).setTitle(Language.t("language.choose")).setCancelable(false)
                 .setSingleChoiceItems(names, 0, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int n) { at[0] = n; }
                 }).setPositiveButton("OK", new DialogInterface.OnClickListener() {

@@ -10,16 +10,16 @@ import android.view.KeyEvent;
 final class Buttons {
     static final int NONE = 0, OPEN = 1, BACK = 2, SEARCH = 3, OPTIONS = 4, SETTINGS = 5, PREV_TAB = 6, NEXT_TAB = 7,
             KEYBOARD = 8, VOLUME_DOWN = 9, VOLUME_UP = 10, MUTE = 11, PLAY = 12, TRACK_BACK = 13, TRACK_NEXT = 14, MOUSE = 15;
-    static final String[] ACTIONS = {"Niets", "Openen of klikken", "Terug", "Zoeken", "Opties van een app", "Instellingen",
-        "Vorig tabblad", "Volgend tabblad", "Schermtoetsenbord", "Volume omlaag", "Volume omhoog", "Dempen",
-        "Afspelen of pauzeren", "Vorig nummer", "Volgend nummer", "Joystick-muis aan of uit"};
+    static final String[] ACTIONS = {"controller.action.nothing", "controller.action.openOrClick", "common.back", "common.search", "controller.action.appOptions", "common.settings",
+        "controller.action.previousTab", "controller.action.nextTab", "common.onScreenKeyboard", "controller.action.volumeDown", "controller.action.volumeUp", "common.mute",
+        "common.playPause", "controller.action.previousTrack", "controller.action.nextTrack", "controller.action.toggleJoystickMouse"};
 
     static final int[] CODES = {KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X,
         KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2,
         KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START,
         KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR};
-    static final String[] LABELS = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View-knop", "Menu-knop",
-        "Linkerstick indrukken", "Rechterstick indrukken"};
+    static final String[] LABELS = {"A", "B", "X", "Y", "controller.button.lb", "controller.button.rb", "controller.button.lt", "controller.button.rt", "controller.button.view", "controller.button.menu",
+        "controller.button.leftStick", "controller.button.rightStick"};
     private static final String[] SHORT = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "L3", "R3"};
 
     /** Zelfde volgorde als CODES. */
@@ -29,10 +29,10 @@ final class Buttons {
         {OPEN, BACK, PLAY, MUTE, TRACK_BACK, TRACK_NEXT, VOLUME_DOWN, VOLUME_UP, SEARCH, SETTINGS, MOUSE, OPTIONS},
         {OPEN, BACK, SEARCH, OPTIONS, OPEN, NEXT_TAB, BACK, VOLUME_UP, SETTINGS, SETTINGS, OPTIONS, NONE},
     };
-    static final String[] NAMES = {"Standaard Xbox", "A en B omgewisseld", "Media", "Met één hand (links)", "Eigen indeling"};
-    static final String[] ABOUT = {"A opent, B gaat terug", "Zoals op een Nintendo-controller, ook X en Y",
-        "X pauzeert, Y dempt, LB en RB wisselen van nummer", "LB opent, LT gaat terug, View toont de instellingen",
-        "Kies zelf wat elke knop doet"};
+    static final String[] NAMES = {"controller.layout.xbox", "controller.layout.swapped", "controller.layout.media", "controller.layout.oneHanded", "controller.layout.custom"};
+    static final String[] ABOUT = {"controller.layout.xboxAbout", "controller.layout.swappedAbout",
+        "controller.layout.mediaAbout", "controller.layout.oneHandedAbout",
+        "controller.layout.customAbout"};
     static final int CUSTOM = PRESETS.length;
 
     private final int[] map;

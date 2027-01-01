@@ -106,41 +106,36 @@ public class SetupActivity extends Activity {
         else ((View) box.getParent()).setSystemUiVisibility(th.light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
         boolean on = serviceOn(this);
         language();
-        text(t("VISTRYX TV instellen"), 28, 0xFFFFFFFF, 20);
-        text(t("Het tv-scherm verschijnt enkel in Samsung DeX. Het gewone startscherm van je toestel verandert niet."), 16, 0xFFB4B9C2, 8);
+        text(t("setup.title"), 28, 0xFFFFFFFF, 20);
+        text(t("setup.intro"), 16, 0xFFB4B9C2, 8);
 
         text(About.test(), 16, 0xFFB4B9C2, 8);
-        if (otherOn(this)) text(t("Let op: DeX TV of TV Launcher staat ook aan bij Toegankelijkheid. Zet één van de twee diensten uit, anders openen ze allebei en reageren ze allebei op je controller."), 16, 0xFFFFFFFF, 14);
+        if (otherOn(this)) text(t("setup.oldAppWarning"), 16, 0xFFFFFFFF, 14);
 
         if (hasService(this)) phone(on);
 
-        text(t("Wat VISTRYX TV mag, en waarom"), 20, 0xFFFFFFFF, 28);
+        text(t("rights.title"), 20, 0xFFFFFFFF, 28);
         for (String s : About.rights()) text(s, 16, 0xFFB4B9C2, 8);
 
         if (hasService(this)) service(on);
-        else text(t("Dit is de variant zonder dienst. Open VISTRYX TV in DeX met het app-icoon. Vanzelf openen, de Xbox-knop, de "
-                + "joystick-muis in andere apps en het schermtoetsenbord daar werken in deze variant niet."), 16, 0xFFB4B9C2, 20);
+        else text(t("setup.noServiceVariant"), 16, 0xFFB4B9C2, 20);
 
-        if (Can.sdk >= 33) text(t("Zonder toegankelijkheidsdienst"), 20, 0xFFFFFFFF, 28);
-        if (Can.sdk >= 33) text(t("Maak in Instellingen > Modi en routines een routine: als Samsung DeX aan staat, open de app VISTRYX TV. "
-                + "De Xbox-knop, de joystick-muis in andere apps en het schermtoetsenbord werken dan niet."), 16, 0xFFB4B9C2, 6);
+        if (Can.sdk >= 33) text(t("setup.withoutService"), 20, 0xFFFFFFFF, 28);
+        if (Can.sdk >= 33) text(t("setup.routineSteps"), 16, 0xFFB4B9C2, 6);
 
-        text(t("Bediening"), 20, 0xFFFFFFFF, 28);
-        text(t("Xbox (standaard, aan te passen bij Instellingen > Controller): A openen, B terug, X zoeken, Y opties, LB/RB tabblad, Menu instellingen, Xbox-knop tv-scherm.\n"
-                + "Schermtoetsenbord: kies een tekstveld met A, of druk op de View-knop.\n"
-                + "Toetsenbord: pijltjes, Enter, Esc terug, Menu-toets opties, gewoon typen om te zoeken, Ctrl+Esc tv-scherm.\n"
-                + "Muis: klikken, rechtsklikken voor opties, scrollen."), 16, 0xFFB4B9C2, 6);
-        if (!Dex.isDex(this)) button(t("Voorbeeld bekijken"), new Intent(this, PreviewActivity.class));
+        text(t("setup.controls"), 20, 0xFFFFFFFF, 28);
+        text(t("setup.controlsAbout"), 16, 0xFFB4B9C2, 6);
+        if (!Dex.isDex(this)) button(t("setup.seeExample"), new Intent(this, PreviewActivity.class));
 
-        text(t("Wat werkt op dit toestel"), 20, 0xFFFFFFFF, 28);
+        text(t("works.title"), 20, 0xFFFFFFFF, 28);
         for (Can.Item i : Can.list()) {
             text((i.state == Can.FULL ? "✓  " : i.state == Can.OTHER ? "~  " : "✕  ") + i.name, 16, i.state == Can.FULL ? 0xFF81C995 : 0xFFFFFFFF, 12);
             text(i.how, 14, 0xFFB4B9C2, 2);
         }
 
-        text(t("Werkt VISTRYX TV niet goed op dit toestel?"), 20, 0xFFFFFFFF, 28);
-        text(t("Het rapport toont wat je toestel over DeX vertelt. Daarmee kan VISTRYX TV erop aangepast worden."), 16, 0xFFB4B9C2, 6);
-        button(t("Rapport bekijken"), new Intent(this, Report.class));
+        text(t("report.ask"), 20, 0xFFFFFFFF, 28);
+        text(t("report.about"), 16, 0xFFB4B9C2, 6);
+        button(t("report.view"), new Intent(this, Report.class));
 
         text(About.maker(), 13, 0xFFB4B9C2, 36);
         ((TextView) box.getChildAt(box.getChildCount() - 1)).setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -180,23 +175,20 @@ public class SetupActivity extends Activity {
     /** Toont altijd beide wegen, met een vinkje bij wat al in orde is; bij terugkeer kijken we opnieuw. */
     private void steps() {
         int r = restricted(this);
-        text(t("De dienst van VISTRYX TV staat uit"), 20, 0xFFFFFFFF, 28);
+        text(t("service.isOff"), 20, 0xFFFFFFFF, 28);
         if (!Can.restricts()) {
-            text(t("Zonder de dienst opent VISTRYX TV niet vanzelf en werkt de Xbox-knop niet in andere apps."), 16, 0xFFB4B9C2, 6);
-            text(t("Zoek VISTRYX TV Beta bij de geïnstalleerde diensten of apps en zet het aan"), 16, 0xFFB4B9C2, 6);
-            button(t("Toegankelijkheid openen"), accessibility());
+            text(t("setup.serviceMissing"), 16, 0xFFB4B9C2, 6);
+            text(t("setup.findService"), 16, 0xFFB4B9C2, 6);
+            button(t("setup.openAccessibility"), accessibility());
             return;
         }
-        text(t("Zonder de dienst opent VISTRYX TV niet vanzelf en werkt de Xbox-knop niet in andere apps. Android vraagt dit na elke "
-                + "update opnieuw als je die uit een bestand installeert."), 16, 0xFFB4B9C2, 6);
-        step(1, t("Probeer de dienst aan te zetten"), r == 0 || r == 1, t("Kies Geïnstalleerde apps (Installed apps) en tik op het grijze "
-                + "\"{0}\". Sluit de melding. Pas daarna verschijnt de keuze voor stap 2.", getString(R.string.service_name)));
-        button(t("1. Toegankelijkheid (Accessibility)"), accessibility());
-        step(2, t("Geef toestemming"), r == 0, t("Kies VISTRYX TV Beta in de lijst, tik rechtsboven op ⋮ en kies \"Beperkte instellingen toestaan\" (Allow restricted settings). Zie je geen ⋮? Open "
-                + "dan zelf Instellingen > Apps > VISTRYX TV Beta."));
-        button(t("2. Apps"), appList());
-        step(3, t("Zet de dienst aan"), false, t("Ga terug naar Geïnstalleerde apps > \"{0}\" en zet de schakelaar aan.", getString(R.string.service_name)));
-        button(t("3. Toegankelijkheid (Accessibility)"), accessibility());
+        text(t("setup.serviceMissingRestricted"), 16, 0xFFB4B9C2, 6);
+        step(1, t("setup.tryService"), r == 0 || r == 1, t("setup.tryServiceSteps", getString(R.string.service_name)));
+        button(t("setup.step1Accessibility"), accessibility());
+        step(2, t("setup.givePermission"), r == 0, t("setup.allowRestricted"));
+        button(t("setup.step2Apps"), appList());
+        step(3, t("setup.turnOnService"), false, t("setup.turnOnServiceSteps", getString(R.string.service_name)));
+        button(t("setup.step3Accessibility"), accessibility());
     }
 
     private void step(int n, String title, boolean done, String how) {
@@ -206,17 +198,17 @@ public class SetupActivity extends Activity {
 
     /** Al aan te zetten voor DeX start: anders heb je daar eerst een muis of controller nodig om de gsm toe te laten. */
     private void phone(boolean service) {
-        text(t("Gsm als afstandsbediening"), 20, 0xFFFFFFFF, 28);
-        text(t("Zet dit hier al aan, dan heb je in DeX geen muis of controller nodig om te beginnen. Je gebruikt de app VISTRYX TV Remote, op dezelfde wifi."), 16, 0xFFB4B9C2, 6);
+        text(t("phone.asRemote"), 20, 0xFFFFFFFF, 28);
+        text(t("setup.phoneAbout"), 16, 0xFFB4B9C2, 6);
         String[] pin = DexHomeService.pin();
         pinTitle = null;
         if (pin != null) {
-            text(pin[0] + t(" wil verbinden"), 20, 0xFFFFFFFF, 20);
+            text(pin[0] + t("phone.wantsToConnectSuffix"), 20, 0xFFFFFFFF, 20);
             pinTitle = box.getChildAt(box.getChildCount() - 1);
             text(pin[1].substring(0, 3) + " " + pin[1].substring(3), 44, 0xFFFFFFFF, 4);
-            text(t("Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets."), 16, 0xFFB4B9C2, 4);
+            text(t("phone.enterPin"), 16, 0xFFB4B9C2, 4);
         }
-        toggle(t("Mijn gsm gebruiken zodra DeX start"), store.remote(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("setup.usePhone"), store.remote(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) {
                 store.remote(c);
                 DexHomeService.refresh();
@@ -225,14 +217,14 @@ public class SetupActivity extends Activity {
         });
         if (!store.remote()) return;
         if (!service) {
-            text(t("Nog één stap: dit werkt enkel als ook de dienst van VISTRYX TV aanstaat."), 16, 0xFFFFFFFF, 6);
-            button(t("Naar de dienst"), new View.OnClickListener() {
+            text(t("setup.phoneNeedsService"), 16, 0xFFFFFFFF, 6);
+            button(t("setup.goToService"), new View.OnClickListener() {
                 @Override public void onClick(View v) { ((ScrollView) box.getParent()).smoothScrollTo(0, serviceTitle.getTop()); }
             });
             return;
         }
-        text(t("✓  Klaar. Start DeX, open VISTRYX TV Remote op je gsm en kies \"{0}\". De eerste keer verschijnt een pincode op je tv, en ook hier als dit scherm open staat. Die geef je in op je gsm.", Can.sim ? Can.simName : dimattie123.vistryx.link.Link.deviceName(this)), 16, 0xFF81C995, 6);
-        if (!Can.sim && Remote.ip() == null) text(t("Je toestel met DeX zit niet op wifi. Verbind het met hetzelfde netwerk als je gsm."), 16, 0xFFFFFFFF, 6);
+        text(t("setup.phoneReady", Can.sim ? Can.simName : dimattie123.vistryx.link.Link.deviceName(this)), 16, 0xFF81C995, 6);
+        if (!Can.sim && Remote.ip() == null) text(t("phone.deviceNotOnWifi"), 16, 0xFFFFFFFF, 6);
     }
 
     /** Waar "Naar de dienst" naartoe gaat. */
@@ -240,13 +232,13 @@ public class SetupActivity extends Activity {
 
     /** Alles over de toegankelijkheidsdienst. */
     private void service(boolean on) {
-        text(t("Extra functies met de dienst"), 20, 0xFFFFFFFF, 28);
+        text(t("service.extras"), 20, 0xFFFFFFFF, 28);
         serviceTitle = box.getChildAt(box.getChildCount() - 1);
         text(About.choice(), 16, 0xFFB4B9C2, 6);
         text(About.bank(), 16, 0xFFB4B9C2, 14);
         if (on) {
-            text(t("✓  De dienst van VISTRYX TV staat aan"), 20, 0xFF81C995, 28);
-            button(t("Dienst uitzetten"), new View.OnClickListener() {
+            text(t("setup.serviceOnCheck"), 20, 0xFF81C995, 28);
+            button(t("service.turnOff"), new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (!DexHomeService.turnOff()) { startActivity(accessibility()); return; }
                     store.serviceWanted(false);
@@ -254,51 +246,49 @@ public class SetupActivity extends Activity {
                     v.postDelayed(new Runnable() { @Override public void run() { if (!isDestroyed()) fill(); } }, 500);
                 }
             });
-            button(t("Toegankelijkheid openen"), accessibility());
+            button(t("setup.openAccessibility"), accessibility());
         } else {
             steps();
         }
 
-        if (!on && Can.advanced()) text(t("Lukt het niet? Kijk of Geavanceerde beveiliging (Advanced Protection) aanstaat bij Beveiliging en privacy. Vanaf Android 17 laat die deze dienst niet toe. Of je ze uitzet, kies je zelf: ze beschermt je hele toestel."), 16, 0xFFB4B9C2, 14);
+        if (!on && Can.advanced()) text(t("setup.advancedProtection"), 16, 0xFFB4B9C2, 14);
 
         if (Can.newDex()) {
-            text(t("De eerste keer met je tv"), 20, 0xFFFFFFFF, 28);
-            text(t("Sluit je tv aan, ontgrendel je toestel en kies Start als Samsung DeX dat vraagt. Zie je op de tv gewoon het scherm van je toestel? Kies dan Instellingen > Verbonden apparaten > Samsung DeX > Connected display > Extend. "
-                    + "Enkel jij kan dat kiezen, een app niet. Daarna opent VISTRYX TV vanzelf."), 16, 0xFFB4B9C2, 6);
+            text(t("setup.firstTime"), 20, 0xFFFFFFFF, 28);
+            text(t("setup.firstTimeSteps"), 16, 0xFFB4B9C2, 6);
         }
 
         if (Can.asksLayers()) {
             boolean may = Can.layers(this);
-            text(t("Weergeven over andere apps") + (may ? "  ✓" : ""), 20, may ? 0xFF81C995 : 0xFFFFFFFF, 28);
-            text(t("Zo zie je de pincode, de muispijl, het schermtoetsenbord en de meldingen over volume en opladen ook boven andere apps. Op dit toestel is daar deze aparte toestemming voor nodig."), 16, 0xFFB4B9C2, 6);
-            if (!may) button(t("Toestemming geven"), layers(this));
+            text(t("overlay.title") + (may ? "  ✓" : ""), 20, may ? 0xFF81C995 : 0xFFFFFFFF, 28);
+            text(t("overlay.setupAbout"), 16, 0xFFB4B9C2, 6);
+            if (!may) button(t("overlay.givePermission"), layers(this));
         }
 
         if (serviceOn(this) && !Can.sim && !getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
-            text(t("Batterij"), 20, 0xFFFFFFFF, 28);
-            text(t("Opent VISTRYX TV soms niet vanzelf? Kies dan bij de batterij van deze app \"Onbeperkt\", anders kan je toestel de dienst stilleggen om batterij te sparen."), 16, 0xFFB4B9C2, 6);
-            button(t("Batterij van VISTRYX TV openen"), new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())));
+            text(t("setup.battery"), 20, 0xFFFFFFFF, 28);
+            text(t("setup.batteryAbout"), 16, 0xFFB4B9C2, 6);
+            button(t("setup.openBattery"), new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())));
         }
 
-        toggle(t("Altijd openen bij Samsung DeX"), store.auto(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("dex.alwaysOpen"), store.auto(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.auto(c); }
         });
-        toggle(t("Ook als DeX op het scherm van je toestel zelf draait"), store.autoInternal(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("setup.onDeviceScreen"), store.autoInternal(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.autoInternal(c); }
         });
 
-        text(t("Controller"), 20, 0xFFFFFFFF, 28);
-        toggle(t("Joystick werkt als muis (uit = pijltjes)"), store.joystickMouse(), new CompoundButton.OnCheckedChangeListener() {
+        text(t("settings.controller"), 20, 0xFFFFFFFF, 28);
+        toggle(t("setup.joystickAsMouse"), store.joystickMouse(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) {
                 store.joystickMouse(c);
                 DexHomeService.refresh();
             }
         });
-        toggle(t("Schermtoetsenbord als ik met de controller een tekstveld kies"), store.padKeyboard(), new CompoundButton.OnCheckedChangeListener() {
+        toggle(t("setup.keyboardOnTextField"), store.padKeyboard(), new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton v, boolean c) { store.padKeyboard(c); }
         });
-        text(t("Muis en toetsenbord worden vanzelf herkend. In games werkt de joystick standaard gewoon. "
-                + "Hou de Xbox-knop ingedrukt om dat per app om te wisselen."), 16, 0xFFB4B9C2, 6);
+        text(t("setup.inputNote"), 16, 0xFFB4B9C2, 6);
     }
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -315,21 +305,21 @@ public class SetupActivity extends Activity {
 
     /** Helemaal bovenaan, met een wereldbol en het Engels erbij: zo vind je ze ook als je de taal niet kan lezen. */
     private void language() {
-        String s = t("Taal van de app");
+        String s = t("language.app");
         button("\uD83C\uDF10  " + s + (Language.index() == 1 ? "" : " (Language)") + ": " + Language.NAMES[Language.index()], new View.OnClickListener() {
             @Override public void onClick(View v) { askLanguage(); }
         });
     }
 
     private void askLanguage() {
-        new AlertDialog.Builder(this).setTitle(t("Taal van de app")).setSingleChoiceItems(Language.NAMES, Language.index(), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t("language.app")).setSingleChoiceItems(Language.NAMES, Language.index(), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int n) {
                 d.dismiss();
                 if (n == Language.index()) return;
                 Language.set(SetupActivity.this, Language.CODES[n]);
                 languageChanged();
             }
-        }).setNegativeButton(t("Annuleren"), null).show();
+        }).setNegativeButton(t("common.cancel"), null).show();
     }
 
     /** Ook naar een verbonden gsm en het tv-scherm. */
@@ -343,7 +333,7 @@ public class SetupActivity extends Activity {
         button(s, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (Can.sim && (i.getComponent() == null || i.getComponent().getClassName().equals(Report.class.getName()))) {
-                    android.widget.Toast.makeText(SetupActivity.this, t("Simulatie: hier opent {0}", t("een scherm van Android")), android.widget.Toast.LENGTH_LONG).show();
+                    android.widget.Toast.makeText(SetupActivity.this, t("simulation.opens", t("simulation.androidScreen")), android.widget.Toast.LENGTH_LONG).show();
                     return;
                 }
                 try { startActivity(i); } catch (android.content.ActivityNotFoundException e) {

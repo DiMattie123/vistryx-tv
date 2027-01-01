@@ -13,8 +13,8 @@ import android.util.Log;
 final class Background {
     static final int[] IMAGES = {R.drawable.bg1, R.drawable.bg2, R.drawable.bg3, R.drawable.bg4, R.drawable.bg5,
             R.drawable.bg6, R.drawable.bg7, R.drawable.bg8, R.drawable.bg9, R.drawable.bg10};
-    static final String[] NAMES = {"Maanlicht", "Avondbergen", "Duinen", "Nevelbos", "Zijde",
-            "Noorderlicht", "Sterrennacht", "Bergmeer", "Blauwe planeet", "Ochtendmist"};
+    static final String[] NAMES = {"background.moonlight", "background.eveningMountains", "background.dunes", "background.mistyForest", "background.silk",
+            "background.northernLights", "background.starryNight", "background.mountainLake", "background.bluePlanet", "background.morningMist"};
 
     private Background() {}
 

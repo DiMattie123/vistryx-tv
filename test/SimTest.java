@@ -117,16 +117,16 @@ public class SimTest {
         android.content.Context c = RuntimeEnvironment.getApplication(); new Store(c).intro(0); new Store(c).noticeSeen(true); int done = 0;
         for (int n = from; n < to; n++) for (String code : dimattie123.vistryx.link.Language.CODES) {
             SimApp.prefs(c).edit().putInt("dex", n).putInt("gsm", n % SimApp.PHONES.length).commit(); SimApp.apply(c); dimattie123.vistryx.link.Language.set(c, code); String who = SimApp.DEX[n] + " " + code;
-            ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " instellen", code, "VISTRYX TV instellen", sc.get()); sc.pause().stop().destroy();
+            ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " instellen", code, "setup.title", sc.get()); sc.pause().stop().destroy();
             ActivityController<dimattie123.vistryx.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); idle(); check(who + " remote", code, null, rc.get()); rc.pause().stop().destroy();
             TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start(); Set<String> cut = new TreeSet<String>(); View root = t.a.getWindow().getDecorView();
-            check(who + " tv", code, "Voor jou", t.a); TvTest.cut(root, cut); for (int s = 0; s < SettingsMenu.SECTIONS.length; s++) { t.menu().main(s); idle(); TvTest.cut(root, cut); check(who + " rubriek " + s, code, SettingsMenu.SECTIONS[s], t.a); }
+            check(who + " tv", code, "home.forYou", t.a); TvTest.cut(root, cut); for (int s = 0; s < SettingsMenu.SECTIONS.length; s++) { t.menu().main(s); idle(); TvTest.cut(root, cut); check(who + " rubriek " + s, code, SettingsMenu.SECTIONS[s], t.a); }
             assertTrue(who + " afgekapt: " + cut, cut.isEmpty()); t.ac.pause().stop().destroy(); done++;
         }
         assertEquals((to - from) * 5, done);
     }
-    static void check(String who, String code, String nl, Activity a) {
-        String s = all(a); assertTrue(who, s.length() > 20); if (nl != null) assertTrue(who + ": " + s, s.contains(dimattie123.vistryx.link.Language.t(nl)));
+    static void check(String who, String code, String key, Activity a) {
+        String s = all(a); assertTrue(who, s.length() > 20); if (key != null) assertTrue(who + ": " + s, s.contains(dimattie123.vistryx.link.Language.t(key)));
         if (!code.equals("nl")) for (String w : new String[] {" het ", " een ", " niet ", " wordt ", " jouw ", " toestel "}) assertFalse(who + ": " + s, s.contains(w));
     }
     @Test @Config(shadows = Strict.class, qualifiers = "nl-rBE-w891dp-h411dp-land-xxhdpi") public void languagesOldest() throws Exception { all(0, 3); }

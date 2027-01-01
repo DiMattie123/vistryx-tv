@@ -71,8 +71,8 @@ final class CardView extends View {
             });
             filling.start();
         }
-        setContentDescription(p == Updates.NONE ? app.label : p == Updates.DONE ? app.label + t(", bijgewerkt")
-                : app.label + t(", wordt bijgewerkt, ") + Math.round(p * 100) + "%");
+        setContentDescription(p == Updates.NONE ? app.label : p == Updates.DONE ? app.label + t("update.doneSuffix")
+                : app.label + t("update.busySuffix") + Math.round(p * 100) + "%");
         invalidate();
     }
 

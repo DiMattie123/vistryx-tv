@@ -52,7 +52,7 @@ import java.util.Set;
 /** Het tv-scherm: bovenbalk, uitgelichte app en rijen met tegels. */
 public class TvActivity extends Activity {
     static final int HOME = 0, APPS = 1, GAMES = 2, SEARCH = 3;
-    private static final String[] TABS = {"Voor jou", "Apps", "Games"};
+    private static final String[] TABS = {"home.forYou", "common.apps", "common.games"};
     private static final String[] KEYS = {"1234567890", "azertyuiop", "qsdfghjklm", "wxcvbn'-"};
     private static final int WHITE = 0xFFF1F3F4, GREY = 0xFFB4B9C2, DARK = 0xFF17191E;
 
@@ -218,13 +218,13 @@ public class TvActivity extends Activity {
     int serviceSteps(Panel p) {
         final Intent access = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
         if (!Can.restricts()) {
-            step(p, t("Accessibility"), t("Zoek VISTRYX TV Beta bij de geïnstalleerde diensten of apps en zet het aan"), access);
+            step(p, t("setup.short.accessibility"), t("setup.findService"), access);
             return 0;
         }
         int r = SetupActivity.restricted(this);
-        step(p, t("1. Accessibility") + (r == 0 || r == 1 ? "  ✓" : ""), t("Installed apps > tik op het grijze VISTRYX TV Beta > OK"), access);
-        step(p, t("2. Apps") + (r == 0 ? "  ✓" : ""), t("VISTRYX TV Beta > ⋮ rechtsboven > Allow restricted settings"), SetupActivity.appList());
-        step(p, t("3. Accessibility"), t("Installed apps > VISTRYX TV Beta > aanzetten"), access);
+        step(p, t("setup.short.step1") + (r == 0 || r == 1 ? "  ✓" : ""), t("setup.short.tryService"), access);
+        step(p, t("setup.step2Apps") + (r == 0 ? "  ✓" : ""), t("setup.short.allowRestricted"), SetupActivity.appList());
+        step(p, t("setup.short.step3"), t("setup.short.turnOnService"), access);
         return r == 0 ? 2 : r == 1 ? 1 : 0;
     }
 
@@ -237,9 +237,9 @@ public class TvActivity extends Activity {
 
     /** De allereerste keer: kies een taal, voor de opstartanimatie en het startscherm. */
     private void askLanguage() {
-        Panel p = panel(t("Kies je taal"), null);
+        Panel p = panel(t("language.choose"), null);
         p.small = true;
-        p.note(t("Je kan dit later veranderen bij Instellingen > Systeem."));
+        p.note(t("language.chooseAbout"));
         for (int i : dimattie123.vistryx.link.Language.ORDER) {
             final String code = dimattie123.vistryx.link.Language.CODES[i];
             p.item(dimattie123.vistryx.link.Language.NAMES[i], new Runnable() {
@@ -258,17 +258,17 @@ public class TvActivity extends Activity {
     /** De eerste keer: wat voor versie dit is. */
     private void notice() {
         final boolean service = SetupActivity.hasService(this) && !SetupActivity.serviceOn(this);
-        Panel p = panel(t("Welkom bij de bètaversie van VISTRYX TV"), null);
+        Panel p = panel(t("welcome.title"), null);
         p.note(About.test());
         p.note(About.disclaimer());
-        p.item(t("Verder"), service ? t("Het startscherm werkt meteen") : null, new Runnable() {
+        p.item(t("welcome.continue"), service ? t("welcome.worksNow") : null, new Runnable() {
             @Override public void run() {
                 store.noticeSeen(true);
                 closeOverlay();
                 askedService = true;
             }
         });
-        if (service) p.item(t("Extra functies bekijken"), t("Vanzelf openen, volledig scherm, gsm als afstandsbediening"), new Runnable() {
+        if (service) p.item(t("welcome.extras"), t("welcome.extrasAbout"), new Runnable() {
             @Override public void run() {
                 store.noticeSeen(true);
                 closeOverlay();
@@ -276,7 +276,7 @@ public class TvActivity extends Activity {
                 menu.service(null);
             }
         });
-        p.item(t("Wat VISTRYX TV mag, en waarom"), new Runnable() {
+        p.item(t("rights.title"), new Runnable() {
             @Override public void run() { menu.rights(new Runnable() { @Override public void run() { notice(); } }); }
         });
         p.show(0);
@@ -789,7 +789,7 @@ public class TvActivity extends Activity {
         if (tab == SEARCH) { searchPage(); updateDim(); return; }
         if (tab == HOME) page.addView(hero());
         if (apps == null) {
-            page.addView(message(t("Apps laden…")));
+            page.addView(message(t("common.loadingApps")));
         } else if (tab == HOME) {
             homePage();
         } else {
@@ -804,7 +804,7 @@ public class TvActivity extends Activity {
         bar.setPadding(px(40), px(14), px(40), px(6));
         Nav.Lane lane = nav.lane(false);
         Glyph s = new Glyph(this, Glyph.SEARCH);
-        s.setContentDescription(t("Zoeken"));
+        s.setContentDescription(t("common.search"));
         s.setSelected(tab == SEARCH);
         wire(s, lane, "tab:zoek", new Runnable() { @Override public void run() { show(SEARCH, false); } });
         bar.addView(s, new LinearLayout.LayoutParams(px(34), px(34)));
@@ -819,11 +819,11 @@ public class TvActivity extends Activity {
         }
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         Glyph g = new Glyph(this, Glyph.SETTINGS);
-        g.setContentDescription(t("Instellingen"));
+        g.setContentDescription(t("common.settings"));
         wire(g, lane, "tab:inst", new Runnable() { @Override public void run() { menu.main(0); } });
         bar.addView(g, new LinearLayout.LayoutParams(px(34), px(34)));
         Glyph off = new Glyph(this, Glyph.POWER);
-        off.setContentDescription(isPreview() ? t("Voorbeeld sluiten") : t("VISTRYX TV afsluiten"));
+        off.setContentDescription(isPreview() ? t("example.close") : t("exit.title"));
         wire(off, lane, "tab:uit", new Runnable() { @Override public void run() { askLeave(); } });
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(px(34), px(34));
         op.leftMargin = px(4);
@@ -875,7 +875,7 @@ public class TvActivity extends Activity {
     private String padHint() {
         Buttons b = Buttons.of(store);
         String options = b.keyFor(Buttons.OPTIONS);
-        return "   •   " + b.keyFor(Buttons.OPEN) + t(": openen") + (options == null ? "" : "   •   " + options + t(": opties"));
+        return "   •   " + b.keyFor(Buttons.OPEN) + t("home.openSuffix") + (options == null ? "" : "   •   " + options + t("home.optionsSuffix"));
     }
 
     /** De knopindeling is gewijzigd. */
@@ -890,21 +890,21 @@ public class TvActivity extends Activity {
         if (heroTitle == null) return;
         if (a == null) {
             int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            heroTitle.setText(h < 6 ? t("Goedenacht") : h < 12 ? t("Goedemorgen") : h < 18 ? t("Goedemiddag") : t("Goedenavond"));
-            heroSub.setText(t("Waar heb je zin in?"));
+            heroTitle.setText(h < 6 ? t("home.goodNight") : h < 12 ? t("home.goodMorning") : h < 18 ? t("home.goodAfternoon") : t("home.goodEvening"));
+            heroSub.setText(t("home.whatToWatch"));
         } else {
             heroTitle.setText(a.label);
             int kind = store.kind(a);
-            String k = kind == App.MEDIA ? t("Streaming en muziek") : kind == App.GAME ? t("Game") : t("App");
+            String k = kind == App.MEDIA ? t("apps.rowStreaming") : kind == App.GAME ? t("home.game") : t("home.app");
             float up = updates.of(a.component.getPackageName());
             if (up != Updates.NONE) {
-                heroSub.setText(up == Updates.DONE ? t("Bijgewerkt") : t("Wordt bijgewerkt   •   ") + Math.round(up * 100) + "%");
+                heroSub.setText(up == Updates.DONE ? t("update.done") : t("update.busyPrefix") + Math.round(up * 100) + "%");
                 return;
             }
-            if (running.contains(a.component.getPackageName())) k += t("   •   Nog open");
+            if (running.contains(a.component.getPackageName())) k += t("home.stillOpenSuffix");
             heroSub.setText(k + (input == PAD ? padHint()
-                    : input == KEYBOARD ? t("   •   Enter: openen   •   Menu-toets: opties")
-                    : t("   •   Klik: openen   •   Rechtsklik: opties")));
+                    : input == KEYBOARD ? t("home.keyboardHint")
+                    : t("home.mouseHint")));
         }
     }
 
@@ -925,12 +925,12 @@ public class TvActivity extends Activity {
             int kind = store.kind(a);
             (kind == App.MEDIA ? media : kind == App.GAME ? games : other).add(a);
         }
-        row(t("Jouw apps"), byIds(fav, hidden));
+        row(t("common.yourApps"), byIds(fav, hidden));
         List<App> open = new ArrayList<App>();
         if (store.openRow()) for (String pkg : running) for (App a : apps) {
             if (a.component.getPackageName().equals(pkg) && !hidden.contains(a.id)) open.add(a);
         }
-        row(t("Nog open"), open);
+        row(t("apps.rowStillOpen"), open);
         row(t(ROWS[App.MEDIA]), ordered(media, App.MEDIA));
         row(t(ROWS[App.GAME]), ordered(games, App.GAME));
         row(t(ROWS[App.OTHER]), ordered(other, App.OTHER));
@@ -938,7 +938,7 @@ public class TvActivity extends Activity {
     }
 
     /** Titels van de rijen per soort app, zie App. */
-    private static final String[] ROWS = {"Meer apps", "Streaming en muziek", "Games"};
+    private static final String[] ROWS = {"apps.rowMore", "apps.rowStreaming", "common.games"};
 
     /** Je eigen volgorde; apps die je nog niet verplaatste, volgen alfabetisch. */
     private List<App> ordered(List<App> row, int kind) {
@@ -1009,7 +1009,7 @@ public class TvActivity extends Activity {
             line.addView(card(a, lane, "grid", 134, 75));
         }
         if (n == 0) page.addView(message(tab == GAMES
-                ? t("Geen games gevonden. Games uit de Play Store verschijnen hier vanzelf.") : t("Geen apps gevonden.")));
+                ? t("apps.noGames") : t("apps.noApps")));
         page.addView(new View(this), new LinearLayout.LayoutParams(1, px(60)));
     }
 
@@ -1017,7 +1017,7 @@ public class TvActivity extends Activity {
         CardView v = new CardView(this, a, u, px(w), px(h));
         v.update(updates.of(a.component.getPackageName()));
         v.open = running.contains(a.component.getPackageName());
-        if (v.open) v.setContentDescription(a.label + t(", nog open"));
+        if (v.open) v.setContentDescription(a.label + t("apps.stillOpenSuffix"));
         wire(v, lane, name + "|" + a.id, new Runnable() { @Override public void run() { open(a); } });
         final View cv = v;
         v.setOnLongClickListener(new View.OnLongClickListener() {
@@ -1053,11 +1053,11 @@ public class TvActivity extends Activity {
                 final String k = KEYS[r].substring(i, i + 1);
                 key(l, lane, k, 34, new Runnable() { @Override public void run() { setQuery(query + k, false); } });
             }
-            if (r == 0) key(l, lane, t("Wissen"), 72, new Runnable() {
+            if (r == 0) key(l, lane, t("common.clear"), 72, new Runnable() {
                 @Override public void run() { setQuery("", false); }
             });
             if (r == 1) key(l, lane, "⌫", 72, new Runnable() { @Override public void run() { backspace(false); } });
-            if (r == 2) key(l, lane, t("Spatie"), 72, new Runnable() {
+            if (r == 2) key(l, lane, t("keyboard.space"), 72, new Runnable() {
                 @Override public void run() { setQuery(query + " ", false); }
             });
             page.addView(l);
@@ -1099,7 +1099,7 @@ public class TvActivity extends Activity {
     }
 
     private void fillResults() {
-        queryView.setText(query.isEmpty() ? t("Typ om te zoeken") : query + "▏");
+        queryView.setText(query.isEmpty() ? t("search.typeToSearch") : query + "▏");
         queryView.setTextColor(query.isEmpty() ? 0xFF80868F : WHITE);
         results.removeAllViews();
         resultLane.views.clear();
@@ -1111,12 +1111,12 @@ public class TvActivity extends Activity {
         for (int rank = 0; rank < 3; rank++) {
             for (App a : apps) if (a.match(plain) == rank && hits.size() < 12) hits.add(a);
         }
-        if (hits.isEmpty()) results.addView(message(t("Geen app met die naam. Zoek verder:")));
+        if (hits.isEmpty()) results.addView(message(t("search.noApp")));
         else results.addView(strip(hits, resultLane, "zoek"));
         LinearLayout l = new LinearLayout(this);
         l.setPadding(px(43), px(10), 0, 0);
-        web(l, t("Zoek op YouTube"), new Runnable() { @Override public void run() { searchYouTube(q); } });
-        web(l, t("Zoek met Google"), new Runnable() { @Override public void run() { searchGoogle(q); } });
+        web(l, t("search.youtube"), new Runnable() { @Override public void run() { searchYouTube(q); } });
+        web(l, t("search.google"), new Runnable() { @Override public void run() { searchGoogle(q); } });
         results.addView(l);
     }
 
@@ -1144,7 +1144,7 @@ public class TvActivity extends Activity {
     // ---------------------------------------------------------------- acties
 
     boolean start(Intent i, boolean complain) {
-        if (Can.sim) { say(t("Simulatie: hier opent {0}", simulated(i))); return true; }
+        if (Can.sim) { say(t("simulation.opens", simulated(i))); return true; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             int d = Dex.display(this).getDisplayId();
@@ -1155,7 +1155,7 @@ public class TvActivity extends Activity {
             opened = Can.newDex() && !service && !isPreview() && !Dex.windowed && i.getComponent() != null && Intent.ACTION_MAIN.equals(i.getAction()) ? new Intent(i) : null;
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
-            if (complain) Toast.makeText(this, t("Dit kon niet geopend worden."), Toast.LENGTH_LONG).show();
+            if (complain) Toast.makeText(this, t("apps.couldNotOpen"), Toast.LENGTH_LONG).show();
             return false;
         }
     }
@@ -1182,7 +1182,7 @@ public class TvActivity extends Activity {
     /** Wat er op een echt toestel zou openen. */
     private String simulated(Intent i) {
         if (i.getComponent() != null && apps != null) for (App a : apps) if (a.component.equals(i.getComponent())) return a.label;
-        return i.getComponent() != null && i.getComponent().getPackageName().equals(getPackageName()) ? t("Rapport over dit toestel") : t("een scherm van Android");
+        return i.getComponent() != null && i.getComponent().getPackageName().equals(getPackageName()) ? t("report.title") : t("simulation.androidScreen");
     }
 
     // Overgang tussen tv-scherm en app
@@ -1235,7 +1235,7 @@ public class TvActivity extends Activity {
         // Sommige tv-schermen weigeren op een toestel dat geen tv is en sluiten zichzelf meteen.
         String pkg = z.app.component.getPackageName();
         if (away && z.app.tv != null && store.tvScreen(pkg) && SystemClock.uptimeMillis() - lastLaunch < 6000 && store.tvHint(pkg)) {
-            Toast.makeText(this, t("Werkt het tv-scherm van deze app niet? Druk op Y op de tegel en zet Tv-scherm uit."), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, t("tvScreen.notWorking"), Toast.LENGTH_LONG).show();
         }
         away = false;
         sound();
@@ -1288,12 +1288,12 @@ public class TvActivity extends Activity {
 
     /** Sluit de app zoals je dat zelf zou doen, zie CloseApp. Kan de dienst het hier niet, dan opent de pagina waar jij het kan. */
     private void closeApp(App a) {
-        if (Can.sim) { say(t("Simulatie: hier sluit {0}", a.label)); Running.forget(store, a.component.getPackageName()); rebuild(); return; }
+        if (Can.sim) { say(t("simulation.closes", a.label)); Running.forget(store, a.component.getPackageName()); rebuild(); return; }
         android.graphics.RectF from = tileOf(a);
         if (from != null) { int[] at = new int[2]; root.getLocationOnScreen(at); from = new android.graphics.RectF(from); from.offset(at[0], at[1]); }
         hideCursor();
         if (!isPreview() && DexHomeService.close(a, from)) return;
-        if (start(DexHomeService.page(a), true)) Toast.makeText(this, t("Tik op \"Gedwongen stoppen\" om {0} te sluiten.", a.label), Toast.LENGTH_LONG).show();
+        if (start(DexHomeService.page(a), true)) Toast.makeText(this, t("appWindow.tapForceStop", a.label), Toast.LENGTH_LONG).show();
     }
 
     /** Label van de tegel waarvoor het menu openstaat: de rij en de app. */
@@ -1303,16 +1303,16 @@ public class TvActivity extends Activity {
         final boolean fav = store.list(Store.FAV).contains(a.id);
         if (overlay == null) menuTag = focused() == null ? "" : String.valueOf(focused().getTag());
         // Nog open en Onlangs geopend volgen de tijd, daar valt niets te verplaatsen.
-        final boolean movable = menuTag.startsWith((fav ? t("Jouw apps") : t(ROWS[store.kind(a)])) + "|");
+        final boolean movable = menuTag.startsWith((fav ? t("common.yourApps") : t(ROWS[store.kind(a)])) + "|");
         Panel p = new Panel(a.label, null);
         final boolean open = running.contains(a.component.getPackageName());
         final int extra = open ? 2 : 0;
-        p.item(open ? t("Verdergaan") : t("Openen"), new Runnable() { @Override public void run() { closeOverlay(); open(a); } });
-        if (open) p.item(t("App sluiten"), new Runnable() { @Override public void run() { closeOverlay(); closeApp(a); } });
-        if (open) p.item(t("Uit \"Nog open\" halen"), new Runnable() {
+        p.item(open ? t("appMenu.continue") : t("appMenu.open"), new Runnable() { @Override public void run() { closeOverlay(); open(a); } });
+        if (open) p.item(t("appMenu.close"), new Runnable() { @Override public void run() { closeOverlay(); closeApp(a); } });
+        if (open) p.item(t("appMenu.removeFromStillOpen"), new Runnable() {
             @Override public void run() { Running.forget(store, a.component.getPackageName()); closeOverlay(); rebuild(); }
         });
-        p.item(fav ? t("Verwijderen uit \"Jouw apps\"") : t("Toevoegen aan \"Jouw apps\""), new Runnable() {
+        p.item(fav ? t("appMenu.removeFromYourApps") : t("appMenu.addToYourApps"), new Runnable() {
             @Override public void run() {
                 List<String> l = store.list(Store.FAV);
                 if (!l.remove(a.id)) l.add(a.id);
@@ -1322,27 +1322,27 @@ public class TvActivity extends Activity {
             }
         });
         if (movable) {
-            p.item(t("Naar links verplaatsen"), new Runnable() { @Override public void run() { shift(a, -1); } });
-            p.item(t("Naar rechts verplaatsen"), new Runnable() { @Override public void run() { shift(a, 1); } });
+            p.item(t("appMenu.moveLeft"), new Runnable() { @Override public void run() { shift(a, -1); } });
+            p.item(t("appMenu.moveRight"), new Runnable() { @Override public void run() { shift(a, 1); } });
         }
         final String name = a.component.getPackageName();
         final int tv = a.tv == null ? 0 : 1;
         if (tv == 1) {
             final boolean on = store.tvScreen(name);
-            p.item(t("Tv-scherm van deze app: ") + (on ? t("aan") : t("uit")), new Runnable() {
+            p.item(t("tvScreen.ofAppPrefix") + (on ? t("tvScreen.on") : t("tvScreen.off")), new Runnable() {
                 @Override public void run() { store.tvScreen(name, !on); menu(a, (movable ? 4 : 2) + extra); }
             });
         }
         if (Can.stick()) {
             final boolean on = DexHomeService.mouseIn(this, store, name);
-            p.item(t("Joystick in deze app: ") + (on ? t("muis") : t("gewoon")), new Runnable() {
+            p.item(t("appMenu.joystickPrefix") + (on ? t("appMenu.joystickMouse") : t("appMenu.joystickNormal")), new Runnable() {
                 @Override public void run() {
                     store.padChoice(name, on ? 0 : 1);
                     menu(a, (movable ? 4 : 2) + extra + tv);
                 }
             });
         }
-        p.item(t("Verbergen"), new Runnable() {
+        p.item(t("appMenu.hide"), new Runnable() {
             @Override public void run() {
                 List<String> l = store.list(Store.HIDDEN);
                 if (!l.contains(a.id)) l.add(a.id);
@@ -1352,13 +1352,13 @@ public class TvActivity extends Activity {
             }
         });
         final Uri pkg = Uri.fromParts("package", a.component.getPackageName(), null);
-        p.item(t("App-info"), new Runnable() {
+        p.item(t("appMenu.info"), new Runnable() {
             @Override public void run() {
                 closeOverlay();
                 start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg), true);
             }
         });
-        p.item(t("App van je toestel verwijderen…"), new Runnable() {
+        p.item(t("appMenu.uninstall"), new Runnable() {
             @Override public void run() { closeOverlay(); start(new Intent(Intent.ACTION_DELETE, pkg), true); }
         });
         p.show(focus);
@@ -1398,12 +1398,12 @@ public class TvActivity extends Activity {
     /** Het pictogram staat vlak naast het tandwiel, dus vragen we het eerst; de keuze staat veilig op Annuleren. */
     private void askLeave() {
         if (isPreview()) { leave(); return; }
-        Panel p = panel(t("VISTRYX TV afsluiten?"), null);
+        Panel p = panel(t("exit.ask"), null);
         p.small = true;
-        p.note(t("Na Afsluiten zie je het gewone DeX-bureaublad."));
-        p.button(t("Annuleren"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
-        p.button(t("Afsluiten"), true, new Runnable() { @Override public void run() { leave(); } });
-        p.item(t("Toestel uitschakelen"), t("Opent het aan/uit-menu van Android"), new Runnable() {
+        p.note(t("exit.about"));
+        p.button(t("common.cancel"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
+        p.button(t("exit.confirm"), true, new Runnable() { @Override public void run() { leave(); } });
+        p.item(t("power.turnOff"), t("power.turnOffAbout"), new Runnable() {
             @Override public void run() { powerOff(); }
         });
         p.show(0);
@@ -1411,17 +1411,17 @@ public class TvActivity extends Activity {
 
     /** Het menu van Android staat niet op de tv, dus wacht hier niet voor niets. */
     void lookAtTablet() {
-        if (overlay != null) { say(t("Kies Power off in het aan/uit-menu op je toestel.")); return; } // niet door een ander venster heen
-        Panel p = panel(t("Kijk op je toestel"), null);
+        if (overlay != null) { say(t("power.choosePowerOff")); return; } // niet door een ander venster heen
+        Panel p = panel(t("power.lookAtDevice"), null);
         p.small = true;
-        p.note(t("Zie je het aan/uit-menu niet op de tv? Dan staat het op het scherm van je toestel. Kies daar Power off."));
-        p.button(t("Oké"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
+        p.note(t("power.lookAtDeviceAbout"));
+        p.button(t("common.ok"), false, new Runnable() { @Override public void run() { closeOverlay(); } });
         p.show(0);
     }
 
     private void powerOff() {
         closeOverlay();
-        if (!DexHomeService.powerOff()) say(t("Zet eerst de dienst van VISTRYX TV aan bij Instellingen > Samsung DeX."));
+        if (!DexHomeService.powerOff()) say(t("power.needsService"));
     }
 
     /** Sluit af. De dienst opent ons pas weer als DeX opnieuw start of als je er zelf om vraagt. */
@@ -1429,8 +1429,8 @@ public class TvActivity extends Activity {
         closeOverlay();
         if (isPreview()) { finish(); return; }
         store.paused(true);
-        say(SetupActivity.hasService(this) ? t("VISTRYX TV is afgesloten. Open het weer met de Xbox-knop of het app-icoon.")
-                : t("VISTRYX TV is afgesloten. Open het weer met het app-icoon."));
+        say(SetupActivity.hasService(this) ? t("exit.closedXbox")
+                : t("exit.closed"));
         finishAndRemoveTask();
         overridePendingTransition(0, android.R.anim.fade_out);
     }
@@ -1651,7 +1651,7 @@ public class TvActivity extends Activity {
             overlayNav = new Nav();
             LinearLayout left = column(px(12), px(20), px(12), px(10));
             TextView t = new TextView(TvActivity.this);
-            t.setText(t("Instellingen"));
+            t.setText(t("common.settings"));
             style(t, 20, th.text, true);
             t.setPadding(px(10), px(4), 0, px(16));
             left.addView(t);
@@ -1880,7 +1880,7 @@ public class TvActivity extends Activity {
         }
 
         private void mark(Row v, TextView t, String label, boolean on) {
-            v.setContentDescription(label + (on ? t(": aan") : t(": uit")));
+            v.setContentDescription(label + (on ? t("common.onSuffix") : t("common.offSuffix")));
             t.setText(on ? "✓" : "");
             StateListDrawable d = new StateListDrawable();
             int box = th.light ? 0xFF1A5FD0 : 0xFFF1F3F4, inv = th.light ? 0xFFFFFFFF : 0xFF17191E;
@@ -2637,7 +2637,7 @@ public class TvActivity extends Activity {
         if (!on) hideCursor();
         DexHomeService.refresh();
         menu.refresh();
-        say(on ? t("De joystick is nu de muis") : t("De joystick werkt weer als pijltjes"));
+        say(on ? t("joystick.nowMouse") : t("joystick.nowArrows"));
     }
 
     /** View en Menu samen drie seconden ingedrukt: altijd terug naar de standaardindeling. */
@@ -2655,7 +2655,7 @@ public class TvActivity extends Activity {
             store.buttons(0);
             buttonsChanged();
             menu.refresh();
-            say(t("Je controller heeft weer de standaardindeling"));
+            say(t("controller.layoutReset"));
         }
     };
 

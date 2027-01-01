@@ -1,1 +1,1 @@
-zacht=Zacht=Korte ronde tokjes, met een zachte toon bij openen
+zacht=common.soft=sound.softTapsAbout

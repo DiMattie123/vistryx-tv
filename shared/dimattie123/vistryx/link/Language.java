@@ -14,8 +14,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * De taal van deze app, los van de taal van het toestel. De teksten staan in het Nederlands in de code;
- * assets/translations.txt heeft per regel het Nederlands, Engels, Frans, Spaans en Duits, gescheiden door tabs.
+ * The language of this app, separate from the language of the device. The code only holds keys, such as "battery.full".
+ * assets/translations.txt has one line per key: the key, then the text in every language of CODES, separated by tabs.
  */
 public final class Language {
     public static final String[] CODES = {"nl", "en", "fr", "es", "de"};
@@ -49,16 +49,15 @@ public final class Language {
     }
 
     private static void use(Context c, String code) {
-        int n = Math.max(0, Arrays.asList(CODES).indexOf(code));
+        int n = Math.max(0, Arrays.asList(CODES).indexOf(code)), english = 2;
         Map<String, String> m = new HashMap<String, String>();
-        if (n > 0) try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("translations.txt"), "UTF-8"))) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("translations.txt"), "UTF-8"))) {
             for (String l = r.readLine(); l != null; l = r.readLine()) {
                 String[] p = l.split("\t", -1);
-                if (p.length == CODES.length && !l.startsWith("#")) m.put(p[0].replace("\\n", "\n"), p[n].replace("\\n", "\n"));
+                if (p.length == CODES.length + 1 && !l.startsWith("#")) m.put(p[0], (p[n + 1].isEmpty() ? p[english] : p[n + 1]).replace("\\n", "\n"));
             }
         } catch (IOException e) {
             Log.w("Vistryx", "Geen vertalingen", e);
-            n = 0;
         }
         words = m;
         now = n;
@@ -69,16 +68,16 @@ public final class Language {
     /** Voor datums, getallen en alfabetische volgorde. */
     public static Locale locale() { return LOCALES[now]; }
 
-    /** De tekst in de gekozen taal; zonder vertaling blijft het Nederlands. */
-    public static String t(String nl) {
-        String s = nl == null || now == 0 ? nl : words.get(nl);
-        return s == null ? nl : s;
+    /** The text for this key in the chosen language. Something that is not a key, such as the button name "A", stays as it is. */
+    public static String t(String key) {
+        String s = key == null ? null : words.get(key);
+        return s == null ? key : s;
     }
 
     /** Zoals t, met waarden op de plaats van {0} en {1}. */
-    public static String t(String nl, Object a) { return t(nl).replace("{0}", String.valueOf(a)); }
-    public static String t(String nl, Object a, Object b) {
-        String[] p = t(nl).split("\\{0\\}", -1);
+    public static String t(String key, Object a) { return t(key).replace("{0}", String.valueOf(a)); }
+    public static String t(String key, Object a, Object b) {
+        String[] p = t(key).split("\\{0\\}", -1);
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < p.length; i++) s.append(i == 0 ? "" : String.valueOf(a)).append(p[i].replace("{1}", String.valueOf(b)));
         return s.toString();

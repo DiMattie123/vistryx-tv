@@ -1,2 +1,2 @@
-alfa1.ogg=Zachte strijkers=Cello en viool, trage warme akkoorden
-alfa2.ogg=Rustige piano=Losse pianonoten boven zachte strijkers
+alfa1.ogg=sound.softStrings=sound.softStringsAbout
+alfa2.ogg=sound.quietPiano=sound.quietPianoAbout

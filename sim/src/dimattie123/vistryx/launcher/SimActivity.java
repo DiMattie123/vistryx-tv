@@ -48,48 +48,47 @@ public final class SimActivity extends Activity {
     private void fill() {
         box.removeAllViews();
         SimApp.apply(this);
-        text(t("VISTRYX TV Simulatie"), 26, TEXT, 0);
-        text(t("Kies een toestel en bekijk hoe de menu's zich daar aanpassen. Dit zijn de echte schermen van VISTRYX TV en de afstandsbediening, maar er is geen DeX, geen dienst en geen verbinding. "
-                + "Of alles op een echt toestel ook zo werkt, bewijst dit niet."), 14, GREY, 6);
+        text(t("simulation.title"), 26, TEXT, 0);
+        text(t("simulation.about"), 14, GREY, 6);
 
-        text(t("Toestel met DeX"), 15, BLUE, 24);
-        card(SimApp.DEX[SimApp.dex(this)].toString(), SimApp.DEX[SimApp.dex(this)].second ? Can.newDex() ? t("Het nieuwe DeX van One UI 8 en nieuwer") : t("DeX op een tweede scherm")
-                : t("DeX neemt het hoofdscherm over"), new Runnable() { @Override public void run() { choose("dex", t("Toestel met DeX"), SimApp.DEX, SimApp.dex(SimActivity.this)); } });
+        text(t("simulation.device"), 15, BLUE, 24);
+        card(SimApp.DEX[SimApp.dex(this)].toString(), SimApp.DEX[SimApp.dex(this)].second ? Can.newDex() ? t("simulation.newDex") : t("simulation.secondDisplay")
+                : t("simulation.mainDisplay"), new Runnable() { @Override public void run() { choose("dex", t("simulation.device"), SimApp.DEX, SimApp.dex(SimActivity.this)); } });
         final boolean rights = Can.simService;
-        card(rights ? t("Dienst en toestemmingen: aan") : t("Dienst en toestemmingen: uit"), t("Tik om te wisselen en de uitleg bij het instellen te zien veranderen"), new Runnable() {
+        card(rights ? t("simulation.serviceOn") : t("simulation.serviceOff"), t("simulation.serviceAbout"), new Runnable() {
             @Override public void run() { SimApp.prefs(SimActivity.this).edit().putBoolean("rechten", !rights).apply(); fill(); }
         });
-        button(t("VISTRYX TV bekijken"), PreviewActivity.class);
-        button(t("Instellen en toestemmingen bekijken"), SetupActivity.class);
+        button(t("simulation.viewApp"), PreviewActivity.class);
+        button(t("simulation.viewSetup"), SetupActivity.class);
 
-        text(t("Gsm met de afstandsbediening"), 15, BLUE, 28);
-        card(SimApp.PHONES[SimApp.phone(this)].toString(), t("Bedient het toestel hierboven"), new Runnable() {
-            @Override public void run() { choose("gsm", t("Gsm met de afstandsbediening"), SimApp.PHONES, SimApp.phone(SimActivity.this)); }
+        text(t("simulation.phone"), 15, BLUE, 28);
+        card(SimApp.PHONES[SimApp.phone(this)].toString(), t("simulation.phoneAbout"), new Runnable() {
+            @Override public void run() { choose("gsm", t("simulation.phone"), SimApp.PHONES, SimApp.phone(SimActivity.this)); }
         });
-        button(t("Afstandsbediening bekijken"), RemoteActivity.class);
+        button(t("simulation.viewRemote"), RemoteActivity.class);
 
-        card(t("Taal"), Language.NAMES[Language.index()], new Runnable() {
+        card(t("simulation.language"), Language.NAMES[Language.index()], new Runnable() {
             @Override public void run() {
-                new AlertDialog.Builder(SimActivity.this).setTitle(t("Taal")).setSingleChoiceItems(Language.NAMES, Language.index(), new DialogInterface.OnClickListener() {
+                new AlertDialog.Builder(SimActivity.this).setTitle(t("simulation.language")).setSingleChoiceItems(Language.NAMES, Language.index(), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int n) { d.dismiss(); Language.set(SimActivity.this, Language.CODES[n]); fill(); }
                 }).show();
             }
         });
 
-        text(t("Wat werkt op {0}", SimApp.DEX[SimApp.dex(this)]), 15, BLUE, 28);
-        text(t("✓ werkt gewoon   ~ werkt anders   ✕ kan daar niet"), 13, GREY, 4);
+        text(t("simulation.worksOn", SimApp.DEX[SimApp.dex(this)]), 15, BLUE, 28);
+        text(t("simulation.worksLegend"), 13, GREY, 4);
         for (Can.Item i : Can.list()) {
             text((i.state == Can.FULL ? "✓  " : i.state == Can.OTHER ? "~  " : "✕  ") + i.name, 15, i.state == Can.FULL ? GREEN : i.state == Can.OTHER ? AMBER : RED, 14);
             text(i.how, 13, GREY, 2);
         }
-        card(t("Licenties"), t("Van deze app en van anderen"), new Runnable() {
+        card(t("licenses.title"), t("licenses.about"), new Runnable() {
             @Override public void run() {
                 StringBuilder b = new StringBuilder();
                 for (String[] s : About.credits()) b.append(s[0]).append(s[1]).append("\n\n");
-                new AlertDialog.Builder(SimActivity.this).setTitle(t("Licenties")).setMessage(b.append(About.licence(SimActivity.this))).setPositiveButton(t("Sluiten"), null).show();
+                new AlertDialog.Builder(SimActivity.this).setTitle(t("licenses.title")).setMessage(b.append(About.licence(SimActivity.this))).setPositiveButton(t("common.close"), null).show();
             }
         });
-        text(t("Gemaakt door DiMattie123. Geen product van Samsung."), 12, GREY, 28);
+        text(t("simulation.maker"), 12, GREY, 28);
     }
 
     private void choose(final String key, String title, SimApp.Device[] all, int now) {

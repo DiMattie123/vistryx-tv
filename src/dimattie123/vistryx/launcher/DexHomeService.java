@@ -585,8 +585,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         store.padChoice(front, on ? 1 : 0);
         update();
         if (on) showCursor();
-        if (screen()) Toast.makeText(screen, on ? t("Joystick is nu de muis in deze app")
-                : t("Joystick werkt weer gewoon in deze app"), Toast.LENGTH_SHORT).show();
+        if (screen()) Toast.makeText(screen, on ? t("joystick.mouseInThisApp")
+                : t("joystick.normalInThisApp"), Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -821,7 +821,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (tv == null) {
             if (refused && !toldRefused) {
                 toldRefused = true;
-                tell(t("De muispijl en meldingen kunnen hier niet boven andere apps. Zet de dienst van VISTRYX TV één keer uit en weer aan terwijl DeX aanstaat."));
+                tell(t("overlay.unavailable"));
             }
             throw new IllegalStateException("Geen laag boven andere apps");
         }
@@ -1095,7 +1095,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     static boolean cover(App a, android.graphics.RectF from) { return instance != null && instance.showOpening(a, from); }
 
-    private boolean showOpening(App a, android.graphics.RectF from) { return Can.newDex() && android.animation.ValueAnimator.areAnimatorsEnabled() && showCard(a, from, t("{0} wordt geopend", a.label), NOTHING, false); }
+    private boolean showOpening(App a, android.graphics.RectF from) { return Can.newDex() && android.animation.ValueAnimator.areAnimatorsEnabled() && showCard(a, from, t("appWindow.opening", a.label), NOTHING, false); }
 
     private boolean showCard(final App a, android.graphics.RectF from, String text, int longest, boolean closes) {
         removeOpening();
@@ -1193,7 +1193,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (toClose != null) return true; // al bezig
         toClose = a;
         // Ook als animaties uitstaan, dan zonder vlucht: hier dient de kaart om de pagina van Android te bedekken.
-        boolean covered = showCard(a, android.animation.ValueAnimator.areAnimatorsEnabled() ? from : null, t("{0} wordt gesloten", a.label), 9000, true);
+        boolean covered = showCard(a, android.animation.ValueAnimator.areAnimatorsEnabled() ? from : null, t("appWindow.closing", a.label), 9000, true);
         Report.log("close: " + (covered ? "card on top" : "no card") + ", animations " + android.animation.ValueAnimator.areAnimatorsEnabled());
         final String pkg = a.component.getPackageName();
         final App now = a;
@@ -1214,8 +1214,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
             Running.forget(store, a.component.getPackageName());
             Running.changed();
             Dex.openTv(this, target);
-            if (opening == null) { tell(t("{0} is gesloten", a.label)); return; }
-            opening.done(t("{0} is gesloten", a.label));
+            if (opening == null) { tell(t("appWindow.closed", a.label)); return; }
+            opening.done(t("appWindow.closed", a.label));
             uncoverIn(4000);
             backSince = 0;
             doneSince = SystemClock.uptimeMillis();
@@ -1225,7 +1225,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         // Dan kan je het zelf op de pagina van Android.
         try { startActivity(page(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), Dex.fullscreen(this, target)); } catch (RuntimeException e) { Log.w("Vistryx", "Geen App-info", e); }
         uncoverIn(400);
-        tell(t("Tik op \"Gedwongen stoppen\" om {0} te sluiten.", a.label));
+        tell(t("appWindow.tapForceStop", a.label));
     }
 
     private long backSince, doneSince;
@@ -1491,7 +1491,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         if (!Can.keys()) {
             if (!hasField()) { closeKeyboard(); return; }
             if (what != KeyboardView.ENTER) { if (what == KeyboardView.BACKSPACE) erase(1); else nodes().move(what == KeyboardView.LEFT ? -1 : 1); }
-            else if (!nodes().enter()) tell(t("Enter lukt hier niet. Kies in de app zelf de zoekknop."));
+            else if (!nodes().enter()) tell(t("keyboard.noEnter"));
             return;
         }
         EditorInfo e = textField();
@@ -1642,7 +1642,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
                 remoteError = null;
             } catch (java.io.IOException e) {
                 Log.w("Vistryx", "Afstandsbediening start niet", e);
-                remoteError = t("De afstandsbediening kon niet starten. Zet ze uit en weer aan.");
+                remoteError = t("phone.remoteCouldNotStart");
                 return;
             }
         }
@@ -1664,12 +1664,12 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
      */
     private void powerMenu() {
         menuOnTv = false;
-        if (!performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)) { tell(t("Het aan/uit-menu opent niet. Hou de aan/uit-knop van je toestel ingedrukt.")); return; }
+        if (!performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)) { tell(t("power.menuDoesNotOpen")); return; }
         handler.postDelayed(new Runnable() {
             @Override public void run() {
                 if (menuOnTv) return;
                 TvActivity a = ourScreen();
-                if (a != null) a.lookAtTablet(); else tell(t("Kies Power off in het aan/uit-menu op je toestel."));
+                if (a != null) a.lookAtTablet(); else tell(t("power.choosePowerOff"));
             }
         }, 1200);
     }
@@ -1713,7 +1713,7 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
         }
 
         @Override public void clients(String joined) {
-            if (joined != null && screen()) Toast.makeText(screen, joined + t(" is verbonden als afstandsbediening"), Toast.LENGTH_SHORT).show();
+            if (joined != null && screen()) Toast.makeText(screen, joined + t("phone.connectedSuffix"), Toast.LENGTH_SHORT).show();
         }
     };
 
@@ -1770,8 +1770,8 @@ public class DexHomeService extends AccessibilityService implements DisplayManag
     private static final float[] PIN_SIZES = {17, 44, 12.5f};
 
     private String[] pinLines() {
-        return new String[] {pinName + t(" wil verbinden"), pinCode.substring(0, 3) + " " + pinCode.substring(3),
-                t("Geef deze pincode in op je gsm. Herken je dit toestel niet? Doe dan niets.")};
+        return new String[] {pinName + t("phone.wantsToConnectSuffix"), pinCode.substring(0, 3) + " " + pinCode.substring(3),
+                t("phone.enterPin")};
     }
 
     /** Staat ze er echt? Zo niet, dan nog eens, en daarna openen we ons eigen scherm om ze daar te tonen. */

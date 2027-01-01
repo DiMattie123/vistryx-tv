@@ -120,10 +120,10 @@ public class AttackTest {
     @Test public void oldWay() throws Exception {
         Socket x = socket(); java.io.DataOutputStream o = new java.io.DataOutputStream(x.getOutputStream()); o.writeInt(0x44585458); o.writeByte(0); o.write(new byte[32]); o.writeShort(91); o.write(new byte[91]); assertEquals(2, x.getInputStream().read()); assertEquals(-1, x.getInputStream().read()); x.close(); assertNull(s.pinForTest());
         final ServerSocket later = new ServerSocket(0); new Thread() { @Override public void run() { try { Socket y = later.accept(); y.getOutputStream().write(2); y.getOutputStream().flush(); Thread.sleep(300); y.close(); } catch (Exception e) { } } }.start();
-        ph.open("127.0.0.1", later.getLocalPort()); until("gsm te oud", "mislukt"); assertTrue(p.got.toString(), p.got.toString().contains("passen niet bij elkaar")); later.close(); p.got.clear();
+        ph.open("127.0.0.1", later.getLocalPort()); until("gsm te oud", "mislukt"); assertTrue(p.got.toString(), p.got.toString().contains(dimattie123.vistryx.link.Language.t("remote.connect.versionsDiffer"))); later.close(); p.got.clear();
         final ServerSocket old = new ServerSocket(0); final int[] calls = {0}, mode = {-1};
         new Thread() { @Override public void run() { try { while (true) { Socket y = old.accept(); calls[0]++; java.io.DataInputStream d = new java.io.DataInputStream(y.getInputStream()); d.readInt(); mode[0] = d.readUnsignedByte(); d.readFully(new byte[32]); d.readFully(new byte[d.readUnsignedShort()]); y.close(); } } catch (java.io.IOException e) { } } }.start();
-        ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(1, calls[0]); assertEquals(2, mode[0]); assertTrue(p.got.toString(), p.got.toString().contains("passen niet bij elkaar")); old.close();
+        ph.open("127.0.0.1", old.getLocalPort()); until("te oud", "mislukt"); Thread.sleep(600); t.run(600); assertEquals(1, calls[0]); assertEquals(2, mode[0]); assertTrue(p.got.toString(), p.got.toString().contains(dimattie123.vistryx.link.Language.t("remote.connect.versionsDiffer"))); old.close();
     }
 
     /** Pair op zich: foute pincode, gewijzigde berichten en teruggekaatste berichten, aan beide kanten. */

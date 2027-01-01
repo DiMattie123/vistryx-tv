@@ -37,7 +37,7 @@ final class TouchView extends View {
         this.out = out;
         dp = getResources().getDisplayMetrics().density;
         slop = 9 * dp;
-        setContentDescription(t("Muismat"));
+        setContentDescription(t("remote.mouse.touchpad"));
     }
 
     private final Runnable hold = new Runnable() {

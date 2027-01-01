@@ -125,17 +125,17 @@ public final class RemoteActivity extends Activity {
     private String works() {
         String yes = "✓  ", other = "~  ";
         StringBuilder b = new StringBuilder();
-        if (can == null) b.append(t("Verbind eerst met je toestel met DeX. Dan zegt het zelf wat het kan."));
+        if (can == null) b.append(t("remote.works.connectFirst"));
         else {
-            b.append(t("Op {0} met Android {1}:", model.isEmpty() ? tablet == null ? "DeX" : tablet.name : model, system)).append("\n\n");
-            b.append(yes).append(t("Alles in VISTRYX TV zelf, apps openen, volume, afspelen, terug en startscherm")).append("\n\n");
-            b.append(can("arrows") ? yes + t("Pijltjes en OK in andere apps") : other + t("Pijltjes en OK in andere apps: ze springen van knop naar knop. Lukt dat niet in een app, gebruik dan de muis.")).append("\n\n");
-            b.append(can("touch") ? yes + t("Muis: klikken, lang drukken, scrollen en slepen") : other + t("Muis: klikken, lang drukken en scrollen gaan. Slepen kan daar niet.")).append("\n\n");
-            b.append(can("pointer") ? yes + t("Muispijl op de tv") : other + t("Muispijl: enkel te zien in VISTRYX TV zelf. Sta op dat toestel \"Weergeven over andere apps\" toe om hem overal te zien.")).append("\n\n");
-            b.append(can("arrows") ? yes + t("Typen in andere apps") : can("enter") ? other + t("Typen in andere apps gaat in de meeste apps, niet in alle.")
-                    : other + t("Typen in andere apps gaat in de meeste apps. Enter bestaat daar niet, kies de zoekknop op de tv."));
+            b.append(t("remote.works.onDevice", model.isEmpty() ? tablet == null ? "DeX" : tablet.name : model, system)).append("\n\n");
+            b.append(yes).append(t("remote.works.everythingInVistryx")).append("\n\n");
+            b.append(can("arrows") ? yes + t("remote.works.arrows") : other + t("remote.works.arrowsJump")).append("\n\n");
+            b.append(can("touch") ? yes + t("remote.works.mouse") : other + t("remote.works.mouseNoDrag")).append("\n\n");
+            b.append(can("pointer") ? yes + t("remote.works.pointer") : other + t("remote.works.pointerPermission")).append("\n\n");
+            b.append(can("arrows") ? yes + t("remote.works.typing") : can("enter") ? other + t("remote.works.typingMostApps")
+                    : other + t("remote.works.typingNoEnter"));
         }
-        b.append("\n\n").append(t("Op deze gsm:")).append("\n\n").append(sdk >= 33 ? yes + t("Alles, ook de tegel met één tik toevoegen") : other + t("Alles. Enkel de tegel moet je zelf bij je snelle instellingen slepen."));
+        b.append("\n\n").append(t("remote.works.onPhone")).append("\n\n").append(sdk >= 33 ? yes + t("remote.works.everything") : other + t("remote.works.everythingNoTile"));
         return b.toString();
     }
     private static final int LINK_LIVES = 120000, ANSWER = 4000;
@@ -146,8 +146,8 @@ public final class RemoteActivity extends Activity {
         if (share) {
             CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
             String url = Video.find(t == null ? null : t.toString());
-            if (url == null) { say(t("Je kan enkel een YouTube-link naar je tv sturen.")); return; }
-            if (store.all().isEmpty()) { say(t("Koppel eerst je toestel met DeX, en deel de video dan opnieuw.")); return; }
+            if (url == null) { say(t("remote.share.onlyYoutube")); return; }
+            if (store.all().isEmpty()) { say(t("remote.share.pairFirst")); return; }
             link = url;
             linkAt = SystemClock.elapsedRealtime();
         }
@@ -179,20 +179,20 @@ public final class RemoteActivity extends Activity {
         @Override public void run() {
             if (link == null || opens || conn == null || !conn.up()) return;
             link = null;
-            say(t("Je tv kon deze video niet openen. Installeer van VISTRYX TV en VISTRYX TV Remote de nieuwste bètaversie."));
+            say(t("remote.share.couldNotOpen"));
         }
     };
 
     private void askTile() {
-        if (sdk < 33 || Build.VERSION.SDK_INT < 33) { say(t("Veeg je snelle instellingen open, kies bewerken en sleep VISTRYX TV Remote erbij.")); return; }
+        if (sdk < 33 || Build.VERSION.SDK_INT < 33) { say(t("remote.tile.dragYourself")); return; }
         // De losse simulatie heeft zelf geen tegel.
-        if (Demo.does != null) { say(t("Simulatie: ") + t("De tegel staat nu in je snelle instellingen.")); return; }
+        if (Demo.does != null) { say(t("remote.demo.simulationPrefix") + t("remote.tile.added")); return; }
         getSystemService(android.app.StatusBarManager.class).requestAddTileService(new android.content.ComponentName(this, Tile.class), getString(R.string.app_name),
                 android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_tile), getMainExecutor(), new java.util.function.Consumer<Integer>() {
             @Override public void accept(Integer r) {
-                if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) say(t("De tegel staat al in je snelle instellingen."));
-                else if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) say(t("De tegel staat nu in je snelle instellingen."));
-                else if (r >= android.app.StatusBarManager.TILE_ADD_REQUEST_ERROR_MISMATCHED_PACKAGE) say(t("Dat lukte niet. Voeg de tegel zelf toe via bewerken in je snelle instellingen."));
+                if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) say(t("remote.tile.alreadyAdded"));
+                else if (r == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) say(t("remote.tile.added"));
+                else if (r >= android.app.StatusBarManager.TILE_ADD_REQUEST_ERROR_MISMATCHED_PACKAGE) say(t("remote.tile.failed"));
             }
         });
     }
@@ -260,7 +260,7 @@ public final class RemoteActivity extends Activity {
                 if (waiting) return;
                 waiting = true;
                 handler.postDelayed(slow, SLOW);
-                updateStatus(t("Verbinden met ") + tablet.name + "…");
+                updateStatus(t("remote.connect.connectingToPrefix") + tablet.name + "…");
             }
             @Override public void connected(Tablets.Tablet now) {
                 handler.removeCallbacks(slow);
@@ -304,7 +304,7 @@ public final class RemoteActivity extends Activity {
 
     private final Runnable slow = new Runnable() {
         @Override public void run() {
-            if (page == REMOTE) updateStatus(tablet.name + t(" antwoordt niet. Staat DeX aan, de afstandsbediening aan, en zit je gsm op dezelfde wifi? Ik blijf proberen."));
+            if (page == REMOTE) updateStatus(tablet.name + t("remote.connect.notAnsweringSuffix"));
         }
     };
 
@@ -330,15 +330,15 @@ public final class RemoteActivity extends Activity {
             full = true;
             if (page == REMOTE) { showRemote(); watch(); }
         } else if (s.equals("nofull")) {
-            say(t("Ik vind in deze app geen knop voor volledig scherm. Speelt er geen video, start die dan eerst."));
+            say(t("remote.video.noButton"));
         } else if (s.equals("nofull home")) {
-            say(t("Open eerst een video in een app op je tv."));
+            say(t("remote.video.openFirst"));
         } else if (s.startsWith("choice ")) {
             if (page == CHOOSE) fillChoice(s);
         } else if (s.equals("opened")) {
-            say(t("De video opent op je tv."));
+            say(t("remote.share.opening"));
         } else if (s.equals("noapp")) {
-            say(t("Die app kon niet openen op de tv."));
+            say(t("remote.apps.couldNotOpen"));
         }
     }
 
@@ -355,7 +355,7 @@ public final class RemoteActivity extends Activity {
         stopFinder();
         drop();
         demo = new Demo();
-        tablet = new Tablets.Tablet("simulatie", Demo.does == null ? t("Voorbeeld-tv") : Demo.name, "", 0, null);
+        tablet = new Tablets.Tablet("simulatie", Demo.does == null ? t("remote.demo.tvName") : Demo.name, "", 0, null);
         if (Demo.does == null) can = null; else does(Demo.does);
         demoApps();
         field = 2;
@@ -391,18 +391,18 @@ public final class RemoteActivity extends Activity {
             return;
         }
         if (s.equals("q")) return;
-        String did = !can("touch") && s.equals("d") ? t("Slepen kan niet op dit toestel met DeX") : demo.send(s);
+        String did = !can("touch") && s.equals("d") ? t("remote.mouse.noDrag") : demo.send(s);
         if (Demo.does != null) { // in de losse simulatie ook zien hoe typen in een andere app gaat
             int now = demo.inApp() ? 1 : 2;
             if (now != field) { field = now; clearInput(); updateField(); }
         }
-        if (did != null && status != null) status.setText(t("Simulatie: ") + did);
+        if (did != null && status != null) status.setText(t("remote.demo.simulationPrefix") + did);
     }
 
     private void showSettings() {
         clear(SETTINGS);
-        root.addView(label(t("Instellingen"), 26, Look.text, true));
-        TextView sub = label(t("VISTRYX TV Remote"), 15, Look.grey, false);
+        root.addView(label(t("common.settings"), 26, Look.text, true));
+        TextView sub = label(t("remote.title"), 15, Look.grey, false);
         sub.setPadding(0, px(4), 0, px(14));
         root.addView(sub);
         rows = line(LinearLayout.VERTICAL);
@@ -410,13 +410,13 @@ public final class RemoteActivity extends Activity {
         ScrollView s = new ScrollView(this);
         s.addView(rows);
         root.addView(s, lp(-1, 0, 1));
-        if (demo == null) card(t("Simulatiemodus"), t("Bekijk de app met een nagebootste tv, zonder verbinding"), new Runnable() { @Override public void run() { startDemo(); } }, null);
+        if (demo == null) card(t("remote.demo.mode"), t("remote.demo.modeAbout"), new Runnable() { @Override public void run() { startDemo(); } }, null);
         final boolean keys = store.volume();
-        card(t("Volumeknoppen"), keys ? t("Aan, de knoppen van je gsm regelen je tv terwijl de afstandsbediening open is") : t("Uit, ze regelen je gsm zelf"), new Runnable() {
+        card(t("remote.volumeKeys.title"), keys ? t("remote.volumeKeys.on") : t("remote.volumeKeys.off"), new Runnable() {
             @Override public void run() { store.volume(!keys); showSettings(); }
         }, null);
-        card(t("Tegel in snelle instellingen"), t("Opent de afstandsbediening vanuit elke app"), new Runnable() { @Override public void run() { askTile(); } }, null);
-        card(t("Trillen bij aanraken"), Haptics.on ? t("Aan, licht zoals bij typen") : t("Uit"), new Runnable() {
+        card(t("remote.tile.title"), t("remote.tile.about"), new Runnable() { @Override public void run() { askTile(); } }, null);
+        card(t("remote.vibration.title"), Haptics.on ? t("remote.vibration.on") : t("common.off"), new Runnable() {
             @Override public void run() {
                 store.tik(!Haptics.on);
                 Haptics.on = store.tik();
@@ -424,24 +424,24 @@ public final class RemoteActivity extends Activity {
                 Haptics.tap(root);
             }
         }, null);
-        card(t("Taal van de app"), dimattie123.vistryx.link.Language.NAMES[dimattie123.vistryx.link.Language.index()] + (!store.langWish() ? "" : t("\nGaat ook in VISTRYX TV in zodra je verbindt")), new Runnable() {
+        card(t("language.app"), dimattie123.vistryx.link.Language.NAMES[dimattie123.vistryx.link.Language.index()] + (!store.langWish() ? "" : t("remote.language.appliesLaterSuffix")), new Runnable() {
             @Override public void run() { askLanguage(); }
         }, null);
-        card(t("Thema"), t(LOOKS[store.look()]), new Runnable() { @Override public void run() { askLook(); } }, null);
-        card(t("Wat werkt er"), can == null ? t("Hangt af van je toestel met DeX") : t("Aangepast aan {0} met Android {1}", model, system), new Runnable() {
+        card(t("remote.theme.title"), t(LOOKS[store.look()]), new Runnable() { @Override public void run() { askLook(); } }, null);
+        card(t("remote.works.title"), can == null ? t("remote.works.depends") : t("remote.works.adapted", model, system), new Runnable() {
             @Override public void run() {
-                new AlertDialog.Builder(RemoteActivity.this).setTitle(t("Wat werkt er")).setMessage(works()).setPositiveButton(t("Sluiten"), null).show();
+                new AlertDialog.Builder(RemoteActivity.this).setTitle(t("remote.works.title")).setMessage(works()).setPositiveButton(t("common.close"), null).show();
             }
         }, null);
-        card(t("Licenties"), t("Van deze app en van anderen"), new Runnable() { @Override public void run() { licences(); } }, null);
-        root.addView(wide(t("Terug"), false, new Runnable() { @Override public void run() { leaveSettings(); } }));
+        card(t("licenses.title"), t("licenses.about"), new Runnable() { @Override public void run() { licences(); } }, null);
+        root.addView(wide(t("common.back"), false, new Runnable() { @Override public void run() { leaveSettings(); } }));
         // Dezelfde voettekst als onder de instellingen van VISTRYX TV.
-        TextView maker = label(t("VISTRYX TV Remote, gemaakt door DiMattie123"), 13.5f, Look.text, true);
+        TextView maker = label(t("remote.about.maker"), 13.5f, Look.text, true);
         maker.setGravity(Gravity.CENTER);
         maker.setPadding(0, px(16), 0, 0);
         root.addView(maker, lp(-1, -2, 0));
-        root.addView(small(t("Versie ") + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + t(" DiMattie123 · Op eigen risico"), 4));
-        root.addView(small(t("Werkt enkel met de bètaversie van VISTRYX TV. Geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics."), 4));
+        root.addView(small(t("common.versionPrefix") + versionName() + " · © " + java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + t("remote.about.riskSuffix"), 4));
+        root.addView(small(t("remote.about.disclaimer"), 4));
     }
 
     /** Terug naar waar je was: de afstandsbediening, de simulatie of de lijst. */
@@ -460,7 +460,7 @@ public final class RemoteActivity extends Activity {
 
     /** Enkel de taal van deze app en VISTRYX TV; die van de gsm zelf blijft zoals ze is. */
     private void askLanguage() {
-        new AlertDialog.Builder(this).setTitle(t("Taal van de app")).setSingleChoiceItems(dimattie123.vistryx.link.Language.NAMES, dimattie123.vistryx.link.Language.index(), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t("language.app")).setSingleChoiceItems(dimattie123.vistryx.link.Language.NAMES, dimattie123.vistryx.link.Language.index(), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int n) {
                 d.dismiss();
                 String code = dimattie123.vistryx.link.Language.CODES[n];
@@ -470,7 +470,7 @@ public final class RemoteActivity extends Activity {
                 if (conn != null && conn.up()) conn.send("set lang " + code);
                 showSettings();
             }
-        }).setNegativeButton(t("Annuleren"), null).show();
+        }).setNegativeButton(t("common.cancel"), null).show();
     }
 
     /** De taal van de tablet, bij het verbinden en telkens ze daar verandert. */
@@ -486,24 +486,24 @@ public final class RemoteActivity extends Activity {
         else if (page == REMOTE) { showRemote(); watch(); }
     }
 
-    private static final String[] LOOKS = {"Donker", "Licht", "Zoals mijn gsm"};
+    private static final String[] LOOKS = {"common.dark", "common.light", "remote.theme.sameAsPhone"};
 
     private void askLook() {
-        new AlertDialog.Builder(this).setTitle(t("Thema")).setSingleChoiceItems(all(LOOKS), store.look(), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t("remote.theme.title")).setSingleChoiceItems(all(LOOKS), store.look(), new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int n) {
                 d.dismiss();
                 store.look(n);
                 look();
                 showSettings();
             }
-        }).setNegativeButton(t("Annuleren"), null).show();
+        }).setNegativeButton(t("common.cancel"), null).show();
     }
 
     private void licences() {
-        StringBuilder b = new StringBuilder(t("Deze app: ")).append(dimattie123.vistryx.link.AppLicense.about())
-                .append("\n\n").append(t("Pictogrammen: ")).append("Material Icons, Google, Apache License 2.0. ").append(t("Het pictogram voor afspelen en pauze is samengesteld uit vormen daarvan."))
-                .append("\n\n").append(t("Koppelen met je tv: ")).append("Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0.")
-                .append("\n\n").append(t("De volledige tekst van de licenties:")).append("\n\n");
+        StringBuilder b = new StringBuilder(t("licenses.thisApp")).append(dimattie123.vistryx.link.AppLicense.about())
+                .append("\n\n").append(t("licenses.icons")).append("Material Icons, Google, Apache License 2.0. ").append(t("licenses.playPauseIcon"))
+                .append("\n\n").append(t("licenses.tvPairing")).append("Pairing (SPAKE2) follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0.")
+                .append("\n\n").append(t("licenses.fullText")).append("\n\n");
         for (String file : new String[] {"apache-2.0.txt", "app-license.txt"}) {
             try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("licenses/" + file), "UTF-8"))) {
                 for (String l = r.readLine(); l != null && !dimattie123.vistryx.link.AppLicense.ends(l); l = r.readLine()) b.append(l.trim()).append('\n');
@@ -512,7 +512,7 @@ public final class RemoteActivity extends Activity {
             }
             b.append('\n');
         }
-        new AlertDialog.Builder(this).setTitle(t("Licenties")).setMessage(b.toString().replaceAll("(?<!\n)\n(?!\n)", " ")).setPositiveButton(t("Sluiten"), null).show();
+        new AlertDialog.Builder(this).setTitle(t("licenses.title")).setMessage(b.toString().replaceAll("(?<!\n)\n(?!\n)", " ")).setPositiveButton(t("common.close"), null).show();
     }
 
     private String versionName() {
@@ -570,7 +570,7 @@ public final class RemoteActivity extends Activity {
     private void fillApps() {
         grid.removeAllViews();
         if (shortcuts == null || shortcuts.isEmpty()) {
-            TextView t = label(shortcuts == null ? t("Apps laden…") : t("Hier komen de apps die je kiest. Er staan er nu nog geen in."), 14, Look.grey, false);
+            TextView t = label(shortcuts == null ? t("common.loadingApps") : t("remote.apps.empty"), 14, Look.grey, false);
             t.setPadding(px(4), px(8), px(4), 0);
             grid.addView(t, lp(-1, -2, 0));
             if (shortcuts != null) grid.addView(chooseButton());
@@ -597,7 +597,7 @@ public final class RemoteActivity extends Activity {
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.setPadding(px(2), px(6), px(2), 0);
             l.addView(t);
-            l.setContentDescription(t("{0} openen op tv", a.name));
+            l.setContentDescription(t("remote.apps.openOnTv", a.name));
             l.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View x) { Haptics.tap(x); send("g " + a.id); }
             });
@@ -613,7 +613,7 @@ public final class RemoteActivity extends Activity {
     private TextView follow;
 
     private TextView chooseButton() {
-        return wide(t("Apps kiezen"), false, new Runnable() {
+        return wide(t("remote.apps.choose"), false, new Runnable() {
             @Override public void run() {
                 if (linked()) showChoose();
             }
@@ -623,28 +623,28 @@ public final class RemoteActivity extends Activity {
     /** Elke tik gaat meteen naar de tablet, want die bewaart de keuze. */
     private void showChoose() {
         clear(CHOOSE);
-        root.addView(label(t("Apps kiezen"), 26, Look.text, true));
-        TextView sub = label(t("Wat je aanvinkt, komt in het tabblad Apps op je gsm. De rijen op je tv blijven zoals ze zijn."), 14, Look.grey, false);
+        root.addView(label(t("remote.apps.choose"), 26, Look.text, true));
+        TextView sub = label(t("remote.apps.chooseAbout"), 14, Look.grey, false);
         sub.setPadding(0, px(4), 0, px(14));
         root.addView(sub);
         rows = line(LinearLayout.VERTICAL);
         rows.setGravity(Gravity.TOP);
-        rows.addView(label(t("Apps laden…"), 14, Look.grey, false));
+        rows.addView(label(t("common.loadingApps"), 14, Look.grey, false));
         ScrollView s = new ScrollView(this);
         s.addView(rows);
         root.addView(s, lp(-1, 0, 1));
-        follow = wide(t("Zelfde apps als de rij \"Jouw apps\" op je tv"), false, new Runnable() {
+        follow = wide(t("remote.apps.sameAsYourApps"), false, new Runnable() {
             @Override public void run() { if (linked()) send("follow"); }
         });
         follow.setVisibility(View.GONE);
         root.addView(follow);
-        root.addView(wide(t("Klaar"), true, new Runnable() { @Override public void run() { leaveChoose(); } }));
+        root.addView(wide(t("common.done"), true, new Runnable() { @Override public void run() { leaveChoose(); } }));
         send("list");
     }
 
     private boolean linked() {
         if (up()) return true;
-        say(t("Er is nu even geen verbinding met VISTRYX TV."));
+        say(t("remote.connect.noConnection"));
         return false;
     }
 
@@ -705,7 +705,7 @@ public final class RemoteActivity extends Activity {
         boolean on = picks.contains(id);
         mark.setImageResource(on ? R.drawable.ic_check : R.drawable.ic_circle);
         mark.setColorFilter(on ? Look.accent : Look.grey);
-        row.setContentDescription(name + (on ? t(", gekozen") : t(", niet gekozen")));
+        row.setContentDescription(name + (on ? t("remote.apps.selectedSuffix") : t("remote.apps.notSelectedSuffix")));
     }
 
     private void thumb(String id, Bitmap tile) {
@@ -800,21 +800,21 @@ public final class RemoteActivity extends Activity {
     private void showList() {
         clear(LIST);
         LinearLayout top = line(LinearLayout.HORIZONTAL);
-        top.addView(label(t("VISTRYX TV Remote"), 26, Look.text, true), lp(0, -2, 1));
-        TextView set = label(t("Instellingen"), 14, Look.accent, true);
+        top.addView(label(t("remote.title"), 26, Look.text, true), lp(0, -2, 1));
+        TextView set = label(t("common.settings"), 14, Look.accent, true);
         set.setPadding(px(14), px(8), px(4), px(8));
         set.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { stopFinder(); showSettings(); } });
         top.addView(set);
         root.addView(top);
-        TextView sub = label(t("Toestellen met VISTRYX TV op je wifi"), 15, Look.grey, false);
+        TextView sub = label(t("remote.devices.onWifi"), 15, Look.grey, false);
         sub.setPadding(0, px(4), 0, px(14));
         root.addView(sub);
         ScrollView s = new ScrollView(this);
         rows = line(LinearLayout.VERTICAL);
         s.addView(rows);
         root.addView(s, lp(-1, 0, 1));
-        root.addView(wide(t("Zelf een adres ingeven"), false, new Runnable() { @Override public void run() { askAddress(); } }));
-        root.addView(small(t("Versie ") + versionName() + t(" · werkt enkel met de bètaversie van VISTRYX TV"), 12));
+        root.addView(wide(t("remote.devices.enterAddress"), false, new Runnable() { @Override public void run() { askAddress(); } }));
+        root.addView(small(t("common.versionPrefix") + versionName() + t("remote.about.betaSuffix"), 12));
         fillList();
         if (finder == null && started) finder = new Finder(this, new Finder.Listener() {
             @Override public void found(final Tablets.Tablet t) {
@@ -832,11 +832,10 @@ public final class RemoteActivity extends Activity {
         rows.removeAllViews();
         for (Tablets.Tablet t : store.all()) {
             Tablets.Tablet f = found.get(t.id);
-            row(f == null ? t : new Tablets.Tablet(t.id, f.name, f.host, f.port, t.secret), f == null ? t("Gekoppeld, nu niet gevonden") : t("Gekoppeld, klaar om te verbinden"));
+            row(f == null ? t : new Tablets.Tablet(t.id, f.name, f.host, f.port, t.secret), f == null ? t("remote.devices.pairedNotFound") : t("remote.devices.pairedReady"));
         }
-        for (Tablets.Tablet t : found.values()) if (store.find(t.id) == null) row(t, t("Nieuw, koppelen met een pincode"));
-        TextView t = label((rows.getChildCount() == 0 ? t("Zoeken…\n\n") : "") + t("Staat je toestel er niet bij? Start DeX en zet op de tv bij Instellingen > Gsm de afstandsbediening aan. "
-                + "Je gsm en dat toestel moeten op dezelfde wifi zitten."), 14, Look.grey, false);
+        for (Tablets.Tablet t : found.values()) if (store.find(t.id) == null) row(t, t("remote.devices.new"));
+        TextView t = label((rows.getChildCount() == 0 ? t("remote.devices.searching") : "") + t("remote.devices.missing"), 14, Look.grey, false);
         t.setPadding(px(4), px(12), px(4), px(12));
         rows.addView(t, lp(-1, -2, 0));
     }
@@ -866,16 +865,15 @@ public final class RemoteActivity extends Activity {
 
     /** Enkel op jouw vraag, want een ander toestel op de wifi kan zich als je tablet voordoen. Het oude geheim blijft tot het nieuwe er is. */
     private void askAgain(final Tablets.Tablet t) {
-        new AlertDialog.Builder(this).setTitle(t.name + t(" herkent deze gsm niet")).setMessage(t("Vergat je deze gsm op de tv, bij Instellingen > Gsm? Koppel dan opnieuw. "
-                + "Deed je dat niet, koppel dan enkel als de pincode echt op je tv verschijnt."))
-                .setNegativeButton(t("Annuleren"), null).setPositiveButton(t("Opnieuw koppelen"), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t.name + t("remote.pairing.notRecognisedSuffix")).setMessage(t("remote.pairing.forgottenOnTv"))
+                .setNegativeButton(t("common.cancel"), null).setPositiveButton(t("remote.pairing.again"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { open(t.with(null)); }
                 }).show();
     }
 
     private void askForget(final Tablets.Tablet t) {
-        new AlertDialog.Builder(this).setTitle(t("{0} vergeten?", t.name)).setMessage(t("Om opnieuw te verbinden heb je dan een nieuwe pincode nodig."))
-                .setNegativeButton(t("Annuleren"), null).setPositiveButton(t("Vergeten"), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t("common.askForget", t.name)).setMessage(t("remote.devices.forgetWarning"))
+                .setNegativeButton(t("common.cancel"), null).setPositiveButton(t("common.forget"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         store.forget(t.id);
                         if (page == LIST) fillList();
@@ -891,11 +889,11 @@ public final class RemoteActivity extends Activity {
         FrameLayout f = new FrameLayout(this);
         f.setPadding(px(22), px(6), px(22), 0);
         f.addView(e);
-        new AlertDialog.Builder(this).setTitle(t("Adres van je toestel met DeX")).setMessage(t("Het staat op de tv bij Instellingen > Gsm.")).setView(f)
-                .setNegativeButton(t("Annuleren"), null).setPositiveButton(t("Verbinden"), new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(this).setTitle(t("remote.address.title")).setMessage(t("remote.address.about")).setView(f)
+                .setNegativeButton(t("common.cancel"), null).setPositiveButton(t("remote.address.connect"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         Tablets.Tablet t = byAddress(e.getText().toString());
-                        if (t == null) say(t("Dat is geen adres zoals 192.168.0.25")); else open(t);
+                        if (t == null) say(t("remote.address.invalid")); else open(t);
                     }
                 }).show();
     }
@@ -917,9 +915,9 @@ public final class RemoteActivity extends Activity {
 
     private void showPin() {
         clear(PIN);
-        root.addView(label(t("Koppelen met"), 15, Look.grey, false));
+        root.addView(label(t("remote.pairing.pairWith"), 15, Look.grey, false));
         root.addView(label(tablet.name, 26, Look.text, true));
-        pinError = label(t("Verbinden…"), 15, Look.grey, false);
+        pinError = label(t("remote.connect.connecting"), 15, Look.grey, false);
         pinError.setPadding(0, px(14), 0, px(18));
         root.addView(pinError);
         pinField = new EditText(this);
@@ -929,7 +927,7 @@ public final class RemoteActivity extends Activity {
         pinField.setLetterSpacing(.3f);
         pinField.setTextColor(Look.text);
         pinField.setGravity(Gravity.CENTER);
-        pinField.setContentDescription(t("Pincode"));
+        pinField.setContentDescription(t("remote.pairing.pin"));
         pinField.setBackground(round(Look.card, 18));
         pinField.setEnabled(false);
         pinField.addTextChangedListener(new Watcher() {
@@ -940,12 +938,12 @@ public final class RemoteActivity extends Activity {
             }
         });
         root.addView(pinField, lp(-1, px(76), 0));
-        root.addView(wide(t("Annuleren"), false, new Runnable() { @Override public void run() { toList(); } }));
+        root.addView(wide(t("common.cancel"), false, new Runnable() { @Override public void run() { toList(); } }));
     }
 
     private void pinReady(int left) {
-        pinError.setText(left == 0 ? t("Op je tv staat nu een pincode van 6 cijfers. Geef ze hier in.")
-                : t("Die pincode klopt niet. Nog ") + (left == 1 ? t("1 poging.") : left + t(" pogingen.")));
+        pinError.setText(left == 0 ? t("remote.pairing.enterPin")
+                : t("remote.pairing.wrongPinPrefix") + (left == 1 ? t("remote.pairing.oneAttempt") : left + t("remote.pairing.attemptsSuffix")));
         pinError.setTextColor(left == 0 ? Look.grey : Look.bad);
         pinField.setText("");
         pinField.setEnabled(true);
@@ -979,13 +977,13 @@ public final class RemoteActivity extends Activity {
         tabletName.setSingleLine();
         tabletName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         top.addView(tabletName, lp(0, -2, 1));
-        TextView other = label(demo != null ? t("Stoppen") : t("Toestellen"), 14, Look.accent, true);
+        TextView other = label(demo != null ? t("remote.connect.stop") : t("remote.devices.title"), 14, Look.accent, true);
         other.setPadding(px(14), px(8), px(4), px(8));
         other.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { if (demo != null) stopDemo(); else toList(); } });
         ImageButton set = new ImageButton(this);
         set.setImageResource(R.drawable.ic_settings);
         set.setColorFilter(Look.accent);
-        set.setContentDescription(t("Instellingen"));
+        set.setContentDescription(t("common.settings"));
         set.setBackground(press(0, 18));
         set.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showSettings(); watch(); } });
         top.addView(set, lp(px(44), px(36), 0));
@@ -1000,14 +998,14 @@ public final class RemoteActivity extends Activity {
         if (tab == MOUSE) mouse(); else if (tab == APPS) apps(); else keys();
         typeBar();
         status.setText(was);
-        updateStatus(up() ? null : was.length() > 0 ? was.toString() : t("Verbinden met ") + tablet.name + "…");
+        updateStatus(up() ? null : was.length() > 0 ? was.toString() : t("remote.connect.connectingToPrefix") + tablet.name + "…");
         updateField();
     }
 
     private void tabs() {
         LinearLayout l = line(LinearLayout.HORIZONTAL);
         l.setBackground(round(Look.card, 22));
-        String[] names = {t("Knoppen"), t("Muis"), t("Apps")};
+        String[] names = {t("common.buttons"), t("remote.mouse.title"), t("common.apps")};
         for (int i = 0; i < names.length; i++) {
             final int n = i;
             TextView t = label(names[i], 14.5f, i == tab ? Look.on : Look.text, true);
@@ -1028,7 +1026,7 @@ public final class RemoteActivity extends Activity {
 
     private void updateStatus(String busy) {
         if (status == null) return;
-        status.setText(busy != null ? busy : demo != null ? t("Simulatie, niet verbonden met VISTRYX TV") : t("Verbonden"));
+        status.setText(busy != null ? busy : demo != null ? t("remote.demo.notConnected") : t("remote.connect.connected"));
         status.setTextColor(busy == null ? Look.good : Look.grey);
         content.setAlpha(busy == null ? 1 : .4f);
     }
@@ -1041,23 +1039,23 @@ public final class RemoteActivity extends Activity {
 
     private void backAndHome() {
         LinearLayout l = line(LinearLayout.HORIZONTAL);
-        icon(l, R.drawable.ic_back, t("Terug"), "back");
-        icon(l, R.drawable.ic_home, t("Startscherm van VISTRYX TV"), "home");
-        icon(l, R.drawable.ic_keyboard, t("Typen"), new Runnable() { @Override public void run() { toggleTyping(); } });
+        icon(l, R.drawable.ic_back, t("common.back"), "back");
+        icon(l, R.drawable.ic_home, t("remote.pad.tvHome"), "home");
+        icon(l, R.drawable.ic_keyboard, t("remote.type.title"), new Runnable() { @Override public void run() { toggleTyping(); } });
         content.addView(l, lp(-1, -2, 0));
     }
 
     private void media() {
         LinearLayout l = line(LinearLayout.HORIZONTAL), v = line(LinearLayout.HORIZONTAL);
-        icon(l, R.drawable.ic_prev, t("Vorige"), "prev");
-        icon(l, R.drawable.ic_play, t("Afspelen of pauzeren"), "play");
-        icon(l, R.drawable.ic_next, t("Volgende"), "next");
-        icon(v, R.drawable.ic_voldown, t("Zachter"), "voldown");
-        icon(v, R.drawable.ic_mute, t("Dempen"), "mute");
-        icon(v, R.drawable.ic_volup, t("Luider"), "volup");
+        icon(l, R.drawable.ic_prev, t("remote.media.previous"), "prev");
+        icon(l, R.drawable.ic_play, t("common.playPause"), "play");
+        icon(l, R.drawable.ic_next, t("remote.media.next"), "next");
+        icon(v, R.drawable.ic_voldown, t("remote.media.quieter"), "voldown");
+        icon(v, R.drawable.ic_mute, t("common.mute"), "mute");
+        icon(v, R.drawable.ic_volup, t("remote.media.louder"), "volup");
         content.addView(l, lp(-1, -2, 0));
         content.addView(v, lp(-1, -2, 0));
-        if (full || demo != null) wide(R.drawable.ic_full, t("Volledig scherm van de video"), "full");
+        if (full || demo != null) wide(R.drawable.ic_full, t("remote.video.fullScreen"), "full");
     }
 
     /** Een brede knop met haar naam erbij, even breed als de rijen erboven. */
@@ -1084,7 +1082,7 @@ public final class RemoteActivity extends Activity {
 
     private void keys() {
         pad(content, 1);
-        if (!can("arrows")) hint(t("In andere apps springen de pijltjes van knop naar knop. Lukt dat niet, gebruik dan de muis."));
+        if (!can("arrows")) hint(t("remote.pad.arrowsJump"));
         backAndHome();
         media();
     }
@@ -1104,12 +1102,12 @@ public final class RemoteActivity extends Activity {
         LinearLayout.LayoutParams p = lp(-1, 0, 1);
         p.setMargins(px(4), px(14), px(4), px(10));
         FrameLayout f = new FrameLayout(this);
-        f.addView(touch(t("Beweeg met één vinger, tik om te klikken\nScroll met twee vingers\nHou vast voor lang drukken")), new FrameLayout.LayoutParams(-1, -1));
+        f.addView(touch(t("remote.mouse.help")), new FrameLayout.LayoutParams(-1, -1));
         if (full || demo != null) {
             ImageButton b = new ImageButton(this);
             b.setImageResource(R.drawable.ic_full);
             b.setColorFilter(Look.text);
-            b.setContentDescription(t("Volledig scherm van de video"));
+            b.setContentDescription(t("remote.video.fullScreen"));
             b.setBackground(press(Look.padHeld, 16));
             b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { button("full"); } });
             Haptics.onDown(b);
@@ -1118,8 +1116,8 @@ public final class RemoteActivity extends Activity {
             f.addView(b, at);
         }
         content.addView(f, p);
-        if (!can("pointer")) hint(t("In andere apps zie je de muispijl niet. Sta op je toestel met DeX \"Weergeven over andere apps\" toe."));
-        else if (!can("touch")) hint(t("Slepen kan niet op dit toestel met DeX"));
+        if (!can("pointer")) hint(t("remote.mouse.noPointer"));
+        else if (!can("touch")) hint(t("remote.mouse.noDrag"));
         backAndHome();
     }
 
@@ -1145,7 +1143,7 @@ public final class RemoteActivity extends Activity {
         input.setSingleLine();
         input.setTextSize(16);
         input.setTextColor(Look.text);
-        input.setHint(t("Typ hier"));
+        input.setHint(t("remote.type.here"));
         input.setHintTextColor(Look.grey);
         input.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(1000)});
@@ -1158,14 +1156,14 @@ public final class RemoteActivity extends Activity {
         input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int id, KeyEvent e) {
                 if (e != null && e.getAction() != KeyEvent.ACTION_DOWN) return true;
-                if (field == 1 && !can("enter")) { say(t("Enter kan niet op dit toestel met DeX. Kies de zoekknop op de tv.")); return true; }
+                if (field == 1 && !can("enter")) { say(t("remote.type.noEnter")); return true; }
                 send("e enter");
                 clearInput();
                 return true;
             }
         });
         l.addView(input, lp(0, px(50), 1));
-        icon(l, R.drawable.ic_erase, t("Wissen op de tv"), new Runnable() {
+        icon(l, R.drawable.ic_erase, t("remote.type.eraseOnTv"), new Runnable() {
             @Override public void run() {
                 int n = input.length();
                 if (n > 0) input.getText().delete(input.getText().toString().offsetByCodePoints(n, -1), n); else send("e back");
@@ -1198,7 +1196,7 @@ public final class RemoteActivity extends Activity {
         boolean open = typing || field == 1 || field == 3;
         fieldHint.setVisibility(open ? View.VISIBLE : View.GONE);
         ((View) input.getParent()).setVisibility(open ? View.VISIBLE : View.GONE);
-        fieldHint.setText(field == 0 ? t("Kies eerst een tekstveld op de tv") : field == 2 ? t("Zoeken in VISTRYX TV") : field == 3 ? t("Wachtwoord op de tv") : can("enter") ? t("Typen op de tv") : t("Typen op de tv. Kies daarna daar de zoekknop, want Enter kan niet."));
+        fieldHint.setText(field == 0 ? t("remote.type.selectField") : field == 2 ? t("remote.type.searchInVistryx") : field == 3 ? t("remote.type.password") : can("enter") ? t("remote.type.onTv") : t("remote.type.noEnterHint"));
         int type = InputType.TYPE_CLASS_TEXT | (field == 3 ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0);
         if (input.getInputType() != type) { input.setInputType(type); input.setTypeface(Typeface.DEFAULT); }
     }

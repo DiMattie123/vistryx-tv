@@ -116,7 +116,7 @@ final class ChargeView extends View {
             c.drawRect(X, Y, edge, Y + H, p);
             p.setShader(null);
         }
-        words(c, full ? t("Volledig opgeladen") : t("Opladen"), X + 128, Y + 70, 38, Paint.Align.LEFT, words);
+        words(c, full ? t("battery.full") : t("battery.charging"), X + 128, Y + 70, 38, Paint.Align.LEFT, words);
         if (!full) words(c, Math.round(level * v) + "%", X + wide - 40, Y + 71, 42, Paint.Align.RIGHT, words);
         c.restore();
 

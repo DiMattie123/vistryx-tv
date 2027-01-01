@@ -64,7 +64,7 @@ final class KeyboardView extends View {
             for (int k = 0; k < src[i].length(); k++) l.add(new Key(src[i].substring(k, k + 1), TEXT, 1));
             if (i == 0) l.add(new Key("⌫", BACKSPACE, 2));
             if (i == 1) l.add(new Key("Enter", ENTER, 2));
-            if (i == 2) l.add(new Key(t("Klaar"), CLOSE, 2));
+            if (i == 2) l.add(new Key(t("common.done"), CLOSE, 2));
             if (i == 3) l.add(new Key("⇅", SWAP, 1.5f));
             rows.add(l);
         }

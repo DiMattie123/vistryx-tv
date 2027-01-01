@@ -66,29 +66,29 @@ final class Can {
     /** Het overzicht voor dit toestel, in gewone woorden. */
     static List<Item> list() {
         List<Item> l = new ArrayList<Item>();
-        l.add(new Item(t("Startscherm, zoeken, tegels, achtergronden en geluid"), FULL, t("Werkt op elk toestel.")));
+        l.add(new Item(t("works.homeScreen"), FULL, t("works.everyDevice")));
         // Bevestigd op een echte S26 met Android 17; op Android 16 nog niet geprobeerd.
-        l.add(new Item(t("Vanzelf openen met DeX"), sdk == 36 ? OTHER : FULL, newDex()
-                ? t("VISTRYX TV wacht tot het bureaublad van het nieuwe DeX verschijnt. Je ziet dat eerst even.") : t("Met de dienst van VISTRYX TV.")));
-        l.add(new Item(t("Volledig scherm"), newDex() ? OTHER : FULL, newDex()
-                ? t("Met de dienst van VISTRYX TV gaan VISTRYX TV en de apps die je er opent vanzelf naar volledig scherm. Lukt dat bij een app niet, maak ze dan zelf groot.") : t("De balken van DeX verdwijnen in VISTRYX TV.")));
-        l.add(new Item(t("Controller, muis en toetsenbord in VISTRYX TV"), FULL, t("Werkt op elk toestel.")));
-        l.add(new Item(t("Joystick als muis in andere apps"), stick() ? FULL : NO, stick() ? t("Met de dienst van VISTRYX TV.")
-                : t("Kan pas vanaf Android 14. In veel apps werkt de joystick wel als pijltjes.")));
-        l.add(new Item(t("Schermtoetsenbord en typen in andere apps"), keys() ? FULL : OTHER, keys() ? t("Met de dienst van VISTRYX TV.")
-                : enter() ? t("VISTRYX TV vult de tekst zelf in het veld in. Niet elke app laat dat toe.")
-                : t("VISTRYX TV vult de tekst zelf in het veld in, maar Enter bestaat hier niet. Kies in de app zelf de zoekknop.")));
-        l.add(new Item(t("Pijltjes van je gsm in andere apps"), keys() ? FULL : OTHER, keys() ? t("Met de dienst van VISTRYX TV.")
-                : t("VISTRYX TV springt van knop naar knop. In apps die hun knoppen niet aanduiden, werkt dat niet.")));
-        l.add(new Item(t("Muis van je gsm in andere apps"), gestures() ? FULL : OTHER, gestures() ? t("Met de dienst van VISTRYX TV.")
-                : t("Klikken, lang drukken en scrollen gaan, slepen niet. Klikken werkt enkel op wat de app als knop aanduidt.")));
-        l.add(new Item(t("Pincode, muispijl, volume en opladen boven andere apps"), asksLayers() ? OTHER : FULL, asksLayers()
-                ? t("Vraagt op dit toestel de toestemming \"Weergeven over andere apps\". Zonder zie je ze enkel in VISTRYX TV zelf.") : t("Met de dienst van VISTRYX TV.")));
-        l.add(new Item(t("Bluetooth zoeken en koppelen"), FULL, sdk >= 31 ? t("Vraagt de toestemming \"Apparaten in de buurt\".")
-                : t("Vraagt op dit toestel de toestemming \"Locatie\", en locatie moet aanstaan. Zo werkt Android hier.")));
-        l.add(new Item(t("Controller laten trillen"), FULL, sdk >= 31 ? t("Beide motoren.") : t("Hangt af van je controller. Soms trilt maar één van de twee motoren.")));
-        l.add(new Item(t("Batterij van de controller tonen"), sdk >= 31 ? FULL : NO, sdk >= 31 ? t("Als de controller ze doorgeeft.") : t("Kan pas vanaf Android 12.")));
-        l.add(new Item(t("Taakbalk van DeX verbergen"), sdk == 36 ? OTHER : FULL, sdk == 36 ? t("Kan vanaf One UI 8.5. In One UI 8 zelf had Samsung die keuze weggehaald.") : t("Je regelt het bij Samsung, VISTRYX TV toont de weg.")));
+        l.add(new Item(t("works.opensWithDex"), sdk == 36 ? OTHER : FULL, newDex()
+                ? t("works.opensWithNewDex") : t("works.withService")));
+        l.add(new Item(t("works.fullScreen"), newDex() ? OTHER : FULL, newDex()
+                ? t("works.fullScreenNewDex") : t("works.fullScreenOldDex")));
+        l.add(new Item(t("works.input"), FULL, t("works.everyDevice")));
+        l.add(new Item(t("works.joystickMouse"), stick() ? FULL : NO, stick() ? t("works.withService")
+                : t("works.joystickMouseAndroid14")));
+        l.add(new Item(t("works.typing"), keys() ? FULL : OTHER, keys() ? t("works.withService")
+                : enter() ? t("works.typingFillsText")
+                : t("works.typingNoEnter")));
+        l.add(new Item(t("works.phoneArrows"), keys() ? FULL : OTHER, keys() ? t("works.withService")
+                : t("works.phoneArrowsJump")));
+        l.add(new Item(t("works.phoneMouse"), gestures() ? FULL : OTHER, gestures() ? t("works.withService")
+                : t("works.phoneMouseNoDrag")));
+        l.add(new Item(t("works.overlays"), asksLayers() ? OTHER : FULL, asksLayers()
+                ? t("works.overlaysPermission") : t("works.withService")));
+        l.add(new Item(t("works.bluetooth"), FULL, sdk >= 31 ? t("works.bluetoothNearby")
+                : t("works.bluetoothLocation")));
+        l.add(new Item(t("works.vibration"), FULL, sdk >= 31 ? t("works.vibrationBoth") : t("works.vibrationDepends")));
+        l.add(new Item(t("works.controllerBattery"), sdk >= 31 ? FULL : NO, sdk >= 31 ? t("works.controllerBatteryReported") : t("works.controllerBatteryAndroid12")));
+        l.add(new Item(t("works.hideTaskbar"), sdk == 36 ? OTHER : FULL, sdk == 36 ? t("works.hideTaskbarOneUi85") : t("works.hideTaskbarSamsung")));
         return l;
     }
 }

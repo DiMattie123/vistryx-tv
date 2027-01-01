@@ -137,7 +137,7 @@ final class Conn {
                     post(new Runnable() { @Override public void run() { stop(); out.unknown(who); } });
                     return;
                 } catch (Link.Old | Link.Behind e) {
-                    fail(t("VISTRYX TV en VISTRYX TV Remote passen niet bij elkaar. Installeer van allebei de nieuwste bètaversie."));
+                    fail(t("remote.connect.versionsDiffer"));
                     return;
                 } catch (IOException e) {
                     if (!stopped) Log.i("VistryxRemote", "Verbinding weg: " + e);
@@ -150,8 +150,8 @@ final class Conn {
                 }
                 if (stopped) return;
                 if (t.secret == null && tablet.secret == null) {
-                    fail(had ? t("Je toestel met DeX brak het koppelen af. Probeer het opnieuw.")
-                            : t("Geen antwoord van ") + t.name + t(". Staat DeX aan, en zit je gsm op dezelfde wifi?"));
+                    fail(had ? t("remote.pairing.stopped")
+                            : t("remote.connect.noAnswerPrefix") + t.name + t("remote.connect.noAnswerSuffix"));
                     return;
                 }
                 lookAround();
@@ -245,10 +245,10 @@ final class Conn {
             post(new Runnable() { @Override public void run() { out.pin(left); } });
         } else if (!s.equals("o")) {
             if (!pairing) throw new IOException("Onverwacht antwoord");
-            fail(s.equals("busy") ? t("Er is al een andere gsm aan het koppelen. Probeer het zo meteen opnieuw.")
-                    : s.equals("menu") ? t("Open eerst op je tv Instellingen > Gsm, en probeer het dan opnieuw.")
-                    : s.equals("late") ? t("De pincode is verlopen. Probeer het opnieuw.")
-                    : t("Te veel foute pincodes. Wacht enkele minuten en probeer het opnieuw."));
+            fail(s.equals("busy") ? t("remote.pairing.busy")
+                    : s.equals("menu") ? t("remote.pairing.openTvSettings")
+                    : s.equals("late") ? t("remote.pairing.pinExpired")
+                    : t("remote.pairing.tooManyPins"));
             return true;
         }
         return false;

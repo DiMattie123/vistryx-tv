@@ -76,15 +76,15 @@ public class PhoneTest {
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn gsm");
     }
 
-    void language(int n) { tap(dimattie123.vistryx.link.Language.t("Taal van de app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
+    void language(int n) { tap(dimattie123.vistryx.link.Language.t("language.app")); android.widget.ListView lv = dialog().getListView(); lv.performItemClick(lv.getAdapter().getView(n, null, lv), n, n); idle(); }
     interface Look { void at(String page) throws Exception; }
     /** Langs elke pagina van de app, zonder tablet. */
     void pages(Look l) throws Exception {
         ctx = RuntimeEnvironment.getApplication(); ctx.getSharedPreferences("remote", 0).edit().clear().commit(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); idle(); l.at("start");
-        String set = tr("Instellingen"); tap(set); l.at("instellingen");
-        for (String d : new String[] {"Thema", "Taal van de app"}) { tap(tr(d)); if (dialog() != null) { l.at("venster"); dialog().dismiss(); idle(); } }
-        tap(tr("Licenties")); if (dialog() != null) { l.at("licenties"); dialog().dismiss(); idle(); } else { l.at("licenties"); a.onBackPressed(); idle(); } tap(tr("Simulatiemodus")); l.at("knoppen");
-        for (String p : new String[] {"Muis", "Typen", "Apps", "Apps kiezen"}) { tap(tr(p)); l.at(p); }
+        String set = tr("common.settings"); tap(set); l.at("instellingen");
+        for (String d : new String[] {"remote.theme.title", "language.app"}) { tap(tr(d)); if (dialog() != null) { l.at("venster"); dialog().dismiss(); idle(); } }
+        tap(tr("licenses.title")); if (dialog() != null) { l.at("licenties"); dialog().dismiss(); idle(); } else { l.at("licenties"); a.onBackPressed(); idle(); } tap(tr("remote.demo.mode")); l.at("knoppen");
+        for (String p : new String[] {"remote.mouse.title", "remote.type.title", "common.apps", "remote.apps.choose"}) { tap(tr(p)); l.at(p); }
         ac.pause().stop().destroy();
     }
     static String tr(String s) { return dimattie123.vistryx.link.Language.t(s); }

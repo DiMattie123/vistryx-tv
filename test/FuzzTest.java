@@ -114,8 +114,19 @@ public class FuzzTest {
         ph.close(); s.onDestroy(); ok("einde"); System.out.println("netwerk zaad " + SEED + ": " + STEPS + " berichten, 300 vreemde verbindingen");
     }
 
+    /** This test shows the phone app inside the TV app, which only has its own texts: add the Dutch ones of the phone app. */
+    @SuppressWarnings("unchecked")
+    static void phoneTexts() throws Exception {
+        java.lang.reflect.Field w = dimattie123.vistryx.link.Language.class.getDeclaredField("words"); w.setAccessible(true);
+        for (String l : java.nio.file.Files.readAllLines(java.nio.file.Paths.get("phone/assets/translations.txt"))) {
+            String[] p = l.split("\t", -1);
+            if (p.length == 6) ((java.util.Map<String, String>) w.get(null)).put(p[0], p[1].replace("\\n", "\n"));
+        }
+    }
+
     /** De gsm-app: overal tikken, vegen, draaien, weg en terug, vensters, en vreemde antwoorden van een tablet. */
     @Test @Config(qualifiers = "nl-rBE-w411dp-h891dp-xxhdpi") public void phone() throws Exception {
+        phoneTexts();
         final Store st = new Store(t.ctx); Remote.resetPauseForTest(); final String[] pin = {null}; final int[] got = {0};
         final Remote[] tv = {null};
         tv[0] = new Remote(t.ctx, st, new android.os.Handler(Looper.getMainLooper()), new Remote.Host() { @Override public boolean pinFailed() { return false; }

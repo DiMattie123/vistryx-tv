@@ -31,7 +31,7 @@ final class BatteryView extends View {
         this.level = level;
         this.plugged = plugged;
         setVisibility(level < 0 ? GONE : VISIBLE);
-        setContentDescription(t("Batterij ") + level + "%" + (plugged ? t(", lader aangesloten") : ""));
+        setContentDescription(t("battery.levelPrefix") + level + "%" + (plugged ? t("battery.chargerConnectedSuffix") : ""));
         requestLayout();
         invalidate();
     }

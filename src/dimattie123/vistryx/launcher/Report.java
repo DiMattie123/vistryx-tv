@@ -278,25 +278,25 @@ public final class Report extends Activity {
         box.setPadding(p, p, p, p);
         box.setBackgroundColor(th.light ? th.panel : 0xFF101319);
         TextView about = new TextView(this);
-        about.setText(t("Open dit terwijl DeX op je tv of monitor draait. Er wordt niets vanzelf verstuurd: lees het na en deel het zelf.") + "\n\n"
-                + t("In het rapport staan je toestel, je Android-versie, je schermen, je instellingen en wat VISTRYX TV deed. Er staan geen namen van je apps, je wifi of je gsm in."));
+        about.setText(t("report.intro") + "\n\n"
+                + t("report.privacy"));
         about.setTextSize(16);
         about.setTextColor(th.text);
         box.addView(about);
         RadioGroup kinds = new RadioGroup(this);
         kinds.setPadding(0, p, 0, 0);
-        RadioButton works = kind(t("Er werkt iets niet"), false, language, th), words = kind(t("Een taalfout melden"), true, language, th);
+        RadioButton works = kind(t("report.problem"), false, language, th), words = kind(t("report.languageMistake"), true, language, th);
         kinds.addView(works);
         kinds.addView(words);
         box.addView(kinds);
         TextView ask = new TextView(this);
-        ask.setText(language ? t("Welke tekst klopt niet?") : t("Wat liep er mis?"));
+        ask.setText(language ? t("report.whichText") : t("report.whatWentWrong"));
         ask.setTextSize(20);
         ask.setTextColor(th.text);
         ask.setPadding(0, p, 0, 0);
         box.addView(ask);
         final EditText note = new EditText(this);
-        note.setHint(language ? t("Typ hier de tekst die niet klopt, waar je ze zag en wat er beter zou staan.") : t("Typ hier wat je deed en wat je zag. Het komt boven het rapport te staan."));
+        note.setHint(language ? t("report.whichTextHint") : t("report.whatWentWrongHint"));
         note.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         note.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(LONGEST)});
         note.setMinLines(3);
@@ -311,26 +311,26 @@ public final class Report extends Activity {
         });
         box.addView(note, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout line = new LinearLayout(this);
-        line.addView(button(t("Kopiëren"), new View.OnClickListener() {
+        line.addView(button(t("report.copy"), new View.OnClickListener() {
             @Override public void onClick(View v) {
                 getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("VISTRYX TV", (language ? language(note.getText().toString(), full) : all(note.getText().toString(), full))));
                 shared = true;
-                Toast.makeText(Report.this, t("Gekopieerd"), Toast.LENGTH_SHORT).show();
+                Toast.makeText(Report.this, t("report.copied"), Toast.LENGTH_SHORT).show();
             }
         }));
-        line.addView(button(t("Delen"), new View.OnClickListener() {
+        line.addView(button(t("report.share"), new View.OnClickListener() {
             @Override public void onClick(View v) {
                 startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, (language ? language(note.getText().toString(), full) : all(note.getText().toString(), full))), null));
                 shared = true;
             }
         }));
         final TextView out = new TextView(this);
-        final Button show = button(open ? t("Rapport verbergen") : t("Rapport bekijken"), null);
+        final Button show = button(open ? t("report.hide") : t("report.view"), null);
         show.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 open = !open;
                 out.setVisibility(open ? View.VISIBLE : View.GONE);
-                show.setText(open ? t("Rapport verbergen") : t("Rapport bekijken"));
+                show.setText(open ? t("report.hide") : t("report.view"));
             }
         });
         line.addView(show);

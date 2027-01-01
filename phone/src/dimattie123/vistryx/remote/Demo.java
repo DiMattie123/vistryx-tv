@@ -13,7 +13,7 @@ import android.graphics.Paint;
  * DexHomeService.obey van VISTRYX TV, maar gebruikt geen netwerk en bewaart niets.
  */
 public final class Demo {
-    static final String[] APPS = {"Films", "Series", "Muziek", "Foto's", "Games", "Nieuws"};
+    static final String[] APPS = {"remote.demo.films", "remote.demo.series", "remote.demo.music", "remote.demo.photos", "common.games", "remote.demo.news"};
     private static final int[] COLORS = {0xFFB20710, 0xFF0B3BA8, 0xFF6B3FC4, 0xFF1E2A78, 0xFF1DB954, 0xFFC4302B};
     /** Wat je in de simulatie koos voor het tabblad Apps; in het begin alles. */
     java.util.List<String> chosen = all();
@@ -55,12 +55,12 @@ public final class Demo {
         String[] f = s.split(" ");
         char c = f[0].charAt(0);
         if (c == 'b') return button(f[1]);
-        if (c == 'g') { open(Integer.parseInt(f[1])); return t("{0} openen", t(APPS[open])); }
-        if (c == 't') return t("Typen");
-        if (c == 'e') return f[1].equals("enter") ? t("Enter") : t("Wissen");
-        if (c == 'm') return t("Muis bewegen");
-        if (c == 'c') return t("Klikken");
-        return c == 's' ? t("Scrollen") : c == 'l' ? t("Lang drukken") : c == 'd' ? t("Slepen") : null;
+        if (c == 'g') { open(Integer.parseInt(f[1])); return t("remote.demo.open", t(APPS[open])); }
+        if (c == 't') return t("remote.type.title");
+        if (c == 'e') return f[1].equals("enter") ? t("remote.demo.enter") : t("common.clear");
+        if (c == 'm') return t("remote.demo.moveMouse");
+        if (c == 'c') return t("remote.demo.click");
+        return c == 's' ? t("remote.demo.scroll") : c == 'l' ? t("remote.demo.longPress") : c == 'd' ? t("remote.demo.drag") : null;
     }
 
     private void open(int i) { focus = open = i; paused = full = false; }
@@ -69,15 +69,15 @@ public final class Demo {
         if (b.equals("volup") || b.equals("voldown")) {
             mute = false;
             volume = Math.max(0, Math.min(100, volume + (b.equals("volup") ? 5 : -5)));
-            return t("Volume ") + volume + "%";
+            return t("remote.demo.volumePrefix") + volume + "%";
         }
-        if (b.equals("mute")) { mute = !mute; return mute ? t("Geluid uit") : t("Geluid aan"); }
-        if (b.equals("play")) { paused = !paused; return paused ? t("Pauzeren") : t("Afspelen"); }
-        if (b.equals("full")) { if (open < 0) return t("Open eerst een video in een app op je tv."); full = !full; return full ? t("Volledig scherm van de video") : t("Volledig scherm van de video uit"); }
-        if (b.equals("prev")) return t("Vorige");
-        if (b.equals("next")) return t("Volgende");
-        if (b.equals("menu")) return t("Lang op OK");
-        if (b.equals("back") || b.equals("home")) { open = -1; return b.equals("back") ? t("Terug") : t("Startscherm"); }
+        if (b.equals("mute")) { mute = !mute; return mute ? t("remote.demo.soundOff") : t("remote.demo.soundOn"); }
+        if (b.equals("play")) { paused = !paused; return paused ? t("remote.demo.pause") : t("remote.demo.play"); }
+        if (b.equals("full")) { if (open < 0) return t("remote.video.openFirst"); full = !full; return full ? t("remote.video.fullScreen") : t("remote.video.fullScreenOff"); }
+        if (b.equals("prev")) return t("remote.media.previous");
+        if (b.equals("next")) return t("remote.media.next");
+        if (b.equals("menu")) return t("remote.demo.longPressOk");
+        if (b.equals("back") || b.equals("home")) { open = -1; return b.equals("back") ? t("common.back") : t("remote.demo.homeScreen"); }
         if (b.equals("ok")) { if (open < 0) open(focus); return "OK"; }
         if (open < 0) {
             if (b.equals("left") && focus % 3 > 0) focus--;
@@ -85,7 +85,7 @@ public final class Demo {
             if (b.equals("up") && focus > 2) focus -= 3;
             if (b.equals("down") && focus < 3) focus += 3;
         }
-        return b.equals("left") ? t("Links") : b.equals("right") ? t("Rechts") : b.equals("up") ? t("Omhoog") : t("Omlaag");
+        return b.equals("left") ? t("remote.demo.left") : b.equals("right") ? t("remote.demo.right") : b.equals("up") ? t("remote.demo.up") : t("remote.demo.down");
     }
 
     private void text(Canvas c, String s, float x, float y, float size, int color, Paint.Align a) {

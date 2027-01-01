@@ -380,8 +380,8 @@ public class TvTest {
             List<String> l = new ArrayList<>(); texts(x.getWindow().getDecorView(), l); assertTrue(l.toString(), l.get(0).startsWith("\uD83C\uDF10")); assertTrue(l.get(0), l.get(0).endsWith(dimattie123.vistryx.link.Language.NAMES[dimattie123.vistryx.link.Language.index()]));
             press(starts(x.getWindow().getDecorView(), "\uD83C\uDF10")); settle(); android.app.AlertDialog d = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertTrue(d.isShowing()); assertEquals(5, d.getListView().getCount());
             d.getListView().performItemClick(null, n, n); settle(); assertFalse(d.isShowing()); assertEquals(n, dimattie123.vistryx.link.Language.index());
-            l.clear(); texts(x.getWindow().getDecorView(), l); assertTrue(l.toString(), l.contains(dimattie123.vistryx.link.Language.t("VISTRYX TV instellen"))); assertEquals(l.toString(), n == 0, l.contains("Bediening"));
-            l.clear(); texts(a.getWindow().getDecorView(), l); assertTrue(l.toString(), l.toString().contains(dimattie123.vistryx.link.Language.t("Voor jou")));
+            l.clear(); texts(x.getWindow().getDecorView(), l); assertTrue(l.toString(), l.contains(dimattie123.vistryx.link.Language.t("setup.title"))); assertEquals(l.toString(), n == 0, l.contains("Bediening"));
+            l.clear(); texts(a.getWindow().getDecorView(), l); assertTrue(l.toString(), l.toString().contains(dimattie123.vistryx.link.Language.t("home.forYou")));
         }
         TvActivity.current = null;
     }
@@ -442,8 +442,8 @@ public class TvTest {
         start(); Store s = new Store(ctx);
         key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Thema van de menu's: Donker");
         assertEquals("Thema van de menu's: Licht", focus()); shot("15-licht");
-        choose("Achtergrond"); assertTrue(focus(), focus().startsWith(Background.NAMES[0]) && focus().endsWith("✓"));
-        choose(Background.NAMES[1]); assertEquals(2, s.background()); assertEquals(Background.NAMES[1] + "  ✓", focus());
+        choose("Achtergrond"); assertTrue(focus(), focus().startsWith(dimattie123.vistryx.link.Language.t(Background.NAMES[0])) && focus().endsWith("✓"));
+        choose(dimattie123.vistryx.link.Language.t(Background.NAMES[1])); assertEquals(2, s.background()); assertEquals(dimattie123.vistryx.link.Language.t(Background.NAMES[1]) + "  ✓", focus());
         Thread.sleep(300); shot("16-achtergronden");
     }
 
@@ -592,7 +592,7 @@ public class TvTest {
         }
         start();
         for (int n = 1; n <= Background.IMAGES.length; n++) {
-            key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Achtergrond"); choose(Background.NAMES[n - 1]);
+            key(KeyEvent.KEYCODE_BUTTON_START); choose("Uiterlijk"); choose("Achtergrond"); choose(dimattie123.vistryx.link.Language.t(Background.NAMES[n - 1]));
             if (n == 10) shot("lijst");
             for (int i = 0; i < 3; i++) key(KeyEvent.KEYCODE_BUTTON_B);
             Thread.sleep(300); shot("bg" + n);
@@ -1221,7 +1221,7 @@ public class TvTest {
         for (String x : new String[] {"set lang ", "set lang xx", "set lang ../nl", "set lang FR"}) ph.send(x); ph.send("b nix"); for (int i = 0; i < 20; i++) { run(20); Thread.sleep(10); } assertEquals("fr", dimattie123.vistryx.link.Language.code());
         assertEquals("fr", ctx.getSharedPreferences("taal", 0).getString("taal", "")); assertEquals(device, Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales());
         // een vers begin leest de bewaarde keuze
-        java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false); dimattie123.vistryx.link.Language.start(ctx); assertEquals("Pour vous", dimattie123.vistryx.link.Language.t("Voor jou"));
+        java.lang.reflect.Field n = dimattie123.vistryx.link.Language.class.getDeclaredField("started"); n.setAccessible(true); n.set(null, false); dimattie123.vistryx.link.Language.start(ctx); assertEquals("Pour vous", dimattie123.vistryx.link.Language.t("home.forYou"));
         dimattie123.vistryx.link.Language.set(ctx, "nl"); ph.close(); s.onDestroy(); TvActivity.current = null; TvActivity.focused = false; dex = -1;
     }
 
@@ -1901,8 +1901,8 @@ public class TvTest {
     static android.view.accessibility.AccessibilityNodeInfo film(Rect at) { android.view.accessibility.AccessibilityNodeInfo r = node("t.film"); org.robolectric.util.ReflectionHelpers.setField(r, "mSealed", false); r.setBoundsInScreen(at); r.setVisibleToUser(true); return r; }
     /** Beelden van het sluiten: vlucht, bezig, dicht met vinkje, en vervagen. */
     @Test public void closingLooks() throws Exception {
-        OpeningView.moving = false; try { App a = tile("Disney+", 0xFF113CCF, 326, 186); OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Language.t("{0} wordt gesloten", a.label), a.card, a.color, new android.graphics.RectF(80, 518, 406, 704), 2, 1920, 1080).closes(); v.layout(0, 0, 1920, 1080); int before = 0;
-            for (int t : new int[] {280, 700, 1500, 1600, 1750, 1900, 2100, 2500, 2650}) { run(t - before); before = t; if (t == 1500) { draw(v, 7, t); v.done(dimattie123.vistryx.link.Language.t("{0} is gesloten", a.label)); assertTrue(v.getContentDescription().toString().contains("Disney+")); continue; } if (t == 2500) { draw(v, 7, t); v.leave(false, new Runnable() { public void run() {} }); continue; } draw(v, 7, t); } } finally { OpeningView.moving = true; }
+        OpeningView.moving = false; try { App a = tile("Disney+", 0xFF113CCF, 326, 186); OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Language.t("appWindow.closing", a.label), a.card, a.color, new android.graphics.RectF(80, 518, 406, 704), 2, 1920, 1080).closes(); v.layout(0, 0, 1920, 1080); int before = 0;
+            for (int t : new int[] {280, 700, 1500, 1600, 1750, 1900, 2100, 2500, 2650}) { run(t - before); before = t; if (t == 1500) { draw(v, 7, t); v.done(dimattie123.vistryx.link.Language.t("appWindow.closed", a.label)); assertTrue(v.getContentDescription().toString().contains("Disney+")); continue; } if (t == 2500) { draw(v, 7, t); v.leave(false, new Runnable() { public void run() {} }); continue; } draw(v, 7, t); } } finally { OpeningView.moving = true; }
     }
     /** Zoals op de Tab S7 FE: Android weigert elk venster van de dienst op het scherm van DeX. */
     public static class Refused extends Fake { int windows; static List<Glass> layers = new ArrayList<Glass>(); static boolean allow;
@@ -1927,7 +1927,7 @@ public class TvTest {
         } else assertNull(s.cursorForTest());
         // ook dat lukt niet: rustig blijven en het zeggen
         Refused.allow = false; Refused z = Robolectric.buildService(Refused.class).create().get(); z.onServiceConnected(); run(5000); Pad.Listener n = org.robolectric.util.ReflectionHelpers.getField(z, "padListener");
-        for (int i = 0; i < 40; i++) n.pointer(.01f, 0); assertEquals(1, z.windows); assertNull(z.cursorForTest()); assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().contains(dimattie123.vistryx.link.Language.t("De muispijl en meldingen kunnen hier niet boven andere apps. Zet de dienst van VISTRYX TV één keer uit en weer aan terwijl DeX aanstaat.")));
+        for (int i = 0; i < 40; i++) n.pointer(.01f, 0); assertEquals(1, z.windows); assertNull(z.cursorForTest()); assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().contains(dimattie123.vistryx.link.Language.t("overlay.unavailable")));
         z.onDestroy(); s.onDestroy(); dex = -1; OpeningView.moving = true;
     }
     /** Een scherm met teksten; op alles behalve de eerste kan je tikken. */
@@ -1943,7 +1943,7 @@ public class TvTest {
     /** Beelden om na te kijken: vlucht, wachten, en opengaan boven een (hier groene) app. */
     @Test public void openingLooks() throws Exception {
         OpeningView.moving = false; String[] names = {"Disney+", "Een heel lange naam van een app die nooit op een regel van het scherm past, ook niet als je ze heel klein zou schrijven, dus ze stopt"}; int[] colors = {0xFF113CCF, 0xFFFF5500};
-        try { for (int i = 0; i < 2; i++) { App a = tile(names[i], colors[i], 326, 186); OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Language.t("{0} wordt geopend", names[i]), a.card, a.color, i == 0 ? new android.graphics.RectF(80, 518, 406, 704) : null, 2, 1920, 1080); v.layout(0, 0, 1920, 1080); int before = 0;
+        try { for (int i = 0; i < 2; i++) { App a = tile(names[i], colors[i], 326, 186); OpeningView v = new OpeningView(ctx, dimattie123.vistryx.link.Language.t("appWindow.opening", names[i]), a.card, a.color, i == 0 ? new android.graphics.RectF(80, 518, 406, 704) : null, 2, 1920, 1080); v.layout(0, 0, 1920, 1080); int before = 0;
             for (int t : new int[] {80, 280, 410, 1100, 1300, 1450, 1600}) { run(t - before); before = t; if (t == 410) v.detail(tile(names[i], colors[i], 680, 388).card); if (t == 1100) { draw(v, i, t); v.leave(i == 0, new Runnable() { public void run() {} }); continue; } draw(v, i, t); } } } finally { OpeningView.moving = true; }
     }
     static void draw(View v, int i, int t) throws Exception { Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888); b.eraseColor(0xFF2E7D32); v.draw(new Canvas(b)); try (FileOutputStream o = new FileOutputStream("test/out/shots/opening-" + i + "-" + t + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
@@ -2063,7 +2063,7 @@ public class TvTest {
         start(); String home = focus();
         key(KeyEvent.KEYCODE_BUTTON_START); assertEquals("Netwerk", focus()); assertFalse(a.paneForTest());
         for (int n = 1; n < SettingsMenu.SECTIONS.length; n++) {
-            key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(SettingsMenu.SECTIONS[n], focus());
+            key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(dimattie123.vistryx.link.Language.t(SettingsMenu.SECTIONS[n]), focus());
             assertNotNull(find(a.getWindow().getDecorView(), new String[] {"", "Bluetooth-scherm van Android: Uitzetten, verbinden of vergeten", "Controller koppelen: Via bluetooth", "Gsm als afstandsbediening: uit",
                 "Dempen: uit", "Beeldrand: Geen", "Alle apps beheren: Opent Android", "Taakbalk van DeX: Verbergen of tonen in apps", "Datum en tijd"}[n]));
             shot("80-venster-" + n);
@@ -2078,7 +2078,7 @@ public class TvTest {
         key(KeyEvent.KEYCODE_BUTTON_B); key(KeyEvent.KEYCODE_BUTTON_B); assertFalse(a.overlayForTest()); assertEquals(home, focus());
         // aanraken en muis
         key(KeyEvent.KEYCODE_BUTTON_START); click("Geluid"); assertTrue(a.overlayForTest());
-        click("Opstartanimatie: Uit"); assertEquals("Opstartanimatie: Met geluid", focus()); click("Uiterlijk"); click("Achtergrond: " + Background.NAMES[0]);
+        click("Opstartanimatie: Uit"); assertEquals("Opstartanimatie: Met geluid", focus()); click("Uiterlijk"); click("Achtergrond: " + dimattie123.vistryx.link.Language.t(Background.NAMES[0]));
         assertTrue(focus(), focus().contains("✓")); click("Systeem"); assertNotNull(find(a.getWindow().getDecorView(), "Datum en tijd"));
         assertNull(starts(a.getWindow().getDecorView(), "Rechtstreeks")); shot("48-systeem");
         key(KeyEvent.KEYCODE_BUTTON_START); assertFalse(a.overlayForTest());
@@ -2216,7 +2216,7 @@ public class TvTest {
         key(KeyEvent.KEYCODE_DPAD_DOWN); key(A);
         assertEquals(kinds.get(0).file, a.ambientForTest().playingForTest()); assertTrue(focus(), focus().contains("✓")); shot("76-achtergrondgeluid");
         go("Sterkte"); key(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals(8, new Store(ctx).ambientStrength());
-        key(B); assertEquals("Achtergrondgeluid: " + kinds.get(0).name, focus()); a.closeOverlay(); settle();
+        key(B); assertEquals("Achtergrondgeluid: " + dimattie123.vistryx.link.Language.t(kinds.get(0).name), focus()); a.closeOverlay(); settle();
         // Een andere app neemt het geluid over.
         a.ambientForTest().onAudioFocusChange(android.media.AudioManager.AUDIOFOCUS_LOSS); shadowOf(m).setIsMusicActive(true);
         run(30000); assertNull(a.ambientForTest().playingForTest());

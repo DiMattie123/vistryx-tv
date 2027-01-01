@@ -114,7 +114,7 @@ final class VolumeView extends View {
             c.drawRect(edge - 5, Y, edge, Y + H, p);
         }
         float words = soft(part(open, .6f, 1));
-        words(c, t("Volume"), X + 132, Y + 70, 38, Paint.Align.LEFT, words);
+        words(c, t("sound.volume"), X + 132, Y + 70, 38, Paint.Align.LEFT, words);
         words(c, label(), X + WIDE - 40, Y + 71, 42, Paint.Align.RIGHT, words);
         c.restore();
         paint(mute ? 0xFFAAB0BA : 0xFFA9CBFF, 1);
@@ -122,7 +122,7 @@ final class VolumeView extends View {
         speaker(c, X + R, Y + R, 50, 0xFF10233F);
     }
 
-    private String label() { return mute ? t("Stil") : Math.round(shown) + "%"; }
+    private String label() { return mute ? t("sound.muted") : Math.round(shown) + "%"; }
 
     /** Licht kort op bij elke druk. */
     private float flash() { return since < .35f ? (float) Math.sin(Math.PI * since / .35f) : 0; }

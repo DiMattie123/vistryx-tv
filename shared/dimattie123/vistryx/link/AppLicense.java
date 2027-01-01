@@ -8,7 +8,7 @@ import static dimattie123.vistryx.link.Language.t;
 public final class AppLicense {
     public static final String NAME = "GNU General Public License v3.0 or later";
 
-    public static String about() { return "© 2026 DiMattie123. " + t("Uitgebracht onder {0}. De broncode staat op GitHub.", NAME); }
+    public static String about() { return "© 2026 DiMattie123. " + t("licenses.releasedUnder", NAME); }
 
     /** Hier stoppen de voorwaarden van de Apache-licentie; erna komt een leeg sjabloon. Onze eigen licentie tonen we helemaal, dat vraagt ze zelf. */
     public static boolean ends(String line) { return line.contains("APPENDIX: "); }

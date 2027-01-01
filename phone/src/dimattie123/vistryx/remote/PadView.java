@@ -28,7 +28,7 @@ final class PadView extends View {
     PadView(Context c, Listener out) {
         super(c);
         this.out = out;
-        setContentDescription(t("Pijltjes en OK"));
+        setContentDescription(t("remote.pad.arrowsAndOk"));
     }
 
     private final Runnable again = new Runnable() {
