@@ -49,10 +49,13 @@ So a good result here is **not** a 📱 in the table "What has been tested" of t
 
 ## 1. Build the old and the new version
 
-Use **one key for both**, or Android refuses the update. Make one just for testing:
+Run all commands in this guide from the main folder of the project. The key and the old version go in `test/.cache/emulators`, which Git ignores.
+
+Use **one key for both**, or Android refuses the update. Make one just for testing. Keep `$PWD` in the path, because the build scripts work from other folders:
 
 ```bash
-export KEYSTORE=/tmp/vistryx-emulator.jks KEYSTORE_PASS=throwaway
+mkdir -p test/.cache/emulators/old
+export KEYSTORE="$PWD/test/.cache/emulators/test.jks" KEYSTORE_PASS=throwaway
 keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASS" -keypass "$KEYSTORE_PASS" \
   -alias test -keyalg RSA -keysize 2048 -validity 1000 -dname "CN=test"
 ```
@@ -60,9 +63,8 @@ keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASS" -keypass "
 Build the old version from its tag, in a folder of its own:
 
 ```bash
-mkdir /tmp/vistryx-old
-git archive beta-22 | tar -x -C /tmp/vistryx-old
-(cd /tmp/vistryx-old && bash build.sh)
+git archive beta-22 | tar -x -C test/.cache/emulators/old
+(cd test/.cache/emulators/old && bash build.sh)
 ```
 
 Build the new version with a higher version number:
@@ -73,7 +75,7 @@ VERSION_CODE=23 VERSION_NAME=beta-23 bash build.sh
 
 | | TV app | Phone app |
 | --- | --- | --- |
-| Old (beta-22) | `/tmp/vistryx-old/out/dex-tv.apk` | `/tmp/vistryx-old/gsm/out/remote.apk` |
+| Old (beta-22) | `test/.cache/emulators/old/out/dex-tv.apk` | `test/.cache/emulators/old/gsm/out/remote.apk` |
 | New | `out/dex-tv.apk` | `phone/out/remote.apk` |
 
 ## 2. Start the two emulators
@@ -109,7 +111,7 @@ tv shell settings put global force_desktop_mode_on_external_displays 1
 Install the TV app and turn on its service. On a real device you do that by hand in Android's settings:
 
 ```bash
-tv install /tmp/vistryx-old/out/dex-tv.apk
+tv install test/.cache/emulators/old/out/dex-tv.apk
 tv shell settings put secure enabled_accessibility_services dimattie123.vistryx/dimattie123.vistryx.launcher.DexHomeService
 tv shell settings put secure accessibility_enabled 1
 ```
@@ -188,4 +190,9 @@ tv emu kill
 phone emu kill
 ```
 
-The temporary key and the old version are in `/tmp`; you can remove them.
+The temporary key and the old version are in `test/.cache/emulators`. You can remove that folder. Also forget the key in this terminal, or your next build still looks for it:
+
+```bash
+rm -r test/.cache/emulators
+unset KEYSTORE KEYSTORE_PASS
+```

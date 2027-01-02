@@ -292,3 +292,53 @@ It also blocks the solution that is already in the code. If the PIN is not visib
 - Try it on a real device with Android 9 or 10 if there is one.
 
 **Done when:** pairing without the permission makes only a few attempts, the PIN appears in VISTRYX TV, and a test checks both.
+
+## 18. Keep the test key in Android's usual place
+
+**Ask DiMattie123 first:** anyone who already has a test version installed may have to remove it once, with its settings. See the questions at the end of this item.
+
+**Now:** without a key of your own (`KEYSTORE`), `tools/signing-key.sh` makes a test key in a folder that only this project uses: `~/.vistryx/test.jks`. If there is an older `~/.vistryx/proef.jks` and no `test.jks`, it keeps using that one.
+
+**What we want:** use `~/.android/debug.keystore`, the test key that Android Studio and Gradle also use.
+
+**Why change it:**
+
+- Android developers know that place, and many already have the key. The project then no longer adds a folder of its own to someone's home folder.
+- Builds from our scripts and from Android Studio or Gradle on the same computer get the same key, so one can be installed over the other. That also makes the move to Gradle (item 1) easier.
+- It stays outside the source code, so it survives a new clone, all copies of the project share it, and it can't be published by accident.
+
+**What would change:**
+
+| | Now | After |
+| --- | --- | --- |
+| File | `~/.vistryx/test.jks` | `~/.android/debug.keystore` |
+| Password of the file and the key | `test-signing-key` | `android` |
+| Name of the key (alias) | `test` | `androiddebugkey` |
+| Owner in the key | `CN=VISTRYX TV test version` | `CN=Android Debug,O=Android,C=US` |
+
+The password is the same for everybody and not a secret. This key is only for testing.
+
+- `tools/signing-key.sh`: use the file if it exists, and otherwise make it with exactly the values above. Android Studio and Gradle expect those. **Never replace or change a file that is already there:** other Android projects on the same computer use it too.
+- Update the places that name the old path: the first lines of `build.sh`, "Signing key" in `README.md` and `LEESMIJ.nl.md`, and the row about `proef.jks` in item 7.
+- The three `build.sh` files read the key through `tools/signing-key.sh`, so their signing commands can stay as they are.
+
+**Why it needs care:**
+
+- **Android refuses an update that has another key.** Someone with a test version signed with the old key has to remove the app first. That deletes its settings and paired phones, and turns off the accessibility service.
+- **Copying the old key to the new place is not a solution.** It has another password and name, and could replace the key of other projects.
+- **The release key does not change.** Whoever makes the releases uses `KEYSTORE` and `KEYSTORE_PASS`. Without those, the build signs with the test key, as it does now, and that version can't update the released app.
+- **The guide for two emulators keeps its own key** in `test/.cache/emulators`, which is thrown away after the test.
+
+**Questions for DiMattie123:**
+
+1. Is there a reason for `~/.vistryx`, or can we use Android's usual place?
+2. Do you, or people who test for you, have a version installed that is signed with `proef.jks` or `test.jks`?
+3. If so, which do you prefer?
+   - Everyone removes the test version once, and we stop using `~/.vistryx`. This is the simplest.
+   - The script keeps using an old key if it finds one, and only new people get the usual place. Nobody loses settings, but the old code stays and not everyone has the same kind of key.
+4. Are the releases signed with a key of your own, and not with `proef.jks`? If they are signed with `proef.jks`, that key must be kept, or nobody can update any more.
+5. Does the release key have a backup in a safe place? If it is lost, people have to remove the app before they can install a new version.
+
+**How to test:** use a temporary home folder, so your own keys are not touched. Try it without a key, with an existing `debug.keystore`, with an old key if we keep supporting those, and with `KEYSTORE` set. Check each time which key was used with `apksigner verify --print-certs`, that an existing key file has not changed, and that a second build can be installed over the first.
+
+**Done when:** DiMattie123 has agreed, all three apps build with `~/.android/debug.keystore`, an existing file there is never changed, and the documentation names the new place.
