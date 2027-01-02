@@ -11,15 +11,15 @@ cd "$(dirname "$0")"
 : "${ANDROID_JAR:?}"
 . ./tools/sleutel.sh
 VERSION_CODE=${VERSION_CODE:-22} VERSION_NAME=${VERSION_NAME:-beta-22}
-python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of gsm/assets/taal.txt"; exit 1; }
+python3 -I test/taal.py || { echo "Zet de ontbrekende vertalingen in assets/taal.txt of phone/assets/taal.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # De gsm-app gaat mee, zodat VISTRYX TV ze kan aanbieden aan een gsm-app die zichzelf mag bijwerken. Sinds test-14 mag de gsm-app
 # dat niet meer en meldt ze "version <n> fixed"; laat dit staan voor als ze dat recht ooit terugkrijgt.
-bash gsm/build.sh
+bash phone/build.sh
 cp -r assets out/assets
 # GSM_APK: een al uitgegeven gsm-app die ongewijzigd meegaat.
-if [ -n "${GSM_APK:-}" ]; then cp "$GSM_APK" gsm/out/remote.apk; fi
-cp gsm/out/remote.apk out/assets/gsm-app.apk
+if [ -n "${GSM_APK:-}" ]; then cp "$GSM_APK" phone/out/remote.apk; fi
+cp phone/out/remote.apk out/assets/gsm-app.apk
 aapt2 dump badging out/assets/gsm-app.apk | sed -nE "s/^package:.* versionCode='([0-9]+)' versionName='([^']+)'.*/\1 \2/p" > out/assets/gsm-app.txt
 grep -qE '^[0-9]+ .+' out/assets/gsm-app.txt
 aapt2 compile --dir res -o out/res.zip

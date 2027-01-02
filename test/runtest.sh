@@ -1,6 +1,6 @@
 # Gemaakt door DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
-# test/runtest.sh compile            compileert beide apps (eerst build.sh en gsm/build.sh draaien)
+# test/runtest.sh compile            compileert beide apps (eerst build.sh en phone/build.sh draaien)
 # test/runtest.sh tv <argumenten>     draait met de resources van VISTRYX TV; gsm <argumenten> met die van de gsm-app
 # LIB=<map> kiest een andere Robolectric: 4.16 voor Android 16 (S26Test, S26PhoneTest), 4.18 voor Android 17 (A17Test, A17PhoneTest)
 set -e
@@ -10,10 +10,10 @@ WHAT=$1; shift || true
 if [ "$WHAT" = compile ]; then
   TC=${TC:-/tmp/tc}; rm -rf "$TC"; mkdir -p "$TC"
   cp -n /tmp/lib/android-all-instrumented-*.jar /tmp/rl/ 2>/dev/null || true
-  javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d "$TC" $(find src gedeeld gsm/src out/gen gsm/out/gen test sim/src -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
+  javac -nowarn -proc:none -encoding UTF-8 -cp "$L$A" -d "$TC" $(find src gedeeld phone/src out/gen phone/out/gen test sim/src -name '*.java') 2>&1 | grep -vE "Picked|^Note" || true
   exit
 fi
-if [ "$WHAT" = sim ]; then DIR=sim PKG=dimattie123.vistryx.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=gsm PKG=dimattie123.vistryx.remote MIN=26; else DIR=. PKG=dimattie123.vistryx.launcher MIN=26; fi
+if [ "$WHAT" = sim ]; then DIR=sim PKG=dimattie123.vistryx.launcher MIN=26; elif [ "$WHAT" = gsm ]; then DIR=phone PKG=dimattie123.vistryx.remote MIN=26; else DIR=. PKG=dimattie123.vistryx.launcher MIN=26; fi
 C=/tmp/tc-$WHAT/com/android/tools; mkdir -p $C
 cat > $C/test_config.properties <<P
 android_merged_manifest=$R/$DIR/out/AndroidManifest.xml

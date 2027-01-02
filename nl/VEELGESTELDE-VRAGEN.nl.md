@@ -1,6 +1,6 @@
 # Veelgestelde vragen
 
-[English](FAQ.md) · Nederlands · [Terug naar de projectpagina](LEESMIJ.nl.md)
+[English](../FAQ.md) · Nederlands · [Terug naar de projectpagina](LEESMIJ.nl.md)
 
 Werkt er iets niet? Kijk eerst bij de [bekende problemen](LEESMIJ.nl.md#bekende-problemen) en bij [Als het niet lukt](INSTALLEREN.nl.md#als-het-niet-lukt) in de installatiegids.
 
@@ -46,7 +46,7 @@ De app komt van buiten de Play Store en vraagt de toestemming Toegankelijkheid. 
 
 **Werkt VISTRYX TV zichzelf bij?**
 
-Nee. Download de nieuwe versie bij [Releases](../../releases) en installeer ze over de oude. Je instellingen blijven staan. Het kan dat Android de dienst uitzet, en dan zet je die opnieuw aan.
+Nee. Download de nieuwe versie bij [Releases](../../../releases) en installeer ze over de oude. Je instellingen blijven staan. Het kan dat Android de dienst uitzet, en dan zet je die opnieuw aan.
 
 **Hoe verwijder ik het?**
 
@@ -86,7 +86,7 @@ Kijk of DeX draait, of de dienst aanstaat en of beide toestellen op dezelfde wif
 
 **Waar staat de knop om te koppelen?**
 
-Die is er niet. Tik de 6 cijfers van je tv in op je gsm, en na het laatste cijfer koppelt hij vanzelf. De [video over de afstandsbediening](video/VISTRYX-TV-Remote-installatie-NL.mp4) toont het.
+Die is er niet. Tik de 6 cijfers van je tv in op je gsm, en na het laatste cijfer koppelt hij vanzelf. De [video over de afstandsbediening](../video/VISTRYX-TV-Remote-installatie-NL.mp4) toont het.
 
 **Hoe zet ik een video op volledig scherm met mijn gsm?**
 

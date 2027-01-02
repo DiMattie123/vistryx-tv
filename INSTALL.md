@@ -1,6 +1,6 @@
 # Installing and setting up VISTRYX TV
 
-31 December 2026 · version Beta 22 · DiMattie123 · [Nederlands](INSTALLEREN.nl.md)
+31 December 2026 · version Beta 22 · DiMattie123 · [Nederlands](nl/INSTALLEREN.nl.md)
 
 [Back to the project page](README.md) · **[Watch the installation video](video/VISTRYX-TV-installation-EN.mp4)** (2.5 minutes)
 

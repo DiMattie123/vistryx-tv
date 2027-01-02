@@ -12,5 +12,5 @@ grep -rlZ --include='*.java' --include='*.txt' --include='*.xml' --exclude-dir=o
 echo "Tekst aangepast. Deze beelden tonen de naam ook en moeten apart vervangen worden:
   res/raw/start_nl.mp4, start_en.mp4, start_fr.mp4, start_es.mp4 en start_de.mp4 (opstartanimatie per taal)
   res/drawable-nodpi/icon5_fg.png en icon5_bg.png (icoon van de tv-app)
-  gsm/res/drawable-nodpi/ic_fg.png en ic_bg.png (icoon van de remote)
+  phone/res/drawable-nodpi/ic_fg.png en ic_bg.png (icoon van de remote)
   sim/res/drawable-nodpi/sim_fg.png (icoon van de simulatie)"

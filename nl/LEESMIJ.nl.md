@@ -1,12 +1,12 @@
 # VISTRYX TV Beta
 
-**Een rustig tv-startscherm voor Samsung DeX.** [English](README.md) · Nederlands
+**Een rustig tv-startscherm voor Samsung DeX.** [English](../README.md) · Nederlands
 
-![Het startscherm van VISTRYX TV op een tv, met de gsm als afstandsbediening ernaast](images/nl/01-start.jpg)
+![Het startscherm van VISTRYX TV op een tv, met de gsm als afstandsbediening ernaast](../images/nl/01-start.jpg)
 
 Je Samsung heeft met DeX genoeg in huis om een volwaardige tv-box te zijn. Enkel het startscherm dat daarbij past, ontbrak nog. Dus maakte ik het zelf: rustig, op volledig scherm en te bedienen vanuit je zetel, met een controller, een muis of je gsm.
 
-**[Downloaden](../../releases)** · **[Installatiegids](INSTALLEREN.nl.md)** · **[Installatievideo](video/VISTRYX-TV-installatie-NL.mp4)** · **[Video: je gsm als afstandsbediening](video/VISTRYX-TV-Remote-installatie-NL.mp4)** · **[Alle functies](#alle-functies)** · **[Bekende problemen](#bekende-problemen)** · **[Veelgestelde vragen](VEELGESTELDE-VRAGEN.nl.md)** · **[Open source](#open-source)** · **[Een probleem melden](../../issues/new/choose)** · **[Discord](https://discord.gg/ThDvqPd69w)**
+**[Downloaden](../../../releases)** · **[Installatiegids](INSTALLEREN.nl.md)** · **[Installatievideo](../video/VISTRYX-TV-installatie-NL.mp4)** · **[Video: je gsm als afstandsbediening](../video/VISTRYX-TV-Remote-installatie-NL.mp4)** · **[Alle functies](#alle-functies)** · **[Bekende problemen](#bekende-problemen)** · **[Veelgestelde vragen](VEELGESTELDE-VRAGEN.nl.md)** · **[Open source](#open-source)** · **[Een probleem melden](../../../issues/new/choose)** · **[Discord](https://discord.gg/ThDvqPd69w)**
 
 > Dit is een bètaversie. Er kunnen fouten in zitten en je gebruikt ze op eigen risico. Onofficiële app, niet gemaakt of goedgekeurd door Samsung.
 
@@ -24,9 +24,9 @@ DeX is een merk van Samsung, dus deze app heeft een eigen naam. VISTRYX knipoogt
 
 | Je gsm als afstandsbediening | Apps sluiten vanuit je zetel |
 | --- | --- |
-| ![De gsm-app: toestel kiezen, knoppen en touchpad met een knop voor volledig scherm](images/nl/10-remote.jpg) | ![Het optiemenu van een app, met App sluiten](images/nl/11-options.jpg) |
+| ![De gsm-app: toestel kiezen, knoppen en touchpad met een knop voor volledig scherm](../images/nl/10-remote.jpg) | ![Het optiemenu van een app, met App sluiten](../images/nl/11-options.jpg) |
 | **Al je apps bij elkaar** | **Maak het van jou** |
-| ![Het tabblad Apps met voorbeeldapps](images/nl/13-apps.jpg) | ![De instellingen bij Uiterlijk](images/nl/12-appearance.jpg) |
+| ![Het tabblad Apps met voorbeeldapps](../images/nl/13-apps.jpg) | ![De instellingen bij Uiterlijk](../images/nl/12-appearance.jpg) |
 
 De beelden komen uit de app zelf, met voorbeeldapps. Je eigen apps staan er met hun echte logo's; die zijn enkel in deze beelden weggelaten.
 
@@ -94,13 +94,13 @@ Bij functies met een sterretje (*) moet de dienst van VISTRYX TV aanstaan. De Re
 ## Snel beginnen
 
 1. Kijk of je Samsung DeX heeft en Android 8 of nieuwer draait.
-2. [Download](../../releases) **VISTRYX-TV-Beta-22.apk** op het toestel waarop DeX draait.
-3. Volg de stappen voor jouw Android-versie in de [installatiegids](INSTALLEREN.nl.md), of bekijk de [video](video/VISTRYX-TV-installatie-NL.mp4).
+2. [Download](../../../releases) **VISTRYX-TV-Beta-22.apk** op het toestel waarop DeX draait.
+3. Volg de stappen voor jouw Android-versie in de [installatiegids](INSTALLEREN.nl.md), of bekijk de [video](../video/VISTRYX-TV-installatie-NL.mp4).
 4. Sluit je tv aan en start DeX.
 
 **De eerste keer** kunnen Google Play Protect en Automatische blokkering van Samsung de installatie tegenhouden. De gids en de video tonen hoe je ze even uitzet en meteen na het installeren weer aan. Bij het bijwerken mag Play Protect aan blijven. Google raadt aan om Play Protect aan te laten. Zet het enkel uit als je dit bestand vertrouwt.
 
-Wil je een andere gsm als afstandsbediening? Installeer dan **VISTRYX-TV-Remote-Beta-22.apk** op die gsm. Een [tweede video](video/VISTRYX-TV-Remote-installatie-NL.mp4) toont hoe je de app installeert, koppelt en gebruikt. De eerste keer toont Play Protect misschien ook bij deze app een melding, en op een Samsung-gsm kan Automatische blokkering ze tegenhouden.
+Wil je een andere gsm als afstandsbediening? Installeer dan **VISTRYX-TV-Remote-Beta-22.apk** op die gsm. Een [tweede video](../video/VISTRYX-TV-Remote-installatie-NL.mp4) toont hoe je de app installeert, koppelt en gebruikt. De eerste keer toont Play Protect misschien ook bij deze app een melding, en op een Samsung-gsm kan Automatische blokkering ze tegenhouden.
 
 Goed om te weten: sommige bank-apps kunnen zichzelf blokkeren zolang deze app geïnstalleerd is. Dat komt waarschijnlijk door de toegankelijkheidsdienst: Android laat zo'n dienst zien wat er op het scherm staat, en sommige bank-apps zijn daar streng op. VISTRYX TV heeft de dienst nodig voor bepaalde functies in DeX, zoals OK in YouTube, volledig scherm en apps sluiten. De app bewaart niet wat er op je scherm staat en stuurt het nergens naartoe. Blokkeert je bank-app zichzelf, verwijder VISTRYX TV dan.
 
@@ -188,13 +188,13 @@ Je hebt een gratis [GitHub-account](https://github.com/signup) nodig. Iedereen k
 >
 > Er staan wel technische gegevens in: je toestel en Android-versie, je schermen, je instellingen van VISTRYX TV en wat de app deed. Er wordt niets vanzelf verstuurd. Met **Rapport bekijken** lees je alles eerst na, en enkel wat je zelf kopieert en plakt, komt hier terecht. Zet dus ook in je eigen tekst, foto's en video's geen persoonlijke gegevens.
 
-![Het rapportscherm met de knop Kopiëren](images/nl/14-report.jpg)
+![Het rapportscherm met de knop Kopiëren](../images/nl/14-report.jpg)
 
 1. Laat DeX draaien op je tv. Open in VISTRYX TV **Instellingen > Systeem > Over VISTRYX TV > Rapport over dit toestel**. Lukt dat niet, open dan VISTRYX TV Beta op het toestel zelf en tik op **Rapport bekijken**.
 2. Kies **Er werkt iets niet** of **Een taalfout melden**.
 3. Schrijf wat je deed en wat je zag. Bij een taalfout: de foute tekst, waar je ze zag en wat er zou moeten staan.
 4. Tik op **Kopiëren**.
-5. Open **[Nieuwe melding](../../issues/new/choose)** in de browser op hetzelfde toestel en kies het formulier dat erbij past.
+5. Open **[Nieuwe melding](../../../issues/new/choose)** in de browser op hetzelfde toestel en kies het formulier dat erbij past.
 6. Hou je vinger op het grote tekstvak, tik op **Plakken** en verstuur het formulier.
 
 **Wil je een video of foto's meesturen?** Dat is niet verplicht. Het formulier heeft er een apart veld voor: tik erop en kies je video. Een kort filmpje van je tv is genoeg. Hou ze onder 10 MB; is ze groter, knip ze dan eerst korter in de app Galerij. Kijk na of er geen berichten, namen of gezichten op staan, want iedereen kan ze bekijken. De app zelf neemt nooit een video op en stuurt er ook geen door.
@@ -214,12 +214,12 @@ Eén plek is genoeg, dus je hoeft niet twee keer te melden. Kies zelf: Discord o
 
 De broncode van VISTRYX TV en de Remote staat op deze pagina, dus iedereen kan zien wat de apps doen.
 
-- **Licentie:** onze eigen code valt onder de GNU General Public License, versie 3 of later: zie [LICENSE](LICENSE). Je mag ze gebruiken, aanpassen en delen. Deel je een aangepaste versie, deel dan ook de broncode ervan onder dezelfde licentie.
-- **Onderdelen van anderen** houden hun eigen licentie. Ze staan in [NOTICE.md](NOTICE.md) (Engels).
-- **Geschiedenis:** de oudere versies staan hier ook. Persoonlijke gegevens en enkele bestanden zijn er vooraf uitgehaald. In [HISTORY.md](HISTORY.md) (Engels) staat wat er veranderd is.
+- **Licentie:** onze eigen code valt onder de GNU General Public License, versie 3 of later: zie [LICENSE](../LICENSE). Je mag ze gebruiken, aanpassen en delen. Deel je een aangepaste versie, deel dan ook de broncode ervan onder dezelfde licentie.
+- **Onderdelen van anderen** houden hun eigen licentie. Ze staan in [NOTICE.md](../NOTICE.md) (Engels).
+- **Geschiedenis:** de oudere versies staan hier ook. Persoonlijke gegevens en enkele bestanden zijn er vooraf uitgehaald. In [HISTORY.md](../HISTORY.md) (Engels) staat wat er veranderd is.
 - **Naam en logo:** de licentie is geen toestemming om een aangepaste versie voor te stellen als de onze. Geef die een eigen naam, logo en app-ID, en zeg erbij dat ze op VISTRYX TV gebaseerd is.
 
-Wil je de app gewoon gebruiken? Dan heb je dit niet nodig: haal ze bij [Releases](../../releases).
+Wil je de app gewoon gebruiken? Dan heb je dit niet nodig: haal ze bij [Releases](../../../releases).
 
 ## Zelf bouwen
 
@@ -246,7 +246,7 @@ Je hebt Linux nodig, maar geen Android Studio.
    bash build.sh
    ```
 
-De tv-app staat daarna in `out/dex-tv.apk` en de Remote in `gsm/out/remote.apk`.
+De tv-app staat daarna in `out/dex-tv.apk` en de Remote in `phone/out/remote.apk`.
 
 **Sleutel om te ondertekenen:** zonder eigen sleutel maakt het script één keer een testsleutel en bewaart die in `~/.vistryx/proef.jks`. Dat is goed om iets uit te proberen. Wil je jouw versie delen? Gebruik dan telkens je eigen sleutel en bewaar die goed, want updates hebben dezelfde sleutel nodig:
 

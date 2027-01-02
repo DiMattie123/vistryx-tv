@@ -11,4 +11,6 @@ The history was cleaned before it was published. These things were changed in th
 - The files of scrcpy (`assets/scrcpy/scrcpy-server`) and Conscrypt (`lib/`) were left out. DeX TV 1.20 and later need them to build. You can get them from their own projects.
 - The licence file, the third-party notices and the licence texts were added to every version.
 
+Since 2 January 2027, the source of the Remote is in `phone`. In older versions that folder is called `gsm`.
+
 Because of this, old versions may not build or look exactly as they did. They are here to read, not to install.

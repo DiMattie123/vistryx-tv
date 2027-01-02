@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-English · [Nederlands](VEELGESTELDE-VRAGEN.nl.md) · [Back to the project page](README.md)
+English · [Nederlands](nl/VEELGESTELDE-VRAGEN.nl.md) · [Back to the project page](README.md)
 
 Is something not working? First look at the [known problems](README.md#known-problems) and at [If it doesn't work](INSTALL.md#if-it-doesnt-work) in the installation guide.
 

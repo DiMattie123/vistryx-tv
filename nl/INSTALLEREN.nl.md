@@ -1,8 +1,8 @@
 # VISTRYX TV installeren en instellen
 
-31 december 2026 · versie Beta 22 · DiMattie123 · [English](INSTALL.md)
+31 december 2026 · versie Beta 22 · DiMattie123 · [English](../INSTALL.md)
 
-[Terug naar de projectpagina](LEESMIJ.nl.md) · **[Bekijk de installatievideo](video/VISTRYX-TV-installatie-NL.mp4)** (2,5 minuten)
+[Terug naar de projectpagina](LEESMIJ.nl.md) · **[Bekijk de installatievideo](../video/VISTRYX-TV-installatie-NL.mp4)** (2,5 minuten)
 
 De video’s en foto’s zijn gemaakt met Beta 21. Beta 22 werkt hetzelfde. Enkel de bestandsnamen eindigen nu op 22.
 
@@ -22,7 +22,7 @@ Niet elke Samsung heeft DeX op een tv. De Tab S9 FE, S10 FE en S10 Lite hebben b
 
 ## Welke bestanden
 
-**Downloaden:** op de pagina [Releases](../../releases). Haal de bestanden enkel daar op.
+**Downloaden:** op de pagina [Releases](../../../releases). Haal de bestanden enkel daar op.
 
 | Bestand | Waar installeren | Nodig? |
 | --- | --- | --- |
@@ -121,7 +121,7 @@ Google raadt aan om Play Protect aan te laten. Zet het enkel uit als je dit best
 - **Play Protect,** op elke Android-versie: **Play Store > je profielfoto > Play Protect > Instellingen > Apps scannen met Play Protect**.
 - **Automatische blokkering** (Auto Blocker), vanaf Android 14: **Instellingen > Beveiliging en privacy > Automatische blokkering**.
 
-![Schets van de schakelaars voor Play Protect en Automatische blokkering: uit voor de eerste installatie, meteen na het installeren weer aan](images/nl/06-auto-blocker.jpg)
+![Schets van de schakelaars voor Play Protect en Automatische blokkering: uit voor de eerste installatie, meteen na het installeren weer aan](../images/nl/06-auto-blocker.jpg)
 
 > ⚠️ Zet je beveiliging nooit uit voor bestanden van ergens anders, en nooit omdat iemand je dat aan de telefoon of in een bericht vraagt.
 
@@ -131,23 +131,23 @@ De schermen van VISTRYX TV hieronder komen uit de app zelf. De schermen van Andr
 
 **Als je de app voor het eerst opent,** kies je je taal.
 
-![De taal kiezen in VISTRYX TV Beta](images/nl/02-language.jpg)
+![De taal kiezen in VISTRYX TV Beta](../images/nl/02-language.jpg)
 
 **Daarna zie je het instelscherm.** Bovenaan staat de schakelaar voor je gsm, daaronder de knoppen voor de dienst.
 
-![Het instelscherm van VISTRYX TV op het toestel, met de schakelaar voor je gsm uit en aan](images/nl/03-setup-phone.jpg)
+![Het instelscherm van VISTRYX TV op het toestel, met de schakelaar voor je gsm uit en aan](../images/nl/03-setup-phone.jpg)
 
 **De dienst aanzetten op Android 13 tot 17:** stap 4 tot 6 in D, en 5 tot 7 in E en F.
 
-![De drie knoppen in de app, met een schets van elke stap in de instellingen van Android](images/nl/04-service-13.jpg)
+![De drie knoppen in de app, met een schets van elke stap in de instellingen van Android](../images/nl/04-service-13.jpg)
 
 **De dienst aanzetten op Android 8 tot 12:** stap 4 in A, B en C.
 
-![De knoppen in de app op Android 12 en ouder](images/nl/05-service-old.jpg)
+![De knoppen in de app op Android 12 en ouder](../images/nl/05-service-old.jpg)
 
 **Op je tv, zonder de dienst,** verschijnt dit de eerste keer. Kies **Verder** of bekijk de extra functies.
 
-![Het welkomstscherm van VISTRYX TV op de tv](images/nl/07-welcome.jpg)
+![Het welkomstscherm van VISTRYX TV op de tv](../images/nl/07-welcome.jpg)
 
 ### Jouw stappenplan
 
@@ -255,7 +255,7 @@ Je hoeft niets te veranderen om te beginnen. Op je tv open je de instellingen me
 | Geluidseffecten aan- of uitzetten, of luider of stiller zetten | Instellingen > Geluid > Geluidseffecten |
 | Een video op volledig scherm zetten met je gsm | Start de video in een app. Druk in VISTRYX TV Remote Beta bij Knoppen op “Volledig scherm van de video”, of bij Muis op de kleine knop rechtsonder op de touchpad. Gebeurt er niets, druk dan nog eens. Dat lukt niet in elke app. |
 
-![De instellingen van VISTRYX TV op de tv, geopend bij Uiterlijk](images/nl/12-appearance.jpg)
+![De instellingen van VISTRYX TV op de tv, geopend bij Uiterlijk](../images/nl/12-appearance.jpg)
 
 **Xbox-controller:** A is openen, B is terug, X is zoeken, Y toont opties en de Xbox-knop brengt je terug naar VISTRYX TV. De joystick werkt in andere apps pas als muis vanaf Android 14.
 
@@ -271,7 +271,7 @@ Wil je de toegankelijkheidsdienst niet aanzetten? Open VISTRYX TV Beta dan zelf 
 
 ## Je gsm als afstandsbediening
 
-**[Bekijk de video over de afstandsbediening](video/VISTRYX-TV-Remote-installatie-NL.mp4)** (2 minuten)
+**[Bekijk de video over de afstandsbediening](../video/VISTRYX-TV-Remote-installatie-NL.mp4)** (2 minuten)
 
 Dit is niet verplicht en werkt enkel als de dienst van VISTRYX TV aanstaat. De gsm heeft Android 8 of nieuwer nodig, maar geen DeX. De app vraagt geen toegankelijkheid.
 
@@ -304,9 +304,9 @@ Zette je Play Protect uit? Zet het meteen na het installeren weer aan. De app is
 3. Open **VISTRYX TV Remote Beta** op je gsm, kies je taal en daarna je toestel in de lijst.
 4. Op je tv verschijnt nu een pincode van 6 cijfers. Tik die pincode in op je gsm. Na het zesde cijfer koppelt hij vanzelf, je hoeft nergens op te duwen. Staat VISTRYX TV Beta open op het scherm van het toestel zelf, dan zie je de pincode ook daar.
 
-![De pincode op de tv, het lege vak op je gsm waar je ze intikt, en dezelfde pincode ingevuld](images/nl/09-pin.jpg)
+![De pincode op de tv, het lege vak op je gsm waar je ze intikt, en dezelfde pincode ingevuld](../images/nl/09-pin.jpg)
 
-![De app op je gsm: een toestel kiezen, de knoppen en de touchpad met rechtsonder de knop voor volledig scherm](images/nl/10-remote.jpg)
+![De app op je gsm: een toestel kiezen, de knoppen en de touchpad met rechtsonder de knop voor volledig scherm](../images/nl/10-remote.jpg)
 
 Staat je toestel niet in de lijst? Kies **Zelf een adres ingeven** en typ het adres dat op je tv bij **Instellingen > Gsm** staat.
 
@@ -334,13 +334,13 @@ Staat je toestel niet in de lijst? Kies **Zelf een adres ingeven** en typ het ad
 
 ## Een probleem melden
 
-![Het rapportscherm van VISTRYX TV met de twee keuzes en de knop Kopiëren](images/nl/14-report.jpg)
+![Het rapportscherm van VISTRYX TV met de twee keuzes en de knop Kopiëren](../images/nl/14-report.jpg)
 
 1. Laat DeX draaien op je tv en open **Instellingen > Systeem > Over VISTRYX TV > Rapport over dit toestel**. Lukt dat niet, kies dan **Rapport bekijken** in VISTRYX TV Beta op je toestel zelf.
 2. Kies **Er werkt iets niet** of **Een taalfout melden**.
 3. Schrijf wat je deed en wat je zag. Bij een taalfout: de foute tekst, waar je ze zag en wat er zou moeten staan.
 4. Tik op **Kopiëren**.
-5. Open **[New issue](../../issues/new/choose)** in de browser op hetzelfde toestel. Kies het formulier dat past. Je hebt een gratis GitHub-account nodig.
+5. Open **[New issue](../../../issues/new/choose)** in de browser op hetzelfde toestel. Kies het formulier dat past. Je hebt een gratis GitHub-account nodig.
 6. Houd je vinger op het grote tekstvak, tik op **Plakken** en verstuur het formulier.
 
 **Je kan het rapport met een gerust hart plaatsen.** VISTRYX TV zet er geen persoonlijke gegevens in: niet je naam, e-mailadres, telefoonnummer, locatie, wachtwoorden of berichten, en ook niet de namen van je apps, je wifi of je gsm. Wel staan je toestelmodel, je Android-versie, je schermen, je instellingen van VISTRYX TV en wat de app deed erin. Er wordt niets vanzelf verstuurd en je kan alles eerst nalezen.
