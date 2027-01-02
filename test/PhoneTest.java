@@ -67,6 +67,7 @@ public class PhoneTest {
     }
 
     void tablet() throws Exception {
+        Ports.take();
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn tablet");
         tv = new Remote(ctx, st, new Handler(Looper.getMainLooper()), new Remote.Host() { @Override public boolean pinFailed() { return false; }
             public void command(String l) { cmd.add(l); }
@@ -264,6 +265,7 @@ public class PhoneTest {
     }
 
 
+    @org.junit.After public void down() throws Exception { if (tv != null) tv.stop(); Ports.free(); }
     @org.junit.Before public void dutch() { dimattie123.vistryx.link.Language.set(RuntimeEnvironment.getApplication(), "nl"); }
 
     @Test public void addresses() {

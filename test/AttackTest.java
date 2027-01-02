@@ -24,11 +24,11 @@ public class AttackTest {
     static final String ME = "00112233445566778899aabbccddeeff";
 
     @Before public void up() throws Exception {
-        t = new TvTest(); t.up(); TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest(); Remote.listener = null;
+        Ports.take(); t = new TvTest(); t.up(); TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest(); Remote.listener = null;
         s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); t.run(5000);
         st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); port = DexHomeService.remote().port(); p = new TvTest.Phone(); ph = new dimattie123.vistryx.remote.PhoneForTest(t.ctx, p);
     }
-    @After public void down() { ph.close(); s.onDestroy(); TvTest.dex = -1; Remote.resetPauseForTest(); }
+    @After public void down() throws Exception { try { if (ph != null) ph.close(); if (s != null) s.onDestroy(); } finally { TvTest.dex = -1; Remote.resetPauseForTest(); Ports.free(); } }
 
     void until(String what, final String has) throws Exception { TvTest.wait(what, new TvTest.Ok() { public boolean yes() { return p.has(has); } }); }
     String pin() { return s.pinForTest() == null ? null : ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""); }

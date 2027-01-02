@@ -44,7 +44,7 @@ public class OldTest extends TvTest {
     }
 
     /** Arrows, clicking, scrolling and typing in another app through the buttons and fields of that app. */
-    @Test @Config(shadows = TvTest.ShDex.class) public void othersThroughNodes() throws Exception {
+    @Test @Config(shadows = TvTest.ShDex.class) public void othersThroughNodes() throws Exception { Ports.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         final Old s = Robolectric.buildService(Old.class).create().get();
         s.nodes = new Nodes(s) {

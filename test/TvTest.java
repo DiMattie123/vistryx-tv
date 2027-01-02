@@ -66,6 +66,13 @@ public class TvTest {
         pm.addDrawableResolution(pkg, ai.icon, d);
     }
 
+    /** The service lives in a static field, so a test that leaves it behind would disturb the next one. */
+    @After public void down() throws Exception {
+        java.lang.reflect.Field f = DexHomeService.class.getDeclaredField("instance"); f.setAccessible(true); DexHomeService left = (DexHomeService) f.get(null);
+        if (left != null) left.onDestroy();
+        Ports.free();
+    }
+
     @Before public void up() throws Exception {
         for (String n : new String[] {"firstSignal", "lastSignal"}) { // the clock starts again for every test
             java.lang.reflect.Field d = Dex.class.getDeclaredField(n); d.setAccessible(true); d.setLong(null, -12000);
@@ -104,6 +111,12 @@ public class TvTest {
         assertNotNull(a.appsForTest());
         ac.windowFocusChanged(true);
         settle();
+    }
+
+    /** Waits for the apps, which load on another thread, without moving the clock of the test. */
+    void loaded() {
+        for (int i = 0; i < 1000 && a.appsForTest() == null; i++) { shadowOf(Looper.getMainLooper()).idle(); try { Thread.sleep(10); } catch (InterruptedException e) {} }
+        assertNotNull("apps geladen", a.appsForTest());
     }
 
     void settle() {
@@ -1215,7 +1228,7 @@ public class TvTest {
      * Choosing a language on the TV and on the phone: the other follows, open settings stay open, and the language of
      * the tablet stays.
      */
-    @Test @Config(shadows = ShDex.class) public void languages() throws Exception {
+    @Test @Config(shadows = ShDex.class) public void languages() throws Exception { Ports.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Remote.resetPauseForTest(); String device = Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
         final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); start(); run(5000); TvActivity.current = a; TvActivity.focused = true;
         st().remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
@@ -1235,7 +1248,7 @@ public class TvTest {
     }
 
     /** The PIN is in our own screen if that is open, moves along to above an app and back, and survives a rebuild and a restart of DeX. */
-    @Test @Config(shadows = ShDex.class) public void pinWhereYouSeeIt() throws Exception {
+    @Test @Config(shadows = ShDex.class) public void pinWhereYouSeeIt() throws Exception { Ports.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Remote.resetPauseForTest(); ShDex.on = true; Dex.introDue = false; new Store(ctx).intro(0);
         final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000); st().remote(true); DexHomeService.refresh();
         start(); run(1000); TvActivity.current = a; TvActivity.resumed = true; TvActivity.shownOn = dex; View d = a.getWindow().getDecorView();
@@ -1254,7 +1267,7 @@ public class TvTest {
     }
 
     /** After five PINs the TV asks to open the settings, but not for PINs it couldn't show itself, and not with the screen on the device itself open either. */
-    @Test @Config(shadows = ShDex.class) public void unseenPinsDoNotCount() throws Exception {
+    @Test @Config(shadows = ShDex.class) public void unseenPinsDoNotCount() throws Exception { Ports.take();
         Remote.resetPauseForTest(); Remote.listener = null; final boolean[] failed = {true}; final String[] now = {null};
         Remote r = new Remote(ctx, st(), new android.os.Handler(Looper.getMainLooper()), new Remote.Host() {
             @Override public void command(String l) {} @Override public void clients(String j) {} @Override public void language(String c) {}
@@ -1272,7 +1285,7 @@ public class TvTest {
         r.stop(); Remote.resetPauseForTest();
     }
 
-    @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception {
+    @Test @Config(shadows = ShDex.class) public void phoneAsRemote() throws Exception { Ports.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn tablet");
         final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000);
@@ -1654,7 +1667,7 @@ public class TvTest {
             if (w == 7) ctx.getSharedPreferences("dex", 0).edit().clear().commit();
             ActivityController<Windowed> c = Robolectric.buildActivity(Windowed.class).setup(); a = c.get(); // never focus: that stayed on the phone
             if (w == 0) { run(400); assertEquals(way, 1, Windowed.asks); assertEquals(0, Windowed.taps); run(700); assertEquals(1, Windowed.taps); assertFalse(Windowed.in); assertTrue(Dex.noted(ctx, Dex.SILENT)); }
-            if (w == 1) { run(200); assertFalse(a.splashForTest().begunForTest()); run(200); assertEquals("de volgende keer meteen", 1, Windowed.taps); assertEquals(0, Windowed.asks); run(900); assertTrue("snel aan de animatie", a.splashForTest() == null || a.splashForTest().begunForTest()); }
+            if (w == 1) { run(200); assertFalse(a.splashForTest().begunForTest()); run(200); assertEquals("de volgende keer meteen", 1, Windowed.taps); assertEquals(0, Windowed.asks); loaded(); run(900); assertTrue("snel aan de animatie", a.splashForTest() == null || a.splashForTest().begunForTest()); }
             if (w == 2) { run(3000); assertEquals(2, Windowed.taps); assertEquals(0, Windowed.asks); }
             if (w == 3 || w == 4) {
                 run(4000); assertEquals(way, w == 3 ? 0 : 2, Windowed.taps); assertEquals(1, Windowed.asks); Intent i = sh.getNextStartedActivity(); assertNotNull("dan zo groot als het scherm", i); assertEquals(TvActivity.class.getName(), i.getComponent().getClassName()); assertTrue(Dex.windowed);
@@ -1860,7 +1873,7 @@ public class TvTest {
         top[0] = film(new Rect(400, 200, 1500, 900)); assertEquals("een klein venster", Nodes.NO_BUTTON, n.fullScreen());
     }
     /** A player like that of YouTube: buttons only after a tap, and a button that reacts to a tap, to a press or to nothing. */
-    @Test @Config(shadows = ShDex.class) public void fullScreenByTouch() throws Exception {
+    @Test @Config(shadows = ShDex.class) public void fullScreenByTouch() throws Exception { Ports.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Placed s = Robolectric.buildService(Placed.class).create().get(); s.onServiceConnected(); run(5000); if (!Can.gestures()) { s.onDestroy(); dex = -1; return; } s.may = true; s.new2.screen(dex, 1920, 1080);
         Remote r = new Remote(ctx, new Store(ctx), new android.os.Handler(android.os.Looper.getMainLooper()), (Remote.Host) org.robolectric.util.ReflectionHelpers.getField(s, "remoteHost")); org.robolectric.util.ReflectionHelpers.setField(s, "remote", r);
         shadowOf(ctx.getSystemService(android.media.AudioManager.class)).setIsMusicActive(true); Rect all = new Rect(0, 0, 1920, 1080), half = new Rect(0, 60, 1300, 790), there = new Rect(1230, 720, 1290, 780);
@@ -1875,7 +1888,7 @@ public class TvTest {
             }
             assertEquals("één tik op de knop, soort " + kind, 1, taps); assertEquals("soort " + kind, kind == 0 ? 0 : 1, did.size()); assertEquals(kind < 2, big);
         }
-        org.robolectric.util.ReflectionHelpers.setField(s, "remote", null); s.onDestroy(); dex = -1;
+        org.robolectric.util.ReflectionHelpers.setField(s, "remote", null); r.stop(); s.onDestroy(); dex = -1;
     }
     /** OK from the phone: in YouTube a tap on what is selected, elsewhere the key. */
     @Test @Config(shadows = ShDex.class) public void okOpensVideos() throws Exception {
@@ -2326,7 +2339,7 @@ public class TvTest {
     }
 
     /** The ordinary and the test version don't find each other, and don't pair with each other. */
-    @Test @Config(shadows = ShDex.class) public void normalRemoteStaysAway() throws Exception {
+    @Test @Config(shadows = ShDex.class) public void normalRemoteStaysAway() throws Exception { Ports.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000); new Store(ctx).remote(true); DexHomeService.refresh();
         int port = DexHomeService.remote().port(); assertTrue("" + port, port >= 8775 && port < 8780); assertEquals(8774, dimattie123.vistryx.link.Link.FIND_PORT);

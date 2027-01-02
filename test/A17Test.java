@@ -13,4 +13,5 @@ public class A17Test extends TvTest {
     private static void realClock() { ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(15)); }
     @Override @Test public void updateProgress() throws Exception { realClock(); super.updateProgress(); }
     @Override @Test @Config(shadows = ShDex.class) public void volumeShowsOverApps() throws Exception { realClock(); super.volumeShowsOverApps(); }
+    @Override @Test @Config(shadows = ShDex.class) public void wholeScreenWithoutAnswer() { realClock(); super.wholeScreenWithoutAnswer(); }
 }

@@ -268,17 +268,14 @@ The accessibility service looks at buttons of Android and of other apps. Android
 
 **Done when:** DiMattie123 has answered, and the guide is corrected, kept or removed.
 
-## 15. Some tests fail although the code is right
+## 15. Java sometimes crashes during the tests
 
-`test/runtest.sh` ends with an error when a test fails or Java crashes. These tests can do that although nothing is wrong with the app. Seen on a Mac with an Apple chip and Java 21; not checked on Linux.
+Now and then Java itself stops with `Class not found: java/nio/ShortBuffer` or `FloatBuffer`, and `test/runtest.sh` ends with code 134. Nothing is wrong with the app then, but the rest of that run is lost. Seen on a Mac with an Apple chip and Java 21, with Android 15, 16 and 17; not checked on Linux.
 
-| Tests | What happens | For now |
-| --- | --- | --- |
-| `firstLanguage`, `serviceIsAChoice`, `blackStripOnOldDex`, `wholeScreenWithoutAnswer`, on Android 15 or 17 | Java itself stops with `Class not found: java/nio/ShortBuffer` or `FloatBuffer` (exit code 134). The rest of that run is lost. On Android 17, `serviceIsAChoice` needed 25 tries. | Run the tests of `A17Test` one by one, and try again after code 134 |
-| `wholeScreenWithoutAnswer` on Android 17 | Sometimes the animation has already started when the test looks. Probably the clock, see `A17Test.realClock()` | Try again |
-| `tapsAnywhereOnAScreen` on Android 13 | Passes alone, but always fails when all of `A13Test` runs together: a test before it leaves `DexHomeService.instance` behind | Run it alone |
-| `phoneAsRemote`, `unseenPinsDoNotCount`, `languages`, `wholeRoute`, `oldAndNew` | `Address already in use`, when two runs use the remote's fixed ports at the same time | Don't run these side by side |
+It hits `firstLanguage`, `serviceIsAChoice`, `blackStripOnOldDex` and `wholeScreenWithoutAnswer` most. On Android 17 about nine out of ten runs of `wholeScreenWithoutAnswer` crash, and `serviceIsAChoice` once needed 25 tries.
 
-**Fix:** look for the crash in the known problems of Robolectric, and check whether it happens on Linux. Give the animation test the real clock. Stop the service after every test. Let the tests choose a free port.
+**For now:** run the tests of `A17Test` one by one, and try again after code 134. Any other error is a real failure: don't just run it again.
 
-**Done when:** all test classes pass ten times in a row, also side by side.
+**Fix:** it seems to be in Robolectric, not in our code. Look for it in Robolectric's known problems, try a newer version, and check whether it happens on Linux. If it can't be solved, let `runtest.sh` run these tests separately and repeat them only after code 134.
+
+**Done when:** `A17Test` and `NewTest` run completely, ten times in a row.

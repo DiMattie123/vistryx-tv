@@ -30,6 +30,7 @@ public class FuzzTest {
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() { public void uncaughtException(Thread th, Throwable e) { broken.compareAndSet(null, e); } });
         t = new TvTest(); t.up(); r = new Random(SEED);
     }
+    @After public void down() throws Exception { t.down(); }
     void ok(String where) { Throwable e = broken.get(); if (e != null) throw new AssertionError("Zaad " + SEED + ", " + where, e); }
     static void idle(int ms) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms)); }
 
@@ -82,7 +83,7 @@ public class FuzzTest {
     }
 
     /** A paired phone that sends nonsense, and strangers on the network that send junk. The service has to keep working. */
-    @Test @Config(shadows = TvTest.ShDex.class) public void network() throws Exception {
+    @Test @Config(shadows = TvTest.ShDex.class) public void network() throws Exception { Ports.take();
         TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         final TvTest.RemoteFake s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); idle(5000);
         Store st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); final int port = DexHomeService.remote().port();
@@ -125,7 +126,7 @@ public class FuzzTest {
     }
 
     /** The phone app: tapping everywhere, swiping, rotating, away and back, windows, and strange answers from a tablet. */
-    @Test @Config(qualifiers = "nl-rBE-w411dp-h891dp-xxhdpi") public void phone() throws Exception {
+    @Test @Config(qualifiers = "nl-rBE-w411dp-h891dp-xxhdpi") public void phone() throws Exception { Ports.take();
         phoneTexts();
         final Store st = new Store(t.ctx); Remote.resetPauseForTest(); final String[] pin = {null}; final int[] got = {0};
         final Remote[] tv = {null};
