@@ -1,6 +1,6 @@
 # Made by DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Checks the translation keys: python3 -I test/check_translations.py
+"""Checks the translation keys: python3 -I tools/check_translations.py
 
 Stops with an error if the code uses a key that does not exist, or if a line in a translations.txt is incomplete or wrong.
 Keys that the code does not use are only listed."""

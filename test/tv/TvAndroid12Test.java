@@ -31,7 +31,7 @@ public class TvAndroid12Test extends TvTest {
     @Override @Ignore("only from Android 14 on; here othersThroughNodes") @Test public void mouseAndKeyboardInOtherApps() { }
     @Override @Ignore("only from Android 13 on; here othersThroughNodes") @Test public void buttonsInOtherApps() { }
 
-    @Before public void rules() { V = android.os.Build.VERSION.SDK_INT; Can.sdk = V; Can.sim = false; Can.second = V >= 28; if (V < 30) ShadowSettings.setCanDrawOverlays(true); }
+    @Before public void rules() { V = android.os.Build.VERSION.SDK_INT; realDevice(); }
 
     static AccessibilityNodeInfo node(Rect r, int actions, boolean editable) {
         AccessibilityNodeInfo n = AccessibilityNodeInfo.obtain(); n.setBoundsInScreen(r); n.setVisibleToUser(true); n.setEnabled(true); n.setEditable(editable); n.setFocusable(true);
@@ -44,7 +44,7 @@ public class TvAndroid12Test extends TvTest {
     }
 
     /** Arrows, clicking, scrolling and typing in another app through the buttons and fields of that app. */
-    @Test @Config(shadows = TvTest.ShDex.class) public void othersThroughNodes() throws Exception { Ports.take();
+    @Test @Config(shadows = TvTest.ShDex.class) public void othersThroughNodes() throws Exception { PortLock.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         final Old s = Robolectric.buildService(Old.class).create().get();
         s.nodes = new Nodes(s) {

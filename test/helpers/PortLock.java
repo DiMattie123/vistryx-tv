@@ -14,10 +14,10 @@ import java.nio.file.StandardOpenOption;
  * The remote has fixed ports, so only one test on this computer can use it at a time. A test that starts the remote calls
  * take() first and waits there for its turn. If Java crashes, the system gives the turn back by itself.
  */
-final class Ports {
+final class PortLock {
     private static FileChannel turn;
 
-    private Ports() {}
+    private PortLock() {}
 
     static void take() {
         if (turn != null) return;

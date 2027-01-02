@@ -20,12 +20,12 @@ import org.robolectric.*;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 
-/** The simulation app: choose every device, and open the three real screens. On a new and on an old phone. */
+/** The simulation app: choose every device, and open the three real screens. On every Android version. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-@Config(sdk = {34, 26}, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
-public class SimTest {
+@Config(sdk = {26, 29, 31, 33, 34, 35, 36, 37}, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
+public class SimulatorTest {
     void idle() { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400)); }
     void shot(Activity a, String name) throws Exception {
         View d = a.getWindow().getDecorView(); Bitmap b = Bitmap.createBitmap(d.getWidth(), d.getHeight(), Bitmap.Config.ARGB_8888); d.draw(new Canvas(b));

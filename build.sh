@@ -13,7 +13,7 @@ cd "$(dirname "$0")"
 # GSM_APK and ZONDER_DIENST are the names of these two up to beta-22; they still work.
 PHONE_APK=${PHONE_APK:-${GSM_APK:-}} WITHOUT_SERVICE=${WITHOUT_SERVICE:-${ZONDER_DIENST:-}}
 VERSION_CODE=${VERSION_CODE:-22} VERSION_NAME=${VERSION_NAME:-beta-22}
-python3 -I test/check_translations.py || { echo "Add the missing translations to assets/translations.txt or phone/assets/translations.txt"; exit 1; }
+python3 -I tools/check_translations.py || { echo "Add the missing translations to assets/translations.txt or phone/assets/translations.txt"; exit 1; }
 rm -rf out && mkdir -p out/gen out/classes
 # The phone app is included, so VISTRYX TV can offer it to a phone app that is allowed to update itself. Since test-14 the phone app
 # is no longer allowed to and reports "version <n> fixed"; leave this in case it ever gets that permission back.

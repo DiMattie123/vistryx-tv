@@ -14,9 +14,9 @@ import org.robolectric.*;
 import org.robolectric.annotation.*;
 import org.robolectric.shadows.*;
 
-/** Replays the attacks from the security check, with the real service and the real connection of the phone. */
+/** Replays the attacks from the security check, with the real service and the real connection of the phone. On every Android version. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi", shadows = TvTest.ShDex.class)
+@Config(sdk = {26, 29, 31, 33, 34, 35, 36, 37}, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi", shadows = TvTest.ShDex.class)
 @LooperMode(LooperMode.Mode.PAUSED)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AttackTest {
@@ -24,11 +24,11 @@ public class AttackTest {
     static final String ME = "00112233445566778899aabbccddeeff";
 
     @Before public void up() throws Exception {
-        Ports.take(); t = new TvTest(); t.up(); TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest(); Remote.listener = null;
+        PortLock.take(); t = new TvTest(); t.up(); TvTest.realDevice(); TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest(); Remote.listener = null;
         s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); t.run(5000);
         st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); port = DexHomeService.remote().port(); p = new TvTest.Phone(); ph = new dimattie123.vistryx.remote.PhoneAccess(t.ctx, p);
     }
-    @After public void down() throws Exception { try { if (ph != null) ph.close(); if (s != null) s.onDestroy(); } finally { TvTest.dex = -1; Remote.resetPauseForTest(); Ports.free(); } }
+    @After public void down() throws Exception { try { if (ph != null) ph.close(); if (s != null) s.onDestroy(); } finally { TvTest.dex = -1; Remote.resetPauseForTest(); PortLock.free(); } }
 
     void until(String what, final String has) throws Exception { TvTest.wait(what, new TvTest.Ok() { public boolean yes() { return p.has(has); } }); }
     String pin() { return s.pinForTest() == null ? null : ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""); }

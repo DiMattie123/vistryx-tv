@@ -6,24 +6,24 @@ Paths are the ones in use when this was written (1 January 2027). If a file has 
 
 ## 1. Move the build and the tests to Gradle
 
-**Now:** there is no Gradle or Maven. `build.sh`, `phone/build.sh` and `sim/build.sh` call `aapt2`, `javac`, `dalvik-exchange`, `zipalign` and `apksigner` themselves. The tests are ordinary JUnit and Robolectric tests, but `test/download.py` downloads their libraries and `test/run.sh` compiles and starts them.
+**Now:** there is no Gradle or Maven. `build.sh`, `phone/build.sh` and `sim/build.sh` call `aapt2`, `javac`, `dalvik-exchange`, `zipalign` and `apksigner` themselves. The tests are ordinary JUnit and Robolectric tests, but `test/download_libraries.py` downloads their libraries and `test/run_tests.sh` compiles and starts them.
 
 **Why change:** Gradle does this work already, and Android contributors expect `./gradlew test` and a project that opens in Android Studio.
 
 **Keep in mind:**
 
 - There are three apps: the TV app (root), the phone app (`phone/`) and the simulator (`sim/`). `shared/` is shared code.
-- The simulator is built from the source and resources of both other apps, and merges the three `translations.txt` files. The first file that has a key wins; `test/check_translations.py` makes sure that the same key has the same texts everywhere.
+- The simulator is built from the source and resources of both other apps, and merges the three `translations.txt` files. The first file that has a key wins; `tools/check_translations.py` makes sure that the same key has the same texts everywhere.
 - The TV app contains the finished phone app as `assets/phone-app.apk`, with its version in `assets/phone-app.txt`. So the phone app has to be built first. `PHONE_APK` can supply one that was already released.
 - The package in the source differs from the installed app ID, for example `dimattie123.vistryx.launcher` and `dimattie123.vistryx`. Keep the app IDs and the signing key the same, or updates stop working.
 - `WITHOUT_SERVICE=1` builds the TV app without the accessibility service.
-- `test/check_translations.py` has to keep running before every build.
+- `tools/check_translations.py` has to keep running before every build.
 - Minimum Android version 26, target 34, Java 8 language level.
-- `test/stubs/androidx` holds stand-ins for AndroidX Test. They can probably go once the real library is a test dependency.
+- `test/helpers/stubs/androidx` holds stand-ins for AndroidX Test. They can probably go once the real library is a test dependency.
 
-**Done when:** all three apps build and the tests run with Gradle, on Linux and Mac, the README describes it, and `test/download.py`, `test/run.sh` and the `build.sh` files are gone.
+**Done when:** all three apps build and the tests run with Gradle, on Linux and Mac, the README describes it, and `test/download_libraries.py`, `test/run_tests.sh` and the `build.sh` files are gone.
 
-Until then, `test/download.py` and `test/run.sh` work; their first lines explain how to use them. Gradle has to cover the same things: the tests run on Android 8 to 17, and the downloads are checked against `test/checksums.txt`. Use Robolectric 4.19 or newer: older versions sometimes make Java crash when the tiles are loaded.
+Until then, `test/download_libraries.py` and `test/run_tests.sh` work; their first lines explain how to use them. Gradle has to cover the same things: the tests run on Android 8 to 17, and the downloads are checked against `test/checksums.txt`. Use Robolectric 4.19 or newer: older versions sometimes make Java crash when the tiles are loaded.
 
 ## 6. Explain in the README how to run the tests
 
@@ -33,7 +33,7 @@ The README explains how to build the apps, but not how to test them. It should n
 
 The code, comments, log messages and scripts are in English. Two things are left.
 
-**Messages in the tests.** The names of steps and failure messages in `test/` are still in Dutch, such as `wait("verbonden", …)` and `"Kwam niet: "`. Translate them, but leave the Dutch interface texts that the tests look for: the tests run the app in Dutch. `test/PhoneAccess.java` also passes on words such as `"verbonden"` and `"mislukt"` that the tests compare with, so change those together.
+**Messages in the tests.** The names of steps and failure messages in `test/` are still in Dutch, such as `wait("verbonden", …)` and `"Kwam niet: "`. Translate them, but leave the Dutch interface texts that the tests look for: the tests run the app in Dutch. `test/helpers/PhoneAccess.java` also passes on words such as `"verbonden"` and `"mislukt"` that the tests compare with, so change those together.
 
 **Old names that are still needed.** Apps up to beta-22 used Dutch names. These stay in the code so nobody loses settings or has to pair again:
 
@@ -72,7 +72,7 @@ With 80% and the charger connected, this gives `"Battery "` + `80` + `"%"` + `",
 
 - **Word order is fixed.** The translator only gets `"Battery "` and `", charger connected"`. A language that wants "Charger connected, battery at 80%" cannot have that, because the order is in the code. The current five languages are close enough to get by; a new language may not be.
 - **A piece makes no sense on its own.** `" connected"` or `"%, right "` can't be translated well without reading the code. The adjective may even need another form, depending on what comes before it.
-- **Spaces matter.** Many pieces start or end with a space. If an editor or a translation website removes it, words stick together. `test/check_translations.py` compares those spaces, but only against the Dutch text.
+- **Spaces matter.** Many pieces start or end with a space. If an editor or a translation website removes it, words stick together. `tools/check_translations.py` compares those spaces, but only against the Dutch text.
 - **Plurals are only half solved.** The code chooses between "1 app" and a number + `" apps"`. Languages with more than two plural forms, such as Polish, don't fit.
 
 **What would change:** each group of pieces becomes one key with the whole sentence, with `{0}` and `{1}` for the values. `Language.t` already replaces those.
@@ -191,7 +191,7 @@ Extra copies in `phone/assets/translations.txt` (4). The TV app uses these, but 
 
 **Why change it:** users never see these texts and they do no harm, but whoever adds a language translates them for nothing.
 
-**How:** `python3 -I test/check_translations.py` lists the unused keys per file. Delete the lines that are not needed, then run the check and the tests again. `common.new` is in both files, so delete it in both.
+**How:** `python3 -I tools/check_translations.py` lists the unused keys per file. Delete the lines that are not needed, then run the check and the tests again. `common.new` is in both files, so delete it in both.
 
 **Questions for DiMattie123:**
 
@@ -207,7 +207,7 @@ Extra copies in `phone/assets/translations.txt` (4). The TV app uses these, but 
 - **The help line under the keys**, such as `B typen  •  Y wissen  •  X spatie  •  Menu enter  •  A sluiten`. `Buttons.keyboardHint()` makes it, `DexHomeService` passes it to `KeyboardView`, and that draws it.
 - **The space bar**, which says `spatie`. That word is in `KeyboardView.java`, where the keys are drawn.
 
-**Why it happens:** these words are fixed in the code and do not go through `Language.t`. `test/check_translations.py` only checks texts that do, so it can't see them. `TvTest` walks through the screens of the app in a fake language to find such texts, but the keyboard is a separate window above other apps and is not part of that walk.
+**Why it happens:** these words are fixed in the code and do not go through `Language.t`. `tools/check_translations.py` only checks texts that do, so it can't see them. `TvTest` walks through the screens of the app in a fake language to find such texts, but the keyboard is a separate window above other apps and is not part of that walk.
 
 **How to see it:** set the app to English, open another app on DeX, and select a text field with a controller.
 
@@ -270,7 +270,7 @@ The accessibility service looks at buttons of Android and of other apps. Android
 
 ## 16. On Android 16, `wholeScreenWithoutAnswer` sometimes really fails
 
-`wholeScreenWithoutAnswer` in `test/TvTest.java`, run by `TvAndroid16Test` (Android 16), sometimes fails. Older versions of Robolectric often crashed in this test, and that was hiding the problem. It is a problem of the test; we saw no sign that the app is wrong.
+`wholeScreenWithoutAnswer` in `test/tv/TvTest.java`, run by `TvAndroid16Test` (Android 16), sometimes fails. Older versions of Robolectric often crashed in this test, and that was hiding the problem. It is a problem of the test; we saw no sign that the app is wrong.
 
 **How often:** with Robolectric 4.19 in 1 of 46 runs, measured on 2 January 2027 on a Mac with Java 21. With 4.16 it was 5 of 44 runs, when the crash was avoided. It differs a lot per series: once 4 of 20 runs failed, later 0 of 20. The same test passed every time on Android 17, so there the clock is under control.
 
@@ -293,9 +293,9 @@ The accessibility service looks at buttons of Android and of other apps. Android
 **To repeat it:** build the apps first, then:
 
 ```bash
-python3 test/download.py 16
-bash test/run.sh compile
-for i in $(seq 20); do bash test/run.sh tv dimattie123.vistryx.launcher.RunSome dimattie123.vistryx.launcher.TvAndroid16Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
+python3 test/download_libraries.py 16
+bash test/run_tests.sh compile
+for i in $(seq 20); do bash test/run_tests.sh tv dimattie123.vistryx.launcher.TestPicker dimattie123.vistryx.launcher.TvAndroid16Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
 ```
 
 Code 0 is good, anything else is this problem. The log in `test/out` shows the line where it failed.
@@ -310,3 +310,30 @@ Code 0 is good, anything else is this problem. The log in `test/out` shows the l
 Don't make the waiting times longer or repeat the test until it passes: that hides real mistakes.
 
 **Done when:** `wholeScreenWithoutAnswer` passes 100 times in a row on Android 16, and the whole `TvAndroid16Test` passes three times in a row.
+
+## 17. Bug: without "Appear on top", showing the PIN repeats endlessly
+
+**When:** on Android 8 to 10 with DeX on a second display, if "Appear on top" is not allowed for VISTRYX TV, VISTRYX TV is not the screen in view, and a new phone wants to pair. From Android 11 on, that permission isn't needed.
+
+**What happens:** the app can't show the PIN above the other app, and tries again at once, without a pause, until the pairing ends. In a test on Android 10 it did about 71,000 attempts in less than 25 seconds. On a real device that can make it slow or warm; we have not tried that.
+
+It also blocks the solution that is already in the code. If the PIN is not visible after 0.7 seconds, `checkPin` should try once more and then open VISTRYX TV, so you see the PIN there. Every new attempt cancels that check, so it never runs and you never see the PIN.
+
+**Why it happens:** two methods in `DexHomeService.java` keep starting each other.
+
+1. `placePin()` can't show the PIN (`pinView` is null), so it calls `dropScreen()` to start with a clean screen.
+2. `dropScreen()` sees that a PIN is still wanted and puts `pinAgain` in the queue, which runs `placePin()` again. That goes back to step 1.
+
+`removePin()`, which runs in every round, cancels `checkPin`.
+
+**Fix:** `dropScreen()` has to keep putting the PIN back when something else removes the screen, for example when the display changes. But it must not do that when `placePin()` itself called it, because that already tries again and then leaves it to `checkPin`. For example, remove `pinAgain` from the queue at the end of `placePin()`. Not earlier: `screen()`, which `placePin()` also uses, calls `dropScreen()` as well. Look at the call in `checkPin` too: it calls `dropScreen()` and then `placePin()`.
+
+**How to see it:** `FuzzTest.network` gets stuck on Android 8 and 10 if you leave out `TvTest.realDevice()` in `FuzzTest.up()`, which allows "Appear on top". The log then repeats `Could not show the window` and `No layer above other apps`.
+
+**How to test the fix:**
+
+- Add a test to `TvAndroid10Test`, next to `withoutOverlay`: no permission, another app in view, and a phone that asks to pair. Count the attempts: there should be only a few. After that VISTRYX TV has to open and show the PIN.
+- Check that the PIN still comes back if the display changes during pairing, and that `pinWhereYouSeeIt` and `unseenPinsDoNotCount` still pass.
+- Try it on a real device with Android 9 or 10 if there is one.
+
+**Done when:** pairing without the permission makes only a few attempts, the PIN appears in VISTRYX TV, and a test checks both.

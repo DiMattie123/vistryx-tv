@@ -17,9 +17,9 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 import org.robolectric.shadows.*;
 
-/** Endurance test: many random buttons, taps and messages. Anything that crashes or hangs makes the test fail; the seed is in the output. */
+/** Endurance test: many random buttons, taps and messages. Anything that crashes or hangs makes the test fail; the seed is in the output. On every Android version. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
+@Config(sdk = {26, 29, 31, 33, 34, 35, 36, 37}, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
 @LooperMode(LooperMode.Mode.PAUSED)
 public class FuzzTest {
     static final int SEED = Integer.getInteger("zaad", 1), STEPS = Integer.getInteger("stappen", 2500);
@@ -28,7 +28,7 @@ public class FuzzTest {
 
     @Before public void up() throws Exception {
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() { public void uncaughtException(Thread th, Throwable e) { broken.compareAndSet(null, e); } });
-        t = new TvTest(); t.up(); r = new Random(SEED);
+        t = new TvTest(); t.up(); TvTest.realDevice(); r = new Random(SEED);
     }
     @After public void down() throws Exception { t.down(); }
     void ok(String where) { Throwable e = broken.get(); if (e != null) throw new AssertionError("Zaad " + SEED + ", " + where, e); }
@@ -83,7 +83,7 @@ public class FuzzTest {
     }
 
     /** A paired phone that sends nonsense, and strangers on the network that send junk. The service has to keep working. */
-    @Test @Config(shadows = TvTest.ShDex.class) public void network() throws Exception { Ports.take();
+    @Test @Config(shadows = TvTest.ShDex.class) public void network() throws Exception { PortLock.take();
         TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         final TvTest.RemoteFake s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); idle(5000);
         Store st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); final int port = DexHomeService.remote().port();
@@ -126,7 +126,7 @@ public class FuzzTest {
     }
 
     /** The phone app: tapping everywhere, swiping, rotating, away and back, windows, and strange answers from a tablet. */
-    @Test @Config(qualifiers = "nl-rBE-w411dp-h891dp-xxhdpi") public void phone() throws Exception { Ports.take();
+    @Test @Config(qualifiers = "nl-rBE-w411dp-h891dp-xxhdpi") public void phone() throws Exception { PortLock.take();
         phoneTexts();
         final Store st = new Store(t.ctx); Remote.resetPauseForTest(); final String[] pin = {null}; final int[] got = {0};
         final Remote[] tv = {null};

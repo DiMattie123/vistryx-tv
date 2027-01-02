@@ -21,7 +21,7 @@ Samsung, Samsung DeX and DeX are trademarks of Samsung Electronics. Other names 
 | Pairing (SPAKE2) | `Spake.java` | Own Java that follows BoringSSL, Copyright 2016 The BoringSSL Authors, Apache License 2.0. |
 | Instruments | `assets/ambient`, `res/raw/start_*.mp4` | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios, Sam Gossner & Simon Dalzell, CC0 1.0. Some through tiny-orchestra 0.2.0, CC0 1.0. |
 | Letters in the startup animation | `res/raw/start_*.mp4` | [Outfit](https://github.com/Outfitio/Outfit-Fonts), Copyright 2021 The Outfit Project Authors, SIL Open Font License 1.1. Used as a picture only. |
-| Test stubs | `test/stubs/androidx` | Small, mostly empty classes with the names of AndroidX Test (The Android Open Source Project, Apache License 2.0), only so that the tests compile. Not in the apps. |
+| Test stubs | `test/helpers/stubs/androidx` | Small, mostly empty classes with the names of AndroidX Test (The Android Open Source Project, Apache License 2.0), only so that the tests compile. Not in the apps. |
 
 Backgrounds 1, 3, 4 and 5, the logo, the startup animation and the control sounds are our own work.
 

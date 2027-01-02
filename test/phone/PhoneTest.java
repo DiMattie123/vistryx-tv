@@ -21,7 +21,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 
 /**
- * The phone app with its real screen, against the real side of the tablet (Remote). Run it with test/run.sh phone.
+ * The phone app with its real screen, against the real side of the tablet (Remote). Run it with test/run_tests.sh phone.
  * This class runs on the newest Android; the PhoneAndroid…Test classes run the same tests on an older one.
  * A newer Android? Change the version here, and make a PhoneAndroid…Test for the one that was here.
  */
@@ -69,7 +69,7 @@ public class PhoneTest {
     }
 
     void tablet() throws Exception {
-        Ports.take();
+        PortLock.take();
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn tablet");
         tv = new Remote(ctx, st, new Handler(Looper.getMainLooper()), new Remote.Host() { @Override public boolean pinFailed() { return false; }
             public void command(String l) { cmd.add(l); }
@@ -267,7 +267,7 @@ public class PhoneTest {
     }
 
 
-    @org.junit.After public void down() throws Exception { if (tv != null) tv.stop(); Ports.free(); }
+    @org.junit.After public void down() throws Exception { if (tv != null) tv.stop(); PortLock.free(); }
     @org.junit.Before public void dutch() { dimattie123.vistryx.link.Language.set(RuntimeEnvironment.getApplication(), "nl"); }
 
     @Test public void addresses() {

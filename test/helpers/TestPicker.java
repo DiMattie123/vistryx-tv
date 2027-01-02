@@ -5,8 +5,8 @@ package dimattie123.vistryx.launcher;
 import org.junit.runner.*;
 import org.junit.runner.manipulation.Filter;
 
-/** RunSome <class> <part>/<count> or <name,name>: runs a part of the tests, so they can run side by side. */
-public class RunSome {
+/** TestPicker <class> <part>/<count> or <name,name>: runs a part of the tests, so they can run side by side. */
+public class TestPicker {
     public static void main(String[] a) throws Exception {
         final String w = a[1];
         Filter f = new Filter() {
