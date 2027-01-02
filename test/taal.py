@@ -21,7 +21,7 @@ def keys(files, extra):
 LISTS = 'NAMES ABOUT ACTIONS LABELS SHORT SECTIONS CURVES STRENGTHS THEMES  EFFECT_NAMES TILES  TABS ROWS LOOKS APPS'.split()
 SHARED = [f for f in glob.glob('gedeeld/dimattie123/vistryx/link/*.java') if not f.endswith('Taal.java')]
 SETS = {'assets/taal.txt': (glob.glob('src/dimattie123/vistryx/**/*.java', recursive=True) + SHARED, ['assets/geluid/index.txt', 'assets/bediening/index.txt']),
-        'phone/assets/taal.txt': (glob.glob('phone/src/dimattie123/vistryx/remote/*.java') + SHARED, []),
+        'gsm/assets/taal.txt': (glob.glob('gsm/src/dimattie123/vistryx/remote/*.java') + SHARED, []),
         'sim/assets/taal.txt': (glob.glob('sim/src/dimattie123/vistryx/launcher/*.java'), [])}
 bad = 0
 for target, (files, extra) in SETS.items():

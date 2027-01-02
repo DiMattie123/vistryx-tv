@@ -4,10 +4,10 @@ VISTRYX TV Beta, VISTRYX TV Remote Beta en VISTRYX TV Simulatie
 Dit geldt voor de eigen broncode en beelden. Onderdelen van anderen houden hun eigen licentie. Nagekeken bij de bronnen op 28 en 30 december 2026.
 VISTRYX TV is geen product van Samsung. Samsung, Samsung DeX en DeX zijn merken van Samsung Electronics.
 
-Pictogrammen (res/drawable en phone/res/drawable)
+Pictogrammen (res/drawable en gsm/res/drawable)
   Material Icons, Google, Apache License 2.0, zie assets/licenties/apache-2.0.txt
   https://github.com/google/material-design-icons
-  Aangepast: phone/res/drawable/ic_play.xml, samengesteld uit play_arrow en pause.
+  Aangepast: gsm/res/drawable/ic_play.xml, samengesteld uit play_arrow en pause.
 
 Achtergrond 9 Blauwe planeet (bg9.jpg, live9_*)
   NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon.

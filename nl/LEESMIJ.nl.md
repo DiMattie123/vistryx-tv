@@ -246,7 +246,7 @@ Je hebt Linux nodig, maar geen Android Studio.
    bash build.sh
    ```
 
-De tv-app staat daarna in `out/dex-tv.apk` en de Remote in `phone/out/remote.apk`.
+De tv-app staat daarna in `out/dex-tv.apk` en de Remote in `gsm/out/remote.apk`.
 
 **Sleutel om te ondertekenen:** zonder eigen sleutel maakt het script één keer een testsleutel en bewaart die in `~/.vistryx/proef.jks`. Dat is goed om iets uit te proberen. Wil je jouw versie delen? Gebruik dan telkens je eigen sleutel en bewaar die goed, want updates hebben dezelfde sleutel nodig:
 

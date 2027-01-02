@@ -10,7 +10,7 @@ Samsung, Samsung DeX and DeX are trademarks of Samsung Electronics. Other names 
 
 | Part | Where | Source and licence |
 |---|---|---|
-| Icons | `res/drawable`, `phone/res/drawable` | Material Icons, Google, Apache License 2.0. `ic_play.xml` in the Remote was changed: it combines play_arrow and pause. |
+| Icons | `res/drawable`, `gsm/res/drawable` | Material Icons, Google, Apache License 2.0. `ic_play.xml` in the Remote was changed: it combines play_arrow and pause. |
 | Background 9 (Earth) | `bg9.jpg`, `assets/live/live9_*` | NASA Blue Marble. NASA Goddard Space Flight Center, image by Reto Stöckli, enhancements by Robert Simmon. City lights: data courtesy Marc Imhoff (NASA GSFC) and Christopher Elvidge (NOAA NGDC), image by Craig Mayhew and Robert Simmon (NASA GSFC). Image files taken from [threejs-earth](https://github.com/franky-adl/threejs-earth), Copyright (c) 2023 franky-adl, MIT License. |
 | Colours of backgrounds 2, 6, 7, 8 and 10 | `bgN.jpg`, `assets/live/live6_*`, `live7_1`, `live8_*` | Contains modified Copernicus Sentinel data 2021, 2022, 2023. |
 | Heights of background 6 | same files | © Kartverket, https://www.kartverket.no, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: turned into a new picture. |
