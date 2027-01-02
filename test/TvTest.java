@@ -24,10 +24,14 @@ import org.robolectric.android.controller.*;
 import org.robolectric.annotation.*;
 import org.robolectric.shadows.*;
 
+/**
+ * All tests of VISTRYX TV. This class runs them on the newest Android; the TvAndroid…Test classes run the same tests on an older one.
+ * A newer Android? Change the version here, and make a TvAndroid…Test for the one that was here.
+ */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-@Config(sdk = 34, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
+@Config(sdk = 37, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
 public class TvTest {
     Application ctx;
     ActivityController<PreviewActivity> ac;
@@ -64,6 +68,15 @@ public class TvTest {
         Drawable d = label.startsWith("K") ? new Letter(label.substring(0, 1), color, true)
             : new AdaptiveIconDrawable(new Letter("", color, true), new Letter(label.substring(0, 1), -1, false));
         pm.addDrawableResolution(pkg, ai.icon, d);
+    }
+
+    /**
+     * The imitation of Android 17 moves the clock forward itself with every frame. These animations are then over, or busy forever, before the test can look.
+     * Only for 17: on Android 16 this makes wholeScreenWithoutAnswer fail more often.
+     */
+    private static void realClock() {
+        if (android.os.Build.VERSION.SDK_INT < 37) return;
+        ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(15));
     }
 
     /** The service lives in a static field, so a test that leaves it behind would disturb the next one. */
@@ -1212,7 +1225,7 @@ public class TvTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(10)); Thread.sleep(10);
         }
     }
-    static class Phone implements dimattie123.vistryx.remote.PhoneForTest.Events {
+    static class Phone implements dimattie123.vistryx.remote.PhoneAccess.Events {
         final List<String> got = Collections.synchronizedList(new ArrayList<String>()); Bitmap image;
         public void on(String s) { got.add(s); }
         public void image(Bitmap b) { image = b; got.add("beeld"); }
@@ -1231,7 +1244,7 @@ public class TvTest {
     @Test @Config(shadows = ShDex.class) public void languages() throws Exception { Ports.take();
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Remote.resetPauseForTest(); String device = Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
         final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); start(); run(5000); TvActivity.current = a; TvActivity.focused = true;
-        st().remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
+        st().remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
         wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
         wait("taal bij het verbinden", new Ok() { public boolean yes() { return p.has("lang nl"); } });
@@ -1252,7 +1265,7 @@ public class TvTest {
         dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); Remote.resetPauseForTest(); ShDex.on = true; Dex.introDue = false; new Store(ctx).intro(0);
         final RemoteFake s = Robolectric.buildService(RemoteFake.class).create().get(); s.onServiceConnected(); run(5000); st().remote(true); DexHomeService.refresh();
         start(); run(1000); TvActivity.current = a; TvActivity.resumed = true; TvActivity.shownOn = dex; View d = a.getWindow().getDecorView();
-        final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
+        final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
         wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } }); View pin = s.pinForTest(); assertNotNull(pin); assertSame("in ons eigen scherm", d, pin.getRootView()); settle(); shot("91-pincode-startscherm"); menu().main(3); settle(); assertNotNull(s.pinForTest()); shot("92-pincode-gsm-pagina"); assertNotNull("ook op de pagina Gsm", starts(d, dimattie123.vistryx.link.Link.deviceName(ctx) + " wil verbinden\n"));
         String code = ((android.widget.TextView) ((android.widget.LinearLayout) pin).getChildAt(1)).getText().toString(); run(1500); assertSame(pin, s.pinForTest());
         a.build(); run(300); assertNotNull(s.pinForTest()); assertSame("na een nieuwe opbouw", d, s.pinForTest().getRootView()); assertTrue(s.pinForTest().isAttachedToWindow());
@@ -1276,7 +1289,7 @@ public class TvTest {
         for (int round = 0; round < 3; round++) { // 0 not visible, 1 visible, 2 screen on the device open
             failed[0] = round == 0; ActivityController<SetupActivity> sc = round == 2 ? Robolectric.buildActivity(SetupActivity.class).setup() : null; int got = 0;
             for (int i = 0; i < 7; i++) {
-                now[0] = null; final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", r.port());
+                now[0] = null; final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(ctx, p); ph.open("127.0.0.1", r.port());
                 for (int k = 0; k < 150 && now[0] == null && !p.has("menu"); k++) { run(20); Thread.sleep(10); if (k > 60 && round == 1) break; }
                 if (now[0] != null) got++; ph.close(); for (int k = 0; k < 100 && now[0] != null; k++) { run(20); Thread.sleep(10); }
             }
@@ -1293,7 +1306,7 @@ public class TvTest {
         Store st = new Store(ctx); st.remote(true); DexHomeService.refresh(); assertNotNull(DexHomeService.remote());
         final int port = DexHomeService.remote().port();
         android.provider.Settings.Global.putString(ctx.getContentResolver(), "device_name", "Mijn gsm");
-        final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p);
+        final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(ctx, p);
         ph.open("127.0.0.1", port);
         wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
         View pin = s.pinForTest(); assertNotNull(pin);
@@ -1322,13 +1335,13 @@ public class TvTest {
         wait("tekstveld", new Ok() { public boolean yes() { return p.has("field 1"); } });
         ph.send("t 0 Hallo  wereld é€"); ph.send("t 2 !"); ph.send("e enter");
         wait("typen", new Ok() { public boolean yes() { return s.typed.toString().contains("{"); } });
-        assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // older: OldTest.othersThroughNodes
+        assertEquals("Hallo  wereld !{66}", s.typed.toString()); s.field = false; } // older: TvAndroid12Test.othersThroughNodes
         // an older phone app is offered the new one, and only gets the file when it asks
         ph.send("version 99"); ph.send("version 21 fixed"); run(300); assertFalse("mag niets installeren", p.has("newer beta-22")); ph.send("version x"); ph.send("version 99999999999"); ph.send("version 20"); wait("nieuwer", new Ok() { public boolean yes() { return p.has("newer beta-22"); } });
         assertEquals(1, Collections.frequency(p.got, "newer beta-22")); java.io.ByteArrayOutputStream apk = new java.io.ByteArrayOutputStream();
         try (java.io.InputStream in = ctx.getAssets().open("phone-app.apk")) { byte[] buf = new byte[8192]; for (int k; (k = in.read(buf)) > 0; ) apk.write(buf, 0, k); }
         assertArrayEquals(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("phone/out/remote.apk")), apk.toByteArray());
-        final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneForTest.ignored() == size; } }); // the current phone app does nothing with it
+        final int size = apk.size(); ph.send("update"); wait("bestand", new Ok() { public boolean yes() { return dimattie123.vistryx.remote.PhoneAccess.ignored() == size; } }); // the current phone app does nothing with it
         // shortcuts: only what is in Your apps
         st.save(Store.FAV, Arrays.asList("t.kodi/.Main", "t.weg/.Main", "t.netflix/.Main")); ph.send("q");
         wait("tegels", new Ok() { public boolean yes() { return p.has("app t.netflix/.Main Netflix 360"); } });
@@ -1458,7 +1471,7 @@ public class TvTest {
     static void volumeSays(Context ctx, int stream) { ctx.sendBroadcast(new Intent("android.media.VOLUME_CHANGED_ACTION").putExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", stream)); }
     static Bitmap paint(VolumeView v) { Bitmap b = Bitmap.createBitmap(v.wantWidth(), v.wantHeight(), Bitmap.Config.ARGB_8888); v.layout(0, 0, b.getWidth(), b.getHeight()); v.draw(new Canvas(b)); return b; }
     static int inked(Bitmap b, boolean edges) { int w = b.getWidth(), h = b.getHeight(), n = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (b.getPixel(x, y) != 0 && (!edges || x == 0 || y == 0 || x == w - 1 || y == h - 1)) n++; return n; }
-    @Test @Config(shadows = ShDex.class) public void volumeShowsOverApps() throws Exception {
+    @Test @Config(shadows = ShDex.class) public void volumeShowsOverApps() throws Exception { realClock();
         android.media.AudioManager m = ctx.getSystemService(android.media.AudioManager.class); int max = m.getStreamMaxVolume(3); m.setStreamVolume(3, 5, 0);
         Fake off = Robolectric.buildService(Fake.class).create().get(); dex = -1; off.onServiceConnected();
         assertFalse(DexHomeService.showsVolume()); Buttons.media(ctx, Buttons.VOLUME_UP); assertNull(off.volumeForTest()); off.onDestroy(); m.setStreamVolume(3, 5, 0);
@@ -1658,7 +1671,7 @@ public class TvTest {
     }
 
     /** As in the reports of an S26 with Android 17: our request never gets an answer, the button in the title bar does work. */
-    @Test @Config(shadows = ShDex.class) public void wholeScreenWithoutAnswer() {
+    @Test @Config(shadows = ShDex.class) public void wholeScreenWithoutAnswer() { realClock();
         if (!Can.newDex()) return;
         org.robolectric.shadows.ShadowApplication sh = org.robolectric.Shadows.shadowOf((android.app.Application) ctx.getApplicationContext()); ctx.getSharedPreferences("dex", 0).edit().clear().commit();
         String[] ways = {"knop", "meteen knop", "tweede tik", "geen dienst", "niets lukt", "venster komt later", "van in het begin", "antwoord"};
@@ -2151,7 +2164,7 @@ public class TvTest {
         v.requestFocus(); assertEquals(label, focus()); key(KeyEvent.KEYCODE_BUTTON_A);
     }
 
-    @Test public void updateProgress() throws Exception {
+    @Test public void updateProgress() throws Exception { realClock();
         String D = "com.disney.disneyplus", N = "com.netflix.mediaclient";
         app("Disney+ ", D, ApplicationInfo.CATEGORY_VIDEO, 0xFF0A3AA9); app("Netflix ", N, ApplicationInfo.CATEGORY_VIDEO, 0xFFB20710);
         new Store(ctx).save(Store.FAV, java.util.Arrays.asList(D + "/.Main", N + "/.Main")); start();

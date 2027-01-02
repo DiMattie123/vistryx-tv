@@ -6,4 +6,4 @@ import org.robolectric.annotation.Config;
 
 /** Everything of TvTest on Android 15, like a Galaxy Z Fold5. */
 @Config(sdk = 35, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
-public class NewTest extends TvTest { }
+public class TvAndroid15Test extends TvTest { }

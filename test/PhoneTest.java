@@ -21,12 +21,14 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.*;
 
 /**
- * The phone app with its real screen, against the real side of the tablet (Remote). Run it with test/runtest.sh phone.
+ * The phone app with its real screen, against the real side of the tablet (Remote). Run it with test/run.sh phone.
+ * This class runs on the newest Android; the PhoneAndroid…Test classes run the same tests on an older one.
+ * A newer Android? Change the version here, and make a PhoneAndroid…Test for the one that was here.
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-@Config(sdk = 34, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
+@Config(sdk = 37, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
 public class PhoneTest {
     Application ctx; Remote tv; Store st; ActivityController<RemoteActivity> ac; RemoteActivity a;
     final List<String> cmd = new ArrayList<String>(), sets = new ArrayList<String>(), spoken = new ArrayList<String>(); String pin, code; int joined;
@@ -116,28 +118,28 @@ public class PhoneTest {
 
     /** Every phone with every device with DeX, old and new mixed: pairing with a PIN, what the device can do, a command and the language. */
     @Test public void oldAndNew() throws Exception {
-        ctx = RuntimeEnvironment.getApplication(); int was = Can.sdk, phone = dimattie123.vistryx.remote.PhoneForTest.sdk(); boolean second = Can.second; int done = 0;
+        ctx = RuntimeEnvironment.getApplication(); int was = Can.sdk, phone = dimattie123.vistryx.remote.PhoneAccess.sdk(); boolean second = Can.second; int done = 0;
         try {
             for (int dex : new int[] {26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37}) for (int gsm : new int[] {26, 29, 31, 36, 37}) {
-                String who = "gsm " + gsm + " met DeX op " + dex; Can.sdk = dex; Can.second = dex >= 27; dimattie123.vistryx.remote.PhoneForTest.sdk(gsm); pin = null; cmd.clear(); spoken.clear();
-                for (String n : new String[] {"remote", "tv", "private"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.vistryx.link.Language.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneForTest.local();
+                String who = "gsm " + gsm + " met DeX op " + dex; Can.sdk = dex; Can.second = dex >= 27; dimattie123.vistryx.remote.PhoneAccess.sdk(gsm); pin = null; cmd.clear(); spoken.clear();
+                for (String n : new String[] {"remote", "tv", "private"}) ctx.getSharedPreferences(n, 0).edit().clear().commit(); dimattie123.vistryx.link.Language.set(ctx, "nl"); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); final String does = Can.does(ctx); tv.does(does); PhoneAccess.local();
                 ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get(); wait(who + " gevonden", new Ok() { public boolean yes() { return find("Mijn tablet: ") != null; } }); if (find("Mijn tablet: Nieuw") != null) { tap("Mijn tablet: Nieuw");
-                    wait(who + " pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin); } else fail(who + " was al gekoppeld");
+                    wait(who + " pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneAccess.pin(a).setText(pin); } else fail(who + " was al gekoppeld");
                 wait(who + " verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle();
                 final boolean jumps = !(" " + does + " ").contains(" arrows "); assertEquals(who, dex < 33, jumps); wait(who + " past zich aan", new Ok() { public boolean yes() { return (find("In andere apps springen") != null) == jumps; } });
                 View pad = find("Pijltjes en OK"); touch(pad, 0, .5f, .5f, 0); touch(pad, 1, .5f, .5f, 50); wait(who + " OK", new Ok() { public boolean yes() { return cmd.contains("b ok"); } }); tv.language("de"); wait(who + " Duits", new Ok() { public boolean yes() { return find("Verbunden") != null; } });
                 ac.pause().stop().destroy(); tv.stop(); idle(); done++;
             }
-        } finally { Can.sdk = was; Can.second = second; dimattie123.vistryx.remote.PhoneForTest.sdk(phone); dimattie123.vistryx.link.Language.set(ctx, "nl"); }
+        } finally { Can.sdk = was; Can.second = second; dimattie123.vistryx.remote.PhoneAccess.sdk(phone); dimattie123.vistryx.link.Language.set(ctx, "nl"); }
         assertEquals(55, done);
     }
 
     /** The language goes along to both sides, also if it was chosen without a tablet; that of the device stays. */
     @Test public void languages() throws Exception {
         ctx = RuntimeEnvironment.getApplication(); dimattie123.vistryx.link.Language.set(ctx, "nl"); String device = java.util.Locale.getDefault().toString() + ctx.getResources().getConfiguration().getLocales();
-        st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneForTest.local(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
+        st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneAccess.local(); ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
         wait("tablet", new Ok() { public boolean yes() { return find("Mijn tablet: Nieuw") != null; } }); tap("Mijn tablet: Nieuw");
-        wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneForTest.pin(a).setText(pin);
+        wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); PhoneAccess.pin(a).setText(pin);
         wait("verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle(); assertTrue(spoken.isEmpty());
         tv.language("en"); wait("Engels van de tablet", new Ok() { public boolean yes() { return find("Connected") != null && find("Mouse") != null; } }); assertTrue(spoken.isEmpty());
         ac.pause().stop(); idle(); ac.restart().resume(); final int j = joined; wait("terug", new Ok() { public boolean yes() { return joined > j || find("Connected") != null; } });
@@ -154,15 +156,15 @@ public class PhoneTest {
     }
 
     @Test public void wholeRoute() throws Exception {
-        ctx = RuntimeEnvironment.getApplication(); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneForTest.local();
+        ctx = RuntimeEnvironment.getApplication(); st = new Store(ctx); Remote.resetPauseForTest(); tablet(); PhoneAccess.local();
         ac = Robolectric.buildActivity(RemoteActivity.class).setup(); a = ac.get();
         wait("tablet gevonden, met naam", new Ok() { public boolean yes() { return find("Mijn tablet: Nieuw") != null; } });
         shot("p1-lijst");
         tap("Mijn tablet: Nieuw");
         wait("pincode", new Ok() { public boolean yes() { return pin != null && find("Op je tv staat") != null; } }); shot("p2-pincode");
-        PhoneForTest.pin(a).setText("00000" + (pin.endsWith("1") ? "2" : "1"));
+        PhoneAccess.pin(a).setText("00000" + (pin.endsWith("1") ? "2" : "1"));
         wait("fout", new Ok() { public boolean yes() { return find("Die pincode klopt niet") != null; } });
-        PhoneForTest.pin(a).setText(pin);
+        PhoneAccess.pin(a).setText(pin);
         wait("verbonden", new Ok() { public boolean yes() { return find("Verbonden") != null; } }); idle(); shot("p3-knoppen");
         assertNull(find("Scherm"));                                                   // no image in the test version
         View pad = find("Pijltjes en OK");
@@ -175,10 +177,10 @@ public class PhoneTest {
         wait("muis", new Ok() { public boolean yes() { return cmd.size() >= 2; } }); assertEquals("c", cmd.get(0)); assertTrue(cmd.get(1).startsWith("m 0.")); cmd.clear();
         // typing, with autocorrect
         tv.field(1); wait("typen", new Ok() { public boolean yes() { return find("Typen op de tv") != null; } });
-        android.widget.EditText e = PhoneForTest.input(a); e.setText("vrt"); e.setText("vrt nws"); e.setText("VRT"); shot("p5-typen");
+        android.widget.EditText e = PhoneAccess.input(a); e.setText("vrt"); e.setText("vrt nws"); e.setText("VRT"); shot("p5-typen");
         wait("tekst", new Ok() { public boolean yes() { return cmd.size() == 3; } }); assertEquals("[t 0 vrt, t 0  nws, t 7 VRT]", cmd.toString()); cmd.clear();
         tv.field(3); wait("wachtwoord", new Ok() { public boolean yes() { return find("Wachtwoord op de tv") != null; } });
-        assertEquals("", PhoneForTest.input(a).getText().toString()); tv.field(0);
+        assertEquals("", PhoneAccess.input(a).getText().toString()); tv.field(0);
         // shortcuts
         tap("Apps"); wait("vraag", new Ok() { public boolean yes() { return cmd.contains("q"); } });
         List<byte[]> tiles = new ArrayList<byte[]>(); int[] col = {0xFFB20710, 0xFF0B3BA8, 0xFF1DB954}; String[] nm = {"Netflix", "Disney+", "Spotify"};
@@ -247,7 +249,7 @@ public class PhoneTest {
         for (String b : new String[] {"Terug", "Startscherm", "Vorige", "Afspelen", "Volgende", "Zachter", "Dempen", "Luider"}) { tap(b); assertNotNull(b, find("Simulatie: ")); }
         a.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, new KeyEvent(0, KeyEvent.KEYCODE_VOLUME_UP)); assertNotNull(find("Simulatie: Volume 55%"));
         tap("Muis"); View m = find("Muismat"); touch(m, 0, .5f, .5f, 0); touch(m, 2, .7f, .5f, 30); touch(m, 1, .7f, .5f, 60); assertNotNull(find("Simulatie: Muis"));
-        tap("Typen"); PhoneForTest.input(a).setText("vrt nws"); assertNotNull(find("Simulatie: Typen"));
+        tap("Typen"); PhoneAccess.input(a).setText("vrt nws"); assertNotNull(find("Simulatie: Typen"));
         
         tap("Apps"); shot("q4-apps"); tap("Muziek openen"); assertNotNull(find("Simulatie: Muziek")); tap("Knoppen"); shot("q5-volledig"); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Volledig scherm van de video")); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Volledig scherm van de video uit")); tap("Startscherm van"); tap("Volledig scherm van de video"); assertNotNull(find("Simulatie: Open eerst een video")); tap("Apps");
         tap("Apps kiezen"); assertNotNull(find("Muziek, gekozen")); assertNull(find("Zelfde apps")); tap("Muziek, gekozen"); tap("Films, gekozen"); tap("Muziek, niet gekozen"); shot("s3-simulatie"); a.onBackPressed(); idle(); assertNull(find("Films openen")); assertNotNull(find("Muziek openen")); assertNotNull(find("Voorbeeld-tv"));
@@ -269,14 +271,14 @@ public class PhoneTest {
     @org.junit.Before public void dutch() { dimattie123.vistryx.link.Language.set(RuntimeEnvironment.getApplication(), "nl"); }
 
     @Test public void addresses() {
-        for (String s : new String[] {"192.168.0.25", " 10.0.0.4:8766 ", "172.20.1.1"}) assertTrue(s, PhoneForTest.address(s));
-        for (String s : new String[] {"", "8.8.8.8", "192.168.0.300", "tablet", "192.168.0.1:99999", "172.32.0.1"}) assertFalse(s, PhoneForTest.address(s));
+        for (String s : new String[] {"192.168.0.25", " 10.0.0.4:8766 ", "172.20.1.1"}) assertTrue(s, PhoneAccess.address(s));
+        for (String s : new String[] {"", "8.8.8.8", "192.168.0.300", "tablet", "192.168.0.1:99999", "172.32.0.1"}) assertFalse(s, PhoneAccess.address(s));
     }
 
     /** After updating from beta-22 or older: the paired tablets and choices are still there. */
     @Test public void keepsOldSettings() {
         ctx = RuntimeEnvironment.getApplication(); android.content.SharedPreferences p = ctx.getSharedPreferences("remote", 0); p.edit().clear().putBoolean("tik", false).putBoolean("taalwens", true).putString("me", "0011").putString("tablets", "aabb 10.0.0.2 8775 22 Mijn tablet").commit();
-        for (int i = 0; i < 2; i++) { assertEquals("false true 0011 Mijn tablet", PhoneForTest.kept(ctx)); assertFalse(p.contains("tik")); assertFalse(p.contains("taalwens")); }
-        p.edit().putBoolean("vibrate", true).commit(); assertEquals("true true 0011 Mijn tablet", PhoneForTest.kept(ctx));
+        for (int i = 0; i < 2; i++) { assertEquals("false true 0011 Mijn tablet", PhoneAccess.kept(ctx)); assertFalse(p.contains("tik")); assertFalse(p.contains("taalwens")); }
+        p.edit().putBoolean("vibrate", true).commit(); assertEquals("true true 0011 Mijn tablet", PhoneAccess.kept(ctx));
     }
 }

@@ -16,20 +16,20 @@ import org.robolectric.*;
 import org.robolectric.annotation.*;
 import org.robolectric.shadows.*;
 
-/** Everything of TvTest on Android 8, 10 and 12, and what only works differently there. */
-@Config(sdk = {26, 29, 31}, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
-public class OldTest extends TvTest {
+/** Everything of TvTest on Android 12, and what only works differently on older devices. TvAndroid10Test and TvAndroid8Test run all of this too. */
+@Config(sdk = 31, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
+public class TvAndroid12Test extends TvTest {
     int V;
 
     /** We only recognise a DeX display without Samsung's category from Android 13 on; older DeX always has that category. */
-    @Override @Test @Config(sdk = 34) public void learnsNewDex() { }
-    @Override @Test @Config(sdk = 34) public void remembersNewDex() { }
+    @Override @Ignore("only from Android 13 on") @Test public void learnsNewDex() { }
+    @Override @Ignore("only from Android 13 on") @Test public void remembersNewDex() { }
     /**
      * Following the joystick in other apps is only possible from Android 14 on; typing and clicking:
      * othersThroughNodes.
      */
-    @Override @Test @Config(sdk = 34) public void mouseAndKeyboardInOtherApps() { }
-    @Override @Test @Config(sdk = 34) public void buttonsInOtherApps() { }
+    @Override @Ignore("only from Android 14 on; here othersThroughNodes") @Test public void mouseAndKeyboardInOtherApps() { }
+    @Override @Ignore("only from Android 13 on; here othersThroughNodes") @Test public void buttonsInOtherApps() { }
 
     @Before public void rules() { V = android.os.Build.VERSION.SDK_INT; Can.sdk = V; Can.sim = false; Can.second = V >= 28; if (V < 30) ShadowSettings.setCanDrawOverlays(true); }
 
@@ -59,7 +59,7 @@ public class OldTest extends TvTest {
             android.view.accessibility.AccessibilityWindowInfo w = android.view.accessibility.AccessibilityWindowInfo.obtain(); ShadowAccessibilityWindowInfo sw = shadowOf(w); sw.setType(1); sw.setFocused(true); sw.setRoot(root);
             shadowOf(s).setWindowsOnDisplay(dex, Collections.singletonList(w));
         }
-        new Store(ctx).remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
+        new Store(ctx).remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
         wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
         // the phone hears what is possible here
@@ -87,13 +87,6 @@ public class OldTest extends TvTest {
         ph.close(); s.onDestroy(); dex = -1;
     }
     void did(String what, final AccessibilityNodeInfo n, final int action) throws Exception { wait(what, new Ok() { public boolean yes() { return shadowOf(n).getPerformedActions().contains(action); } }); }
-
-    /** Without "Appear on top" nothing breaks, and the phone hears that the pointer is not visible. */
-    @Test @Config(sdk = 29, shadows = TvTest.ShDex.class) public void withoutOverlay() throws Exception {
-        ShadowSettings.setCanDrawOverlays(false); assertFalse(Can.layers(ctx)); assertFalse(Can.does(ctx), Can.does(ctx).contains("pointer"));
-        dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); DexHomeService s = service(); event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main"); s.onDestroy(); dex = -1;
-        String t = setup(); assertTrue(t, t.contains("Weergeven over andere apps") && t.contains("Toestemming geven")); ShadowSettings.setCanDrawOverlays(true); assertTrue(setup().contains("Weergeven over andere apps  ✓"));
-    }
 
     @Test public void saysWhatWorks() {
         String t = setup(); assertTrue(t, t.contains("Wat werkt op dit toestel")); assertTrue(t.contains("✕  Joystick als muis in andere apps")); assertEquals(V < 30, t.contains("Enter bestaat hier niet"));

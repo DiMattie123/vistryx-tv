@@ -4,6 +4,6 @@ package dimattie123.vistryx.launcher;
 
 import org.robolectric.annotation.Config;
 
-/** The remote on Android 16, like a Galaxy S26. */
+/** Everything of PhoneTest on Android 16, like a Galaxy S26. */
 @Config(sdk = 36, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
-public class S26PhoneTest extends PhoneTest { }
+public class PhoneAndroid16Test extends PhoneTest { }

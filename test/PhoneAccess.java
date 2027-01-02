@@ -6,11 +6,11 @@ import android.content.Context;
 import android.graphics.Bitmap;
 
 /** A phone without a screen, for the test with the real service. */
-public final class PhoneForTest {
+public final class PhoneAccess {
     public static int ignored() { return Conn.ignoredForTest; }
     public interface Events { void on(String s); void image(Bitmap b); }
     private final Context c; private final Events out; private final Tablets store; private Conn conn;
-    public PhoneForTest(Context c, Events out) { this.c = c; this.out = out; store = new Tablets(c); Finder.extra = "127.0.0.1"; }
+    public PhoneAccess(Context c, Events out) { this.c = c; this.out = out; store = new Tablets(c); Finder.extra = "127.0.0.1"; }
     public void open(String host, int port) { go(new Tablets.Tablet("address", host, host, port, null)); }
     public void again() { go(store.all().get(0)); }
     public void close() { if (conn != null) conn.stop(); }

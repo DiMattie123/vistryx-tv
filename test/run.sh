@@ -1,8 +1,9 @@
 # Made by DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
-# test/runtest.sh compile            compiles both apps (run build.sh and phone/build.sh first)
-# test/runtest.sh tv <arguments>      runs with the resources of VISTRYX TV; phone <arguments> with those of the phone app
-# test/get.py downloads the files. Ends with an error if compiling or a test fails.
+# test/run.sh compile            compiles both apps (run build.sh and phone/build.sh first)
+# test/run.sh tv <arguments>     runs with the resources of VISTRYX TV; phone <arguments> with those of the phone app, sim <arguments> with those of the simulator
+# For example: test/run.sh tv org.junit.runner.JUnitCore dimattie123.vistryx.launcher.TvAndroid16Test, or RunSome.java for a part of a class
+# test/download.py downloads the files. Ends with an error if compiling or a test fails.
 set -eo pipefail
 cd "$(dirname "$0")/.."; mkdir -p test/out/shots
 R=$PWD; LIB=test/.cache/lib; L=$(ls $LIB/*.jar | grep -v android-all | tr '\n' ':'); A=$LIB/android-all-14-robolectric-10818077.jar

@@ -20,13 +20,13 @@ import org.robolectric.shadows.*;
 @LooperMode(LooperMode.Mode.PAUSED)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AttackTest {
-    TvTest t; TvTest.RemoteFake s; Store st; TvTest.Phone p; dimattie123.vistryx.remote.PhoneForTest ph; int port;
+    TvTest t; TvTest.RemoteFake s; Store st; TvTest.Phone p; dimattie123.vistryx.remote.PhoneAccess ph; int port;
     static final String ME = "00112233445566778899aabbccddeeff";
 
     @Before public void up() throws Exception {
         Ports.take(); t = new TvTest(); t.up(); TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest(); Remote.listener = null;
         s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); t.run(5000);
-        st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); port = DexHomeService.remote().port(); p = new TvTest.Phone(); ph = new dimattie123.vistryx.remote.PhoneForTest(t.ctx, p);
+        st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); port = DexHomeService.remote().port(); p = new TvTest.Phone(); ph = new dimattie123.vistryx.remote.PhoneAccess(t.ctx, p);
     }
     @After public void down() throws Exception { try { if (ph != null) ph.close(); if (s != null) s.onDestroy(); } finally { TvTest.dex = -1; Remote.resetPauseForTest(); Ports.free(); } }
 
@@ -67,7 +67,7 @@ public class AttackTest {
         p.got.clear(); ph.at("127.0.0.1", fake.getLocalPort()); until("melding", "onbekend"); t.run(1500); Thread.sleep(500); t.run(100);
         assertEquals(1, calls[0]); assertFalse(p.got.toString(), p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
         // also if you pair again with the fake tablet yourself: "ok" without proof doesn't count
-        p.got.clear(); dimattie123.vistryx.remote.PhoneForTest two = ph; two.open("127.0.0.1", fake.getLocalPort()); until("afgebroken", "mislukt"); assertFalse(p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
+        p.got.clear(); dimattie123.vistryx.remote.PhoneAccess two = ph; two.open("127.0.0.1", fake.getLocalPort()); until("afgebroken", "mislukt"); assertFalse(p.got.toString().contains("verbonden")); assertEquals(before, ph.saved());
         fake.close(); p.got.clear(); ph.at("127.0.0.1", port); until("echte tablet werkt nog", "can open");
     }
 

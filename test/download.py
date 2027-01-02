@@ -1,8 +1,8 @@
 # Made by DiMattie123 · © 2026
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Downloads what the tests need into test/.cache/lib, from Google's mirror of Maven Central, or from Maven Central itself if the mirror doesn't have a file (yet).
-# python3 test/get.py                 for the tests on Android 14 and 15 (about 700 MB)
-# python3 test/get.py 8 10 12 13      also for these Android versions (94 to 248 MB each); choose from ANDROID below
+# python3 test/download.py                   for the tests on Android 14 and 17 (about 750 MB)
+# python3 test/download.py 8 10 12 13 15 16  also for these Android versions (94 to 220 MB each); choose from ANDROID below
 # Every file has to match test/checksums.txt. Ends with an error if a file is missing or different.
 import hashlib,os,re,sys,urllib.request,xml.etree.ElementTree as E
 from concurrent.futures import ThreadPoolExecutor
@@ -67,7 +67,8 @@ def download(job):
 
 want=sys.argv[1:]
 if set(want)-set(ANDROID): sys.exit('Choose from Android '+', '.join(ANDROID))
-want=['14','15']+[w for w in want if w not in ('14','15')]
+# TvTest and PhoneTest run on 17; AttackTest, FuzzTest and SimTest on 14, and SimTest on 8 too.
+want=['14','17']+[w for w in want if w not in ('14','17')]
 with open(os.path.join(HERE,'checksums.txt'),encoding='utf-8') as f:
     SUMS={n:s for s,n in (l.split() for l in f if l.strip() and not l.startswith('#'))}
 
@@ -78,7 +79,7 @@ jobs|={(g,a,v) for (g,a),v in seen.items()}
 os.makedirs(CACHE,exist_ok=True)
 with ThreadPoolExecutor(8) as pool: list(pool.map(download,sorted(jobs)))
 if errors: sys.exit('Not complete:\n'+'\n'.join(errors))
-# runtest.sh uses every library in this folder, so an older version may not stay next to the new one.
+# run.sh uses every library in this folder, so an older version may not stay next to the new one.
 for name in os.listdir(CACHE):
     if name.endswith('.jar') and name not in SUMS: os.remove(os.path.join(CACHE,name))
 print('Complete: Android '+', '.join(sorted(want,key=int)))

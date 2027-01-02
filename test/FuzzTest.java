@@ -87,7 +87,7 @@ public class FuzzTest {
         TvTest.dex = ShadowDisplayManager.addDisplay("w1920dp-h1080dp-land-mdpi"); TvActivity.focused = false; Remote.resetPauseForTest();
         final TvTest.RemoteFake s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); idle(5000);
         Store st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); final int port = DexHomeService.remote().port();
-        final TvTest.Phone p = new TvTest.Phone(); dimattie123.vistryx.remote.PhoneForTest ph = new dimattie123.vistryx.remote.PhoneForTest(t.ctx, p); ph.open("127.0.0.1", port);
+        final TvTest.Phone p = new TvTest.Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(t.ctx, p); ph.open("127.0.0.1", port);
         TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
         TvTest.wait("verbonden", new TvTest.Ok() { public boolean yes() { return p.has("can open"); } });
@@ -134,9 +134,9 @@ public class FuzzTest {
             public void command(String l) { got[0]++; } public void clients(String n) {} public void pin(String n, String p) { pin[0] = p; }
             public void language(String c) { tv[0].language(c); }
         });
-        dimattie123.vistryx.remote.PhoneForTest.local(); PhoneTest x = new PhoneTest(); x.ctx = t.ctx; x.ac = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); x.a = x.ac.get();
+        dimattie123.vistryx.remote.PhoneAccess.local(); PhoneTest x = new PhoneTest(); x.ctx = t.ctx; x.ac = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); x.a = x.ac.get();
         final PhoneTest y = x; TvTest.wait("tablet gevonden", new TvTest.Ok() { public boolean yes() { return hasNew(y); } });
-        System.out.println("koppelen met " + first(y)); y.tap(first(y)); TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return pin[0] != null && y.find("Op je tv staat") != null; } }); dimattie123.vistryx.remote.PhoneForTest.pin(x.a).setText(pin[0]); TvTest.wait("verbonden", new TvTest.Ok() { public boolean yes() { return y.find("Verbonden") != null; } });
+        System.out.println("koppelen met " + first(y)); y.tap(first(y)); TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return pin[0] != null && y.find("Op je tv staat") != null; } }); dimattie123.vistryx.remote.PhoneAccess.pin(x.a).setText(pin[0]); TvTest.wait("verbonden", new TvTest.Ok() { public boolean yes() { return y.find("Verbonden") != null; } });
         int taps = 0, linked = 0; Set<String> seen = new TreeSet<String>();
         String[] told = {"can full", "nofull", "nofull home", "mirror 1", "mirror 0", "picture 1 1", "picture 0 0", "fast 2", "fast 1", "fast 0", "field 1", "field 2", "field 3", "field 0", "nofast weg", "adb ok", "adb no fout", "noapp", "opened", "size 960 540", "shot 1", "newer 9.9", "can open", "can choose", "choice 1\n1 a/.B A\n0 c/.D Een naam\n\nx\n1 a", "choice 0", "choice ", "nieuw woord", ""};
         for (int i = 0; i < STEPS; i++) {
@@ -144,7 +144,7 @@ public class FuzzTest {
             try {
                 AlertDialog d = x.dialog(); if (d != null && !d.getWindow().getDecorView().isAttachedToWindow()) d = null; // it disappeared together with its screen
                 View root = d != null ? d.getWindow().getDecorView() : x.a.getWindow().getDecorView(); int what = r.nextInt(100);
-                if (pin[0] != null && dimattie123.vistryx.remote.PhoneForTest.pin(x.a) != null && dimattie123.vistryx.remote.PhoneForTest.pin(x.a).isEnabled() && r.nextInt(3) == 0) { step = "pincode"; dimattie123.vistryx.remote.PhoneForTest.pin(x.a).setText(r.nextInt(4) == 0 ? "000000" : pin[0]); Remote.resetPauseForTest(); }
+                if (pin[0] != null && dimattie123.vistryx.remote.PhoneAccess.pin(x.a) != null && dimattie123.vistryx.remote.PhoneAccess.pin(x.a).isEnabled() && r.nextInt(3) == 0) { step = "pincode"; dimattie123.vistryx.remote.PhoneAccess.pin(x.a).setText(r.nextInt(4) == 0 ? "000000" : pin[0]); Remote.resetPauseForTest(); }
                 else if (what < 62) {
                     List<View> all = new ArrayList<View>(); clickable(root, all); if (!all.isEmpty()) { View v = all.get(r.nextInt(all.size())); if (d == null && r.nextInt(3) == 0) for (View z : all) if (name(z).startsWith("robolectric:")) v = z; step = "tik " + name(v); seen.add(name(v)); taps++; if (v instanceof android.widget.EditText) ((android.widget.EditText) v).setText(r.nextBoolean() ? "vrt 😀" : "482913"); else if (r.nextInt(10) == 0) v.performLongClick(); else v.performClick(); }
                 } else if (what < 76) {

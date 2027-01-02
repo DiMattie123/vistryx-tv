@@ -6,7 +6,7 @@ Paths are the ones in use when this was written (1 January 2027). If a file has 
 
 ## 1. Move the build and the tests to Gradle
 
-**Now:** there is no Gradle or Maven. `build.sh`, `phone/build.sh` and `sim/build.sh` call `aapt2`, `javac`, `dalvik-exchange`, `zipalign` and `apksigner` themselves. The tests are ordinary JUnit and Robolectric tests, but `test/get.py` downloads their libraries and `test/runtest.sh` compiles and starts them.
+**Now:** there is no Gradle or Maven. `build.sh`, `phone/build.sh` and `sim/build.sh` call `aapt2`, `javac`, `dalvik-exchange`, `zipalign` and `apksigner` themselves. The tests are ordinary JUnit and Robolectric tests, but `test/download.py` downloads their libraries and `test/run.sh` compiles and starts them.
 
 **Why change:** Gradle does this work already, and Android contributors expect `./gradlew test` and a project that opens in Android Studio.
 
@@ -21,9 +21,9 @@ Paths are the ones in use when this was written (1 January 2027). If a file has 
 - Minimum Android version 26, target 34, Java 8 language level.
 - `test/stubs/androidx` holds stand-ins for AndroidX Test. They can probably go once the real library is a test dependency.
 
-**Done when:** all three apps build and the tests run with Gradle, on Linux and Mac, the README describes it, and `test/get.py`, `test/runtest.sh` and the `build.sh` files are gone.
+**Done when:** all three apps build and the tests run with Gradle, on Linux and Mac, the README describes it, and `test/download.py`, `test/run.sh` and the `build.sh` files are gone.
 
-Until then, `test/get.py` and `test/runtest.sh` work; their first lines explain how to use them. Gradle has to cover the same things: the tests run on Android 8 to 17, and the downloads are checked against `test/checksums.txt`. Use Robolectric 4.19 or newer: older versions sometimes make Java crash when the tiles are loaded.
+Until then, `test/download.py` and `test/run.sh` work; their first lines explain how to use them. Gradle has to cover the same things: the tests run on Android 8 to 17, and the downloads are checked against `test/checksums.txt`. Use Robolectric 4.19 or newer: older versions sometimes make Java crash when the tiles are loaded.
 
 ## 6. Explain in the README how to run the tests
 
@@ -33,7 +33,7 @@ The README explains how to build the apps, but not how to test them. It should n
 
 The code, comments, log messages and scripts are in English. Two things are left.
 
-**Messages in the tests.** The names of steps and failure messages in `test/` are still in Dutch, such as `wait("verbonden", …)` and `"Kwam niet: "`. Translate them, but leave the Dutch interface texts that the tests look for: the tests run the app in Dutch. `test/PhoneForTest.java` also passes on words such as `"verbonden"` and `"mislukt"` that the tests compare with, so change those together.
+**Messages in the tests.** The names of steps and failure messages in `test/` are still in Dutch, such as `wait("verbonden", …)` and `"Kwam niet: "`. Translate them, but leave the Dutch interface texts that the tests look for: the tests run the app in Dutch. `test/PhoneAccess.java` also passes on words such as `"verbonden"` and `"mislukt"` that the tests compare with, so change those together.
 
 **Old names that are still needed.** Apps up to beta-22 used Dutch names. These stay in the code so nobody loses settings or has to pair again:
 
@@ -270,7 +270,7 @@ The accessibility service looks at buttons of Android and of other apps. Android
 
 ## 16. On Android 16, `wholeScreenWithoutAnswer` sometimes really fails
 
-`wholeScreenWithoutAnswer` in `test/TvTest.java`, run by `S26Test` (Android 16), sometimes fails. Older versions of Robolectric often crashed in this test, and that was hiding the problem. It is a problem of the test; we saw no sign that the app is wrong.
+`wholeScreenWithoutAnswer` in `test/TvTest.java`, run by `TvAndroid16Test` (Android 16), sometimes fails. Older versions of Robolectric often crashed in this test, and that was hiding the problem. It is a problem of the test; we saw no sign that the app is wrong.
 
 **How often:** with Robolectric 4.19 in 1 of 46 runs, measured on 2 January 2027 on a Mac with Java 21. With 4.16 it was 5 of 44 runs, when the crash was avoided. It differs a lot per series: once 4 of 20 runs failed, later 0 of 20. The same test passed every time on Android 17, so there the clock is under control.
 
@@ -281,7 +281,7 @@ The accessibility service looks at buttons of Android and of other apps. Android
 
 **Likely cause:** the test waits for fixed times, such as `run(200)` and `run(400)`, and expects the test clock to stand still otherwise. On Android 16 opening the screen (`buildActivity(Windowed.class).setup()`) already moves that clock, by about 40 to 400 ms and differently each time. If it moved a lot, the app's own waiting time is over before the test looks. This is measured, but not yet proven to be the cause of every failure.
 
-**What did not work:** `A17Test` solves a similar problem on Android 17 with `realClock()`, which is `ShadowChoreographer.setPaused(true)` and `setFrameDelay(15 ms)`. On Android 16 that made it worse (measured with Robolectric 4.16). With the whole `realClock()` 33 of 40 runs failed. A comparison of the parts, 12 runs each:
+**What did not work:** `TvTest` solves a similar problem on Android 17 with `realClock()`, which is `ShadowChoreographer.setPaused(true)` and `setFrameDelay(15 ms)`. On Android 16 that made it worse (measured with Robolectric 4.16). With the whole `realClock()` 33 of 40 runs failed. A comparison of the parts, 12 runs each:
 
 | Setting | Failed |
 |---|---|
@@ -293,9 +293,9 @@ The accessibility service looks at buttons of Android and of other apps. Android
 **To repeat it:** build the apps first, then:
 
 ```bash
-python3 test/get.py 16
-bash test/runtest.sh compile
-for i in $(seq 20); do bash test/runtest.sh tv dimattie123.vistryx.launcher.One dimattie123.vistryx.launcher.S26Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
+python3 test/download.py 16
+bash test/run.sh compile
+for i in $(seq 20); do bash test/run.sh tv dimattie123.vistryx.launcher.RunSome dimattie123.vistryx.launcher.TvAndroid16Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
 ```
 
 Code 0 is good, anything else is this problem. The log in `test/out` shows the line where it failed.
@@ -309,4 +309,4 @@ Code 0 is good, anything else is this problem. The log in `test/out` shows the l
 
 Don't make the waiting times longer or repeat the test until it passes: that hides real mistakes.
 
-**Done when:** `wholeScreenWithoutAnswer` passes 100 times in a row on Android 16, and the whole `S26Test` passes three times in a row.
+**Done when:** `wholeScreenWithoutAnswer` passes 100 times in a row on Android 16, and the whole `TvAndroid16Test` passes three times in a row.

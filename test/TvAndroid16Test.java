@@ -6,4 +6,4 @@ import org.robolectric.annotation.Config;
 
 /** Everything of TvTest on Android 16, like a Galaxy S26. */
 @Config(sdk = 36, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
-public class S26Test extends TvTest { }
+public class TvAndroid16Test extends TvTest { }

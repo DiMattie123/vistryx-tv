@@ -4,7 +4,7 @@ An emulator is a program that runs a complete virtual Android device on your com
 
 It adds to the tests in this folder and does not replace them, and it does not replace a real DeX device:
 
-| | `test/runtest.sh` | Two emulators | Real devices |
+| | `test/run.sh` | Two emulators | Real devices |
 | --- | --- | --- | --- |
 | What runs | The code of the apps, inside a test program that imitates Android | The finished, installed apps on real Android | The finished apps on Samsung's Android |
 | DeX | Imitated by the tests | A second display with Android's own desktop | Real |
