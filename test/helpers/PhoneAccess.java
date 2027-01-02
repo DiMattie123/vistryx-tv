@@ -28,11 +28,11 @@ public final class PhoneAccess {
     private void go(Tablets.Tablet t) {
         close();
         conn = new Conn(c, store, t, new Conn.Listener() {
-            public void connecting() { out.on("verbinden"); }
-            public void connected(Tablets.Tablet t) { out.on("verbonden " + t.name); }
+            public void connecting() { out.on("connecting"); }
+            public void connected(Tablets.Tablet t) { out.on("connected " + t.name); }
             public void pin(int left) { out.on("pin " + left); }
-            public void failed(String why) { out.on("mislukt"); out.on("waarom " + why); }
-            public void unknown(Tablets.Tablet t) { out.on("onbekend"); }
+            public void failed(String why) { out.on("failed"); out.on("reason " + why); }
+            public void unknown(Tablets.Tablet t) { out.on("unknown"); }
             public void text(String s) { out.on(s); }
             public void image(Bitmap b) { out.image(b); }
             public void video(byte[] b) { out.on("video " + b[0] + " " + (b.length - 1)); }

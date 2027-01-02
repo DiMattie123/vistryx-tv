@@ -29,11 +29,9 @@ Until then, `test/download_libraries.py` and `test/run_tests.sh` work; their fir
 
 The README explains how to build the apps, but not how to test them. It should name the steps, the size of the downloads and which tests need which Android version. Write this after item 1, or the steps will change again.
 
-## 7. The last Dutch: messages in the tests, and the old names
+## 7. The last Dutch: the old names
 
-The code, comments, log messages and scripts are in English. Two things are left.
-
-**Messages in the tests.** The names of steps and failure messages in `test/` are still in Dutch, such as `wait("verbonden", …)` and `"Kwam niet: "`. Translate them, but leave the Dutch interface texts that the tests look for: the tests run the app in Dutch. `test/helpers/PhoneAccess.java` also passes on words such as `"verbonden"` and `"mislukt"` that the tests compare with, so change those together.
+The code, comments, log messages, scripts and test messages are in English. The tests still contain Dutch interface texts, because they run the app in Dutch and look for those texts. They also use Dutch sample names for devices and apps, such as `Mijn tablet`. That is fine. One test looks for app icons in `test/.cache/iconen`, a folder that nothing in the project makes; rename it together with whoever has that folder.
 
 **Old names that are still needed.** Apps up to beta-22 used Dutch names. These stay in the code so nobody loses settings or has to pair again:
 
@@ -267,49 +265,6 @@ The accessibility service looks at buttons of Android and of other apps. Android
 5. Can you repeat the update from beta-22, signed with the release key, on a real DeX device and a real phone? The emulators can't show that.
 
 **Done when:** DiMattie123 has answered, and the guide is corrected, kept or removed.
-
-## 16. On Android 16, `wholeScreenWithoutAnswer` sometimes really fails
-
-`wholeScreenWithoutAnswer` in `test/tv/TvTest.java`, run by `TvAndroid16Test` (Android 16), sometimes fails. Older versions of Robolectric often crashed in this test, and that was hiding the problem. It is a problem of the test; we saw no sign that the app is wrong.
-
-**How often:** with Robolectric 4.19 in 1 of 46 runs, measured on 2 January 2027 on a Mac with Java 21. With 4.16 it was 5 of 44 runs, when the crash was avoided. It differs a lot per series: once 4 of 20 runs failed, later 0 of 20. The same test passed every time on Android 17, so there the clock is under control.
-
-**Where:** the test goes through eight situations, numbered `w`. It fails in one of these two:
-
-- `w == 1` ("meteen knop"): after `run(200)` the start animation should not have begun, but it has.
-- `w == 7` ("antwoord"): the app should not have tapped the button (`Windowed.taps` is 0), but it has tapped once.
-
-**Likely cause:** the test waits for fixed times, such as `run(200)` and `run(400)`, and expects the test clock to stand still otherwise. On Android 16 opening the screen (`buildActivity(Windowed.class).setup()`) already moves that clock, by about 40 to 400 ms and differently each time. If it moved a lot, the app's own waiting time is over before the test looks. This is measured, but not yet proven to be the cause of every failure.
-
-**What did not work:** `TvTest` solves a similar problem on Android 17 with `realClock()`, which is `ShadowChoreographer.setPaused(true)` and `setFrameDelay(15 ms)`. On Android 16 that made it worse (measured with Robolectric 4.16). With the whole `realClock()` 33 of 40 runs failed. A comparison of the parts, 12 runs each:
-
-| Setting | Failed |
-|---|---|
-| nothing | 0 of 12 |
-| only `setFrameDelay` | 2 of 12 |
-| only `setPaused` | 6 of 12 |
-| both | 8 of 12 |
-
-**To repeat it:** build the apps first, then:
-
-```bash
-python3 test/download_libraries.py 16
-bash test/run_tests.sh compile
-for i in $(seq 20); do bash test/run_tests.sh tv dimattie123.vistryx.launcher.TestPicker dimattie123.vistryx.launcher.TvAndroid16Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
-```
-
-Code 0 is good, anything else is this problem. The log in `test/out` shows the line where it failed.
-
-**Ideas, not tried yet:**
-
-1. Print `SystemClock.uptimeMillis()` before and after `setup()` and at every check, and compare good runs with bad ones. That shows whether the cause above is right.
-2. Let the test measure how far `setup()` moved the clock, and wait that much less. If it already moved further than the check allows, that check can't be done in that run.
-3. Find what moves the clock during `setup()`, probably the frames of the animation, and stop only that.
-4. Wait for something to happen instead of for a fixed time. That doesn't work for the checks that something has *not* happened yet, and those are the ones that fail.
-
-Don't make the waiting times longer or repeat the test until it passes: that hides real mistakes.
-
-**Done when:** `wholeScreenWithoutAnswer` passes 100 times in a row on Android 16, and the whole `TvAndroid16Test` passes three times in a row.
 
 ## 17. Bug: without "Appear on top", showing the PIN repeats endlessly
 

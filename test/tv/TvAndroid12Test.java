@@ -60,30 +60,30 @@ public class TvAndroid12Test extends TvTest {
             shadowOf(s).setWindowsOnDisplay(dex, Collections.singletonList(w));
         }
         new Store(ctx).remote(true); DexHomeService.refresh(); final Phone p = new Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(ctx, p); ph.open("127.0.0.1", DexHomeService.remote().port());
-        wait("pincode", new Ok() { public boolean yes() { return p.has("pin 0"); } });
+        wait("PIN", new Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
         // the phone hears what is possible here
         final String[] does = {null}; wait("does", new Ok() { public boolean yes() { synchronized (p.got) { for (String x : p.got) if (x.startsWith("does ")) does[0] = x; } return does[0] != null; } });
         assertFalse(does[0], does[0].contains("arrows")); assertEquals(does[0], V >= 30, does[0].contains("touch ")); assertEquals(does[0], V >= 30, does[0].contains("enter ")); assertTrue(does[0], does[0].contains("pointer ") && does[0].contains(" model="));
         event(s, AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "t.chrome", "t.chrome.Main");
         s.focus = field; s.next = button;
-        ph.send("b down"); did("omlaag", button, AccessibilityNodeInfo.ACTION_FOCUS); s.focus = button;
-        ph.send("b ok"); did("OK", button, AccessibilityNodeInfo.ACTION_CLICK); ph.send("b menu"); did("lang", button, AccessibilityNodeInfo.ACTION_LONG_CLICK);
-        ph.send("b up"); did("geen knop meer: scrollen", root, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        ph.send("b down"); did("down", button, AccessibilityNodeInfo.ACTION_FOCUS); s.focus = button;
+        ph.send("b ok"); did("OK", button, AccessibilityNodeInfo.ACTION_CLICK); ph.send("b menu"); did("long", button, AccessibilityNodeInfo.ACTION_LONG_CLICK);
+        ph.send("b up"); did("no button left: scrolling", root, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
         int clicks = Collections.frequency(shadowOf(button).getPerformedActions(), AccessibilityNodeInfo.ACTION_CLICK);
         ph.send("c"); final ShadowAccessibilityService sh = shadowOf(s);
-        if (V >= 30) wait("tik", new Ok() { public boolean yes() { return sh.getGesturesDispatched().size() == 1; } });
-        else { final int was = clicks; wait("klik", new Ok() { public boolean yes() { return Collections.frequency(shadowOf(button).getPerformedActions(), AccessibilityNodeInfo.ACTION_CLICK) > was; } }); assertEquals(0, sh.getGesturesDispatched().size()); ph.send("s 0 -0.3"); did("scrollen", root, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); }
+        if (V >= 30) wait("tap", new Ok() { public boolean yes() { return sh.getGesturesDispatched().size() == 1; } });
+        else { final int was = clicks; wait("click", new Ok() { public boolean yes() { return Collections.frequency(shadowOf(button).getPerformedActions(), AccessibilityNodeInfo.ACTION_CLICK) > was; } }); assertEquals(0, sh.getGesturesDispatched().size()); ph.send("s 0 -0.3"); did("scrolling", root, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); }
         // typing
-        s.focus = field; event(s, AccessibilityEvent.TYPE_VIEW_FOCUSED, "t.chrome", "android.widget.EditText"); wait("tekstveld", new Ok() { public boolean yes() { return p.has("field 1"); } });
+        s.focus = field; event(s, AccessibilityEvent.TYPE_VIEW_FOCUSED, "t.chrome", "android.widget.EditText"); wait("text field", new Ok() { public boolean yes() { return p.has("field 1"); } });
         shadowOf(field).setOnPerformActionListener(new ShadowAccessibilityNodeInfo.OnPerformActionListener() { @Override public boolean onPerformAccessibilityAction(int act, Bundle b) {
             if (act == AccessibilityNodeInfo.ACTION_SET_TEXT) { field.setText(b.getCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE)); return true; }
             if (act == AccessibilityNodeInfo.ACTION_SET_SELECTION) { field.setTextSelection(b.getInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT), b.getInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT)); return true; }
             return true; } });
-        ph.send("t 0 vrt nwz"); ph.send("t 1 s"); wait("tekst", new Ok() { public boolean yes() { return "vrt nws".contentEquals(String.valueOf(field.getText())); } });
+        ph.send("t 0 vrt nwz"); ph.send("t 1 s"); wait("text", new Ok() { public boolean yes() { return "vrt nws".contentEquals(String.valueOf(field.getText())); } });
         // password: we never get the text back and don't show it
         field.setText("•••"); field.setPassword(true); s.focus = button; event(s, AccessibilityEvent.TYPE_VIEW_FOCUSED, "t.chrome", "android.widget.Button"); s.focus = field; event(s, AccessibilityEvent.TYPE_VIEW_FOCUSED, "t.chrome", "android.widget.EditText");
-        wait("wachtwoord", new Ok() { public boolean yes() { return p.has("field 3"); } }); ph.send("t 0 ab"); ph.send("t 1 c"); wait("geheim", new Ok() { public boolean yes() { return "ac".contentEquals(String.valueOf(field.getText())); } });
+        wait("password", new Ok() { public boolean yes() { return p.has("field 3"); } }); ph.send("t 0 ab"); ph.send("t 1 c"); wait("hidden text", new Ok() { public boolean yes() { return "ac".contentEquals(String.valueOf(field.getText())); } });
         ph.close(); s.onDestroy(); dex = -1;
     }
     void did(String what, final AccessibilityNodeInfo n, final int action) throws Exception { wait(what, new Ok() { public boolean yes() { return shadowOf(n).getPerformedActions().contains(action); } }); }

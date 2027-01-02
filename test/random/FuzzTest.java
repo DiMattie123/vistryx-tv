@@ -22,7 +22,7 @@ import org.robolectric.shadows.*;
 @Config(sdk = {26, 29, 31, 33, 34, 35, 36, 37}, qualifiers = "nl-rBE-w1920dp-h1080dp-land-mdpi")
 @LooperMode(LooperMode.Mode.PAUSED)
 public class FuzzTest {
-    static final int SEED = Integer.getInteger("zaad", 1), STEPS = Integer.getInteger("stappen", 2500);
+    static final int SEED = Integer.getInteger("seed", 1), STEPS = Integer.getInteger("steps", 2500);
     final AtomicReference<Throwable> broken = new AtomicReference<Throwable>();
     TvTest t; Random r;
 
@@ -31,7 +31,7 @@ public class FuzzTest {
         t = new TvTest(); t.up(); TvTest.realDevice(); r = new Random(SEED);
     }
     @After public void down() throws Exception { t.down(); }
-    void ok(String where) { Throwable e = broken.get(); if (e != null) throw new AssertionError("Zaad " + SEED + ", " + where, e); }
+    void ok(String where) { Throwable e = broken.get(); if (e != null) throw new AssertionError("Seed " + SEED + ", " + where, e); }
     static void idle(int ms) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms)); }
 
     static final int[] KEYS = {KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT,
@@ -49,25 +49,25 @@ public class FuzzTest {
                 if (what < 78) {
                     int k = KEYS[r.nextInt(KEYS.length)]; step = KeyEvent.keyCodeToString(k); t.ev(0, k, 0); if (r.nextInt(12) == 0) idle(700); t.ev(1, k, 0);
                 } else if (what < 95) {
-                    float x = r.nextInt(1920), y = r.nextInt(1080); step = "tik " + x + "," + y; long hold = r.nextInt(8) == 0 ? 700 : 40;
+                    float x = r.nextInt(1920), y = r.nextInt(1080); step = "tap " + x + "," + y; long hold = r.nextInt(8) == 0 ? 700 : 40;
                     t.a.dispatchTouchEvent(MotionEvent.obtain(0, 0, 0, x, y, 0)); idle((int) hold); if (r.nextInt(5) == 0) t.a.dispatchTouchEvent(MotionEvent.obtain(0, 20, 2, x, y - 300, 0)); t.a.dispatchTouchEvent(MotionEvent.obtain(0, hold, 1, x, y, 0));
-                } else if (what < 97) { step = "weg en terug"; t.ac.windowFocusChanged(false); t.ac.pause(); if (r.nextBoolean()) { t.ac.stop(); idle(200); t.ac.restart(); } t.ac.resume(); t.ac.windowFocusChanged(true);
-                } else if (what < 99) { step = "lang wachten"; idle(65000);
-                } else { step = "batterij"; t.power(r.nextInt(101), r.nextInt(2)); }
+                } else if (what < 97) { step = "away and back"; t.ac.windowFocusChanged(false); t.ac.pause(); if (r.nextBoolean()) { t.ac.stop(); idle(200); t.ac.restart(); } t.ac.resume(); t.ac.windowFocusChanged(true);
+                } else if (what < 99) { step = "long wait"; idle(65000);
+                } else { step = "battery"; t.power(r.nextInt(101), r.nextInt(2)); }
                 idle(r.nextInt(5) == 0 ? 400 : 30);
                 if (t.a.isFinishing()) { restarts++; t.ac.pause().stop().destroy(); t.start(); }
                 String f = t.focus(); if (f != null && f.length() < 60) seen.add(f);
                 if (i % 50 == 0) t.a.getWindow().getDecorView().draw(new android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1920, 1080, android.graphics.Bitmap.Config.ARGB_8888)));
-            } catch (Throwable e) { throw new AssertionError("Zaad " + SEED + ", stap " + i + ": " + step + ", bij " + t.focus(), e); }
-            ok("stap " + i + ": " + step);
+            } catch (Throwable e) { throw new AssertionError("Seed " + SEED + ", step " + i + ": " + step + ", at " + t.focus(), e); }
+            ok("step " + i + ": " + step);
         }
-        t.settle(); t.key(KeyEvent.KEYCODE_DPAD_DOWN); assertNotNull("Geen keuze meer op het scherm", t.focus());
-        System.out.println("launcher zaad " + SEED + ": " + STEPS + " stappen, " + restarts + " keer afgesloten, " + seen.size() + " verschillende plaatsen");
+        t.settle(); t.key(KeyEvent.KEYCODE_DPAD_DOWN); assertNotNull("Nothing left to choose on the screen", t.focus());
+        System.out.println("launcher seed " + SEED + ": " + STEPS + " steps, " + restarts + " times closed, " + seen.size() + " different places");
     }
 
     static String number(Random r) { String[] odd = {"NaN", "-1", "1e9", "", "x", "Infinity", "-0", "999999999999", "0.5"}; return r.nextInt(6) == 0 ? odd[r.nextInt(odd.length)] : String.valueOf(r.nextFloat() * 2 - .5f); }
     static String line(Random r) {
-        String[] b = {"up", "down", "left", "right", "ok", "back", "menu", "home", "play", "next", "prev", "volup", "voldown", "mute", "full", "nep"};
+        String[] b = {"up", "down", "left", "right", "ok", "back", "menu", "home", "play", "next", "prev", "volup", "voldown", "mute", "full", "fake"};
         String n = " " + number(r), m = " " + number(r);
         switch (r.nextInt(23)) {
             case 0: case 1: case 2: return "b " + b[r.nextInt(b.length)];
@@ -88,13 +88,13 @@ public class FuzzTest {
         final TvTest.RemoteFake s = Robolectric.buildService(TvTest.RemoteFake.class).create().get(); s.onServiceConnected(); idle(5000);
         Store st = new Store(t.ctx); st.remote(true); DexHomeService.refresh(); final int port = DexHomeService.remote().port();
         final TvTest.Phone p = new TvTest.Phone(); dimattie123.vistryx.remote.PhoneAccess ph = new dimattie123.vistryx.remote.PhoneAccess(t.ctx, p); ph.open("127.0.0.1", port);
-        TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return p.has("pin 0"); } });
+        TvTest.wait("PIN", new TvTest.Ok() { public boolean yes() { return p.has("pin 0"); } });
         ph.send("pin " + ((android.widget.TextView) ((android.widget.LinearLayout) s.pinForTest()).getChildAt(1)).getText().toString().replace(" ", ""));
-        TvTest.wait("verbonden", new TvTest.Ok() { public boolean yes() { return p.has("can open"); } });
+        TvTest.wait("connected", new TvTest.Ok() { public boolean yes() { return p.has("can open"); } });
         for (int i = 0; i < STEPS; i++) {
-            ph.send(line(r)); if (i % 4 == 0) { idle(r.nextInt(300)); Thread.sleep(1); } if (i % 200 == 0) ok("bericht " + i);
+            ph.send(line(r)); if (i % 4 == 0) { idle(r.nextInt(300)); Thread.sleep(1); } if (i % 200 == 0) ok("message " + i);
         }
-        idle(3000); Thread.sleep(300); idle(1000); ok("berichten");
+        idle(3000); Thread.sleep(300); idle(1000); ok("messages");
         // strangers: junk, half messages, too many connections
         List<java.net.Socket> open = new ArrayList<java.net.Socket>();
         for (int i = 0; i < 300; i++) {
@@ -107,12 +107,12 @@ public class FuzzTest {
             if (r.nextInt(3) == 0) open.add(x); else x.close(); if (i % 20 == 0) idle(50);
             try (java.net.DatagramSocket u = new java.net.DatagramSocket()) { byte[] junk = new byte[r.nextInt(1200)]; r.nextBytes(junk); u.send(new java.net.DatagramPacket(junk, junk.length, java.net.InetAddress.getByName("127.0.0.1"), dimattie123.vistryx.link.Link.FIND_PORT)); }
         }
-        for (java.net.Socket x : open) x.close(); Thread.sleep(500); idle(500); ok("rommel op het netwerk");
+        for (java.net.Socket x : open) x.close(); Thread.sleep(500); idle(500); ok("junk on the network");
         assertNotNull(DexHomeService.remote()); ph.close(); p.got.clear(); ph.again();
-        TvTest.wait("weer verbonden", new TvTest.Ok() { public boolean yes() { return p.has("can open"); } });
+        TvTest.wait("connected again", new TvTest.Ok() { public boolean yes() { return p.has("can open"); } });
         ShadowAccessibilityService sh = shadowOf(s); final int was = sh.getGlobalActionsPerformed().size(); st.paused(false); ph.send("b back"); final ShadowAccessibilityService z = sh;
-        TvTest.wait("knop werkt nog", new TvTest.Ok() { public boolean yes() { return z.getGlobalActionsPerformed().size() > was; } });
-        ph.close(); s.onDestroy(); ok("einde"); System.out.println("netwerk zaad " + SEED + ": " + STEPS + " berichten, 300 vreemde verbindingen");
+        TvTest.wait("button still works", new TvTest.Ok() { public boolean yes() { return z.getGlobalActionsPerformed().size() > was; } });
+        ph.close(); s.onDestroy(); ok("end"); System.out.println("network seed " + SEED + ": " + STEPS + " messages, 300 strange connections");
     }
 
     /** This test shows the phone app inside the TV app, which only has its own texts: add the Dutch ones of the phone app. */
@@ -135,38 +135,38 @@ public class FuzzTest {
             public void language(String c) { tv[0].language(c); }
         });
         dimattie123.vistryx.remote.PhoneAccess.local(); PhoneTest x = new PhoneTest(); x.ctx = t.ctx; x.ac = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); x.a = x.ac.get();
-        final PhoneTest y = x; TvTest.wait("tablet gevonden", new TvTest.Ok() { public boolean yes() { return hasNew(y); } });
-        System.out.println("koppelen met " + first(y)); y.tap(first(y)); TvTest.wait("pincode", new TvTest.Ok() { public boolean yes() { return pin[0] != null && y.find("Op je tv staat") != null; } }); dimattie123.vistryx.remote.PhoneAccess.pin(x.a).setText(pin[0]); TvTest.wait("verbonden", new TvTest.Ok() { public boolean yes() { return y.find("Verbonden") != null; } });
+        final PhoneTest y = x; TvTest.wait("tablet found", new TvTest.Ok() { public boolean yes() { return hasNew(y); } });
+        System.out.println("pairing with " + first(y)); y.tap(first(y)); TvTest.wait("PIN", new TvTest.Ok() { public boolean yes() { return pin[0] != null && y.find("Op je tv staat") != null; } }); dimattie123.vistryx.remote.PhoneAccess.pin(x.a).setText(pin[0]); TvTest.wait("connected", new TvTest.Ok() { public boolean yes() { return y.find("Verbonden") != null; } });
         int taps = 0, linked = 0; Set<String> seen = new TreeSet<String>();
-        String[] told = {"can full", "nofull", "nofull home", "mirror 1", "mirror 0", "picture 1 1", "picture 0 0", "fast 2", "fast 1", "fast 0", "field 1", "field 2", "field 3", "field 0", "nofast weg", "adb ok", "adb no fout", "noapp", "opened", "size 960 540", "shot 1", "newer 9.9", "can open", "can choose", "choice 1\n1 a/.B A\n0 c/.D Een naam\n\nx\n1 a", "choice 0", "choice ", "nieuw woord", ""};
+        String[] told = {"can full", "nofull", "nofull home", "mirror 1", "mirror 0", "picture 1 1", "picture 0 0", "fast 2", "fast 1", "fast 0", "field 1", "field 2", "field 3", "field 0", "nofast gone", "adb ok", "adb no error", "noapp", "opened", "size 960 540", "shot 1", "newer 9.9", "can open", "can choose", "choice 1\n1 a/.B A\n0 c/.D A name\n\nx\n1 a", "choice 0", "choice ", "new word", ""};
         for (int i = 0; i < STEPS; i++) {
             String step = "";
             try {
                 AlertDialog d = x.dialog(); if (d != null && !d.getWindow().getDecorView().isAttachedToWindow()) d = null; // it disappeared together with its screen
                 View root = d != null ? d.getWindow().getDecorView() : x.a.getWindow().getDecorView(); int what = r.nextInt(100);
-                if (pin[0] != null && dimattie123.vistryx.remote.PhoneAccess.pin(x.a) != null && dimattie123.vistryx.remote.PhoneAccess.pin(x.a).isEnabled() && r.nextInt(3) == 0) { step = "pincode"; dimattie123.vistryx.remote.PhoneAccess.pin(x.a).setText(r.nextInt(4) == 0 ? "000000" : pin[0]); Remote.resetPauseForTest(); }
+                if (pin[0] != null && dimattie123.vistryx.remote.PhoneAccess.pin(x.a) != null && dimattie123.vistryx.remote.PhoneAccess.pin(x.a).isEnabled() && r.nextInt(3) == 0) { step = "PIN"; dimattie123.vistryx.remote.PhoneAccess.pin(x.a).setText(r.nextInt(4) == 0 ? "000000" : pin[0]); Remote.resetPauseForTest(); }
                 else if (what < 62) {
-                    List<View> all = new ArrayList<View>(); clickable(root, all); if (!all.isEmpty()) { View v = all.get(r.nextInt(all.size())); if (d == null && r.nextInt(3) == 0) for (View z : all) if (name(z).startsWith("robolectric:")) v = z; step = "tik " + name(v); seen.add(name(v)); taps++; if (v instanceof android.widget.EditText) ((android.widget.EditText) v).setText(r.nextBoolean() ? "vrt 😀" : "482913"); else if (r.nextInt(10) == 0) v.performLongClick(); else v.performClick(); }
+                    List<View> all = new ArrayList<View>(); clickable(root, all); if (!all.isEmpty()) { View v = all.get(r.nextInt(all.size())); if (d == null && r.nextInt(3) == 0) for (View z : all) if (name(z).startsWith("robolectric:")) v = z; step = "tap " + name(v); seen.add(name(v)); taps++; if (v instanceof android.widget.EditText) ((android.widget.EditText) v).setText(r.nextBoolean() ? "vrt 😀" : "482913"); else if (r.nextInt(10) == 0) v.performLongClick(); else v.performClick(); }
                 } else if (what < 76) {
-                    float px = r.nextInt(1233), py = r.nextInt(2673), qx = r.nextInt(1233), qy = r.nextInt(2673); step = "veeg"; int fingers = r.nextInt(5) == 0 ? 1 : 0;
+                    float px = r.nextInt(1233), py = r.nextInt(2673), qx = r.nextInt(1233), qy = r.nextInt(2673); step = "swipe"; int fingers = r.nextInt(5) == 0 ? 1 : 0;
                     root.dispatchTouchEvent(MotionEvent.obtain(0, 0, 0, px, py, 0)); if (r.nextInt(5) == 0) idle(700); for (int k = 1; k < 4; k++) root.dispatchTouchEvent(MotionEvent.obtain(0, k * 15, 2, px + (qx - px) * k / 4, py + (qy - py) * k / 4, 0)); root.dispatchTouchEvent(MotionEvent.obtain(0, 80, fingers == 1 ? 3 : 1, qx, qy, 0));
-                } else if (what < 86) { step = "van de tablet"; String s = told[r.nextInt(told.length)]; step += " " + s; tv[0].tellAll(s);
-                } else if (what < 89) { step = "terug"; if (d != null) d.dismiss(); else x.a.onBackPressed();
-                } else if (what < 92) { step = "weg en terug"; x.ac.pause().stop(); idle(100); x.ac.restart().resume();
-                } else if (what < 94) { step = "draaien"; RuntimeEnvironment.setQualifiers(r.nextBoolean() ? "+land" : "+port"); x.a.onConfigurationChanged(x.a.getResources().getConfiguration());
-                } else if (what < 96) { step = "delen"; x.ac.pause(); x.ac.newIntent(x.share(r.nextBoolean() ? "https://youtu.be/abc" : "niets")); x.ac.resume();
-                } else if (what < 97) { step = "tegel"; x.ac.pause(); x.ac.newIntent(new android.content.Intent("dimattie123.vistryx.remote.OPEN")); x.ac.resume();
+                } else if (what < 86) { step = "from the tablet"; String s = told[r.nextInt(told.length)]; step += " " + s; tv[0].tellAll(s);
+                } else if (what < 89) { step = "back"; if (d != null) d.dismiss(); else x.a.onBackPressed();
+                } else if (what < 92) { step = "away and back"; x.ac.pause().stop(); idle(100); x.ac.restart().resume();
+                } else if (what < 94) { step = "rotate"; RuntimeEnvironment.setQualifiers(r.nextBoolean() ? "+land" : "+port"); x.a.onConfigurationChanged(x.a.getResources().getConfiguration());
+                } else if (what < 96) { step = "share"; x.ac.pause(); x.ac.newIntent(x.share(r.nextBoolean() ? "https://youtu.be/abc" : "nothing")); x.ac.resume();
+                } else if (what < 97) { step = "tile"; x.ac.pause(); x.ac.newIntent(new android.content.Intent("dimattie123.vistryx.remote.OPEN")); x.ac.resume();
                 } else if (what < 98) { step = "volume"; int k = KeyEvent.KEYCODE_VOLUME_UP; x.a.onKeyDown(k, new KeyEvent(0, k)); x.a.onKeyUp(k, new KeyEvent(1, k));
-                } else if (what < 99) { step = "opnieuw gestart"; x.ac.pause().stop().destroy(); x.ac = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); x.a = x.ac.get();
-                } else { step = "vergeten op de tablet"; if (!st.phones().isEmpty()) tv[0].forget(st.phones().get(0)[0]); }
+                } else if (what < 99) { step = "started again"; x.ac.pause().stop().destroy(); x.ac = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); x.a = x.ac.get();
+                } else { step = "forgotten on the tablet"; if (!st.phones().isEmpty()) tv[0].forget(st.phones().get(0)[0]); }
                 idle(r.nextInt(6) == 0 ? 600 : 20); if (i % 5 == 0) Thread.sleep(2); if (x.find("Verbonden") != null) linked++;
                 if (x.a.isFinishing()) { x.ac.pause().stop().destroy(); x.ac = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); x.a = x.ac.get(); }
                 if (i % 50 == 0) { View w = x.a.getWindow().getDecorView(); w.draw(new android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1233, 2673, android.graphics.Bitmap.Config.ARGB_8888))); }
-            } catch (Throwable e) { throw new AssertionError("Zaad " + SEED + ", stap " + i + ": " + step, e); }
-            ok("stap " + i + ": " + step);
+            } catch (Throwable e) { throw new AssertionError("Seed " + SEED + ", step " + i + ": " + step, e); }
+            ok("step " + i + ": " + step);
         }
-        assertTrue("nooit verbonden", linked > 0);
-        System.out.println("gsm zaad " + SEED + ": " + STEPS + " stappen, " + taps + " tikken, " + linked + " keer verbonden gezien, " + got[0] + " opdrachten, " + seen.size() + " verschillende knoppen " + seen);
+        assertTrue("never connected", linked > 0);
+        System.out.println("phone seed " + SEED + ": " + STEPS + " steps, " + taps + " taps, " + linked + " times seen connected, " + got[0] + " commands, " + seen.size() + " different buttons " + seen);
         x.ac.pause().stop().destroy(); tv[0].stop();
     }
     static String first(PhoneTest y) { List<View> l = new ArrayList<View>(); clickable(y.a.getWindow().getDecorView(), l); for (View v : l) if (name(v).contains("Nieuw, koppelen")) return name(v); return null; }

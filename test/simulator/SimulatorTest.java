@@ -64,10 +64,10 @@ public class SimulatorTest {
         TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start();
         View v = find(t.a.getWindow().getDecorView(), "Instellingen"); int[] at = new int[2]; v.getLocationInWindow(at); long now = android.os.SystemClock.uptimeMillis();
         for (int act : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) { MotionEvent e = MotionEvent.obtain(now, now + 60 * act, act, at[0] + v.getWidth() / 2f, at[1] + v.getHeight() / 2f, 0); e.setSource(InputDevice.SOURCE_TOUCHSCREEN); t.a.dispatchTouchEvent(e); idle(); }
-        assertTrue("venster open", t.a.overlayForTest()); String s = all(t.a); assertTrue(s, s.contains("Wifi-netwerk kiezen") && s.contains("Verbonden via wifi")); shot(t.a, "tandwiel");
+        assertTrue("window open", t.a.overlayForTest()); String s = all(t.a); assertTrue(s, s.contains("Wifi-netwerk kiezen") && s.contains("Verbonden via wifi")); shot(t.a, "gear");
         t.ac.pause().stop().destroy();
         // and the gear of the remote, with every line behind it
-        dimattie123.vistryx.remote.RemoteActivity r = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup().get(); idle(); tap(r, "Instellingen"); assertTrue(all(r).contains("Trillen bij aanraken")); shot(r, "remote-instellingen");
+        dimattie123.vistryx.remote.RemoteActivity r = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup().get(); idle(); tap(r, "Instellingen"); assertTrue(all(r).contains("Trillen bij aanraken")); shot(r, "remote-settings");
         for (String x : new String[] {"Volumeknoppen", "Tegel in snelle", "Trillen", "Taal van de app", "Thema", "Wat werkt er", "Licenties"}) { tap(r, x); android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); if (d != null) d.dismiss(); idle(); }
         tap(r, "Terug"); for (String x : new String[] {"Muis", "Apps", "Knoppen"}) tap(r, x);
     }
@@ -75,12 +75,12 @@ public class SimulatorTest {
     @Test public void firstLanguage() throws Exception {
         android.content.Context c = RuntimeEnvironment.getApplication(); TvTest.fresh(c); SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); assertNotNull(find(a.getWindow().getDecorView(), "VISTRYX TV Simulation"));
         AlertDialog q = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); android.widget.ListView l = q.getListView(); assertEquals(5, l.getAdapter().getCount()); l.performItemClick(l.getAdapter().getView(4, null, l), 4, 4); q.getButton(-1).performClick(); idle();
-        assertEquals("de", dimattie123.vistryx.link.Language.code()); assertTrue(all(a), all(a).contains("Gerät mit DeX")); shot(a, "duits");
+        assertEquals("de", dimattie123.vistryx.link.Language.code()); assertTrue(all(a), all(a).contains("Gerät mit DeX")); shot(a, "german");
     }
 
     @Test public void everyDevice() throws Exception {
         assertTrue(RuntimeEnvironment.getApplication() instanceof SimApp); dimattie123.vistryx.link.Language.set(RuntimeEnvironment.getApplication(), "nl");
-        SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); shot(a, "keuze");
+        SimActivity a = Robolectric.buildActivity(SimActivity.class).setup().get(); idle(); shot(a, "choice");
         tap(a, "Licenties"); String lic = ((TextView) ((AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).findViewById(android.R.id.message)).getText().toString(); for (String[] c : About.credits()) assertTrue(c[1], lic.contains(c[0] + c[1])); assertFalse(lic.contains("[yyyy]")); assertTrue(lic.contains("END OF TERMS")); assertTrue(lic.contains(dimattie123.vistryx.link.AppLicense.NAME)); assertTrue(lic.contains("How to Apply These Terms")); org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss(); idle();
         int was = SimApp.dex(a);
         for (int n = 0; n < SimApp.DEX.length; n++) {
@@ -88,7 +88,7 @@ public class SimulatorTest {
             assertEquals(d.sdk, Can.sdk); String t = all(a); assertTrue(t, t.contains("Wat werkt op " + d)); assertEquals(d.sdk < 34, t.contains("✕  Joystick als muis"));
             // the three screens
             tap(a, "Instellen en toestemmingen"); Intent i = shadowOf(a).getNextStartedActivity(); assertEquals(SetupActivity.class.getName(), i.getComponent().getClassName());
-            ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); t = all(sc.get()); assertEquals(t, d.sdk < 30 && d.second, t.contains("Weergeven over andere apps  ✓")); if (n % 3 == 0) shot(sc.get(), "instellen-" + d.sdk); sc.pause().stop().destroy();
+            ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); t = all(sc.get()); assertEquals(t, d.sdk < 30 && d.second, t.contains("Weergeven over andere apps  ✓")); if (n % 3 == 0) shot(sc.get(), "setup-" + d.sdk); sc.pause().stop().destroy();
             tap(a, "Afstandsbediening bekijken"); assertEquals("dimattie123.vistryx.remote.RemoteActivity", shadowOf(a).getNextStartedActivity().getComponent().getClassName());
             ActivityController<dimattie123.vistryx.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); dimattie123.vistryx.remote.RemoteActivity r = rc.get(); idle(); t = all(r);
             assertTrue(t, t.contains(d.name)); assertEquals(t, d.sdk < 33, t.contains("springen de pijltjes van knop naar knop")); if (n % 3 == 0) shot(r, "remote-" + d.sdk);
@@ -97,8 +97,8 @@ public class SimulatorTest {
             r.onBackPressed(); assertTrue(r.isFinishing()); rc.pause().stop().destroy();
         }
         tap(a, "Dienst en toestemmingen: aan"); assertFalse(Can.simService); pick(a, SimApp.DEX[was].toString(), 3); ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); String t = all(sc.get());
-        assertTrue(t, t.contains("Toestemming geven") && t.contains("Toegankelijkheid openen")); shot(sc.get(), "instellen-uit"); tap(sc.get(), "Toestemming geven"); assertNull(shadowOf(sc.get()).getNextStartedActivity()); assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().startsWith("Simulatie"));
-        assertNull("geen toestemmingen", a.getPackageManager().getPackageInfo(a.getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions);
+        assertTrue(t, t.contains("Toestemming geven") && t.contains("Toegankelijkheid openen")); shot(sc.get(), "setup-off"); tap(sc.get(), "Toestemming geven"); assertNull(shadowOf(sc.get()).getNextStartedActivity()); assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().startsWith("Simulatie"));
+        assertNull("no permissions", a.getPackageManager().getPackageInfo(a.getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions);
     }
 
     /** The TV screen with all settings, on an old and a new device; nothing outside the app may open. */
@@ -117,11 +117,11 @@ public class SimulatorTest {
         android.content.Context c = RuntimeEnvironment.getApplication(); new Store(c).intro(0); new Store(c).noticeSeen(true); int done = 0;
         for (int n = from; n < to; n++) for (String code : dimattie123.vistryx.link.Language.CODES) {
             SimApp.prefs(c).edit().putInt("dex", n).putInt("phone", n % SimApp.PHONES.length).commit(); SimApp.apply(c); dimattie123.vistryx.link.Language.set(c, code); String who = SimApp.DEX[n] + " " + code;
-            ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " instellen", code, "setup.title", sc.get()); sc.pause().stop().destroy();
+            ActivityController<SetupActivity> sc = Robolectric.buildActivity(SetupActivity.class).setup(); idle(); check(who + " setup", code, "setup.title", sc.get()); sc.pause().stop().destroy();
             ActivityController<dimattie123.vistryx.remote.RemoteActivity> rc = Robolectric.buildActivity(dimattie123.vistryx.remote.RemoteActivity.class).setup(); idle(); check(who + " remote", code, null, rc.get()); rc.pause().stop().destroy();
             TvTest t = new TvTest(); t.ctx = RuntimeEnvironment.getApplication(); t.app("Netflix", "t.netflix", -1, 0xFFB20710); t.app("Chrome", "t.chrome", -1, 0xFF3367D6); t.start(); Set<String> cut = new TreeSet<String>(); View root = t.a.getWindow().getDecorView();
-            check(who + " tv", code, "home.forYou", t.a); TvTest.cut(root, cut); for (int s = 0; s < SettingsMenu.SECTIONS.length; s++) { t.menu().main(s); idle(); TvTest.cut(root, cut); check(who + " rubriek " + s, code, SettingsMenu.SECTIONS[s], t.a); }
-            assertTrue(who + " afgekapt: " + cut, cut.isEmpty()); t.ac.pause().stop().destroy(); done++;
+            check(who + " tv", code, "home.forYou", t.a); TvTest.cut(root, cut); for (int s = 0; s < SettingsMenu.SECTIONS.length; s++) { t.menu().main(s); idle(); TvTest.cut(root, cut); check(who + " section " + s, code, SettingsMenu.SECTIONS[s], t.a); }
+            assertTrue(who + " cut off: " + cut, cut.isEmpty()); t.ac.pause().stop().destroy(); done++;
         }
         assertEquals((to - from) * 5, done);
     }
