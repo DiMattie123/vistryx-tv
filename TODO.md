@@ -279,3 +279,46 @@ It hits `firstLanguage`, `serviceIsAChoice`, `blackStripOnOldDex` and `wholeScre
 **Fix:** it seems to be in Robolectric, not in our code. Look for it in Robolectric's known problems, try a newer version, and check whether it happens on Linux. If it can't be solved, let `runtest.sh` run these tests separately and repeat them only after code 134.
 
 **Done when:** `A17Test` and `NewTest` run completely, ten times in a row.
+
+## 16. On Android 16, `wholeScreenWithoutAnswer` sometimes really fails
+
+`wholeScreenWithoutAnswer` in `test/TvTest.java`, run by `S26Test` (Android 16, Robolectric 4.16), sometimes fails with an ordinary assertion error, not with code 134. The crash of item 15 was hiding this: most runs stopped before they came this far. It is a problem of the test; we saw no sign that the app is wrong.
+
+**How often:** 5 of 44 runs, measured on 2 January 2027 on a Mac with Java 21, with only the crash solved. It differs a lot per series: 4 of 20 runs failed, later 0 of 12. The same test passed 24 of 24 times on Android 17, so there the clock is under control.
+
+**Where:** the test goes through eight situations, numbered `w`. It fails in one of these two:
+
+- `w == 1` ("meteen knop"): after `run(200)` the start animation should not have begun, but it has.
+- `w == 7` ("antwoord"): the app should not have tapped the button (`Windowed.taps` is 0), but it has tapped once.
+
+**Likely cause:** the test waits for fixed times, such as `run(200)` and `run(400)`, and expects the test clock to stand still otherwise. On Android 16 opening the screen (`buildActivity(Windowed.class).setup()`) already moves that clock, by about 40 to 400 ms and differently each time. If it moved a lot, the app's own waiting time is over before the test looks. This is measured, but not yet proven to be the cause of every failure.
+
+**What did not work:** `A17Test` solves a similar problem on Android 17 with `realClock()`, which is `ShadowChoreographer.setPaused(true)` and `setFrameDelay(15 ms)`. On Android 16 that makes it worse. With the whole `realClock()` 33 of 40 runs failed. A comparison of the parts, 12 runs each:
+
+| Setting | Failed |
+|---|---|
+| nothing | 0 of 12 |
+| only `setFrameDelay` | 2 of 12 |
+| only `setPaused` | 6 of 12 |
+| both | 8 of 12 |
+
+**To repeat it:** solve the crash of item 15 first, otherwise you mostly see that. Then:
+
+```bash
+python3 test/get.py 16
+LIB=test/.cache/lib-4.16 bash test/runtest.sh compile
+for i in $(seq 20); do LIB=test/.cache/lib-4.16 bash test/runtest.sh tv dimattie123.vistryx.launcher.One dimattie123.vistryx.launcher.S26Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
+```
+
+Code 0 is good, 134 is the crash, anything else is this problem.
+
+**Ideas, not tried yet:**
+
+1. Print `SystemClock.uptimeMillis()` before and after `setup()` and at every check, and compare good runs with bad ones. That shows whether the cause above is right.
+2. Let the test measure how far `setup()` moved the clock, and wait that much less. If it already moved further than the check allows, that check can't be done in that run.
+3. Find what moves the clock during `setup()`, probably the frames of the animation, and stop only that.
+4. Wait for something to happen instead of for a fixed time. That doesn't work for the checks that something has *not* happened yet, and those are the ones that fail.
+
+Don't make the waiting times longer or repeat the test until it passes: that hides real mistakes.
+
+**Done when:** `wholeScreenWithoutAnswer` passes 40 times in a row on Android 16, and the whole `S26Test` passes three times in a row.
