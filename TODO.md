@@ -1,6 +1,6 @@
 # To do
 
-Known work that we have postponed. Nothing here is needed to use or build the apps. Remove an item when it is done.
+Known work that we have postponed. Nothing here is needed to use or build the apps. Remove an item when it is done, and leave the numbers of the others as they are, because they refer to each other.
 
 Paths are the ones in use when this was written (1 January 2027). If a file has moved, look for its new name.
 
@@ -23,47 +23,7 @@ Paths are the ones in use when this was written (1 January 2027). If a file has 
 
 **Done when:** all three apps build and the tests run with Gradle, on Linux and Mac, the README describes it, and `test/get.py`, `test/runtest.sh` and the `build.sh` files are gone.
 
-Gradle would replace items 2 to 5. Fix those separately only if the tests are needed before the move.
-
-## 2. `test/get.py`: an interrupted download leaves a broken file
-
-`dl()` opens the target file before the download starts. If you stop the script, an empty or partial `.jar` can stay behind. The next run sees that the file exists and skips it.
-
-**Fix:** download to a temporary name in the same folder and rename it when it is complete.
-
-**Until then:** if the tests complain about a broken jar, delete `test/.cache/lib` and run the script again.
-
-## 3. `test/get.py`: no checksums, and errors look like success
-
-- Downloads are not compared with a checksum. Maven publishes one next to every file, but fixed SHA-256 values in the repository are safer, because they also catch a file that was replaced at the source.
-- Failed downloads are only printed as `ERR`. The script still ends with exit code 0, so a script or CI run carries on without the library.
-
-**Fix:** check every file, and end with a non-zero exit code if anything failed.
-
-## 4. `test/get.py`: most Android versions are missing
-
-Each simulated Android version needs its own `android-all-instrumented` file. The script downloads only Android 14 (SDK 34) and 15 (SDK 35), and `runtest.sh` runs offline, so the other tests cannot start.
-
-| SDK | Android | Used by |
-| --- | --- | --- |
-| 26 | 8.0 | `OldTest`, `OldPhoneTest`, `SimTest` |
-| 29 | 10 | `OldTest`, `OldPhoneTest` |
-| 31 | 12 | `OldTest` |
-| 33 | 13 | `A13Test`, `NewPhoneTest` |
-| 36 | 16 | `S26Test`, `S26PhoneTest`; needs Robolectric 4.16 |
-| 37 | 17 | `A17Test`, `A17PhoneTest`; needs Robolectric 4.18 |
-
-The script only knows Robolectric 4.14.1. For the other two, `runtest.sh` expects a second folder through `LIB=<folder>`, but nothing fills that folder.
-
-**Fix:** let the script take the Robolectric and Android versions as arguments. The files are 150 to 200 MB each, so don't download all of them by default.
-
-**Also:** `runtest.sh` copies these files from `test/.cache/lib` to `test/.cache/rl`, so they take up space twice. Check whether Robolectric can read them from one folder.
-
-## 5. `test/runtest.sh`: compile errors are hidden
-
-`runtest.sh compile` ends with `| grep … || true` and a plain `exit`, so it reports success even when `javac` fails. The errors are shown, but a script or CI run does not notice them.
-
-**Fix:** keep the exit code of `javac` and return it.
+Until then, `test/get.py` and `test/runtest.sh` work; their first lines explain how to use them. Gradle has to cover the same things: one Robolectric version does not cover all Android versions (4.14.1 for Android 8 to 15, 4.16 for 16, 4.18 for 17), and the downloads are checked against `test/checksums.txt`.
 
 ## 6. Explain in the README how to run the tests
 
@@ -307,3 +267,18 @@ The accessibility service looks at buttons of Android and of other apps. Android
 5. Can you repeat the update from beta-22, signed with the release key, on a real DeX device and a real phone? The emulators can't show that.
 
 **Done when:** DiMattie123 has answered, and the guide is corrected, kept or removed.
+
+## 15. Some tests fail although the code is right
+
+`test/runtest.sh` ends with an error when a test fails or Java crashes. These tests can do that although nothing is wrong with the app. Seen on a Mac with an Apple chip and Java 21; not checked on Linux.
+
+| Tests | What happens | For now |
+| --- | --- | --- |
+| `firstLanguage`, `serviceIsAChoice`, `blackStripOnOldDex`, `wholeScreenWithoutAnswer`, on Android 15 or 17 | Java itself stops with `Class not found: java/nio/ShortBuffer` or `FloatBuffer` (exit code 134). The rest of that run is lost. On Android 17, `serviceIsAChoice` needed 25 tries. | Run the tests of `A17Test` one by one, and try again after code 134 |
+| `wholeScreenWithoutAnswer` on Android 17 | Sometimes the animation has already started when the test looks. Probably the clock, see `A17Test.realClock()` | Try again |
+| `tapsAnywhereOnAScreen` on Android 13 | Passes alone, but always fails when all of `A13Test` runs together: a test before it leaves `DexHomeService.instance` behind | Run it alone |
+| `phoneAsRemote`, `unseenPinsDoNotCount`, `languages`, `wholeRoute`, `oldAndNew` | `Address already in use`, when two runs use the remote's fixed ports at the same time | Don't run these side by side |
+
+**Fix:** look for the crash in the known problems of Robolectric, and check whether it happens on Linux. Give the animation test the real clock. Stop the service after every test. Let the tests choose a free port.
+
+**Done when:** all test classes pass ten times in a row, also side by side.
