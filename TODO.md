@@ -23,7 +23,7 @@ Paths are the ones in use when this was written (1 January 2027). If a file has 
 
 **Done when:** all three apps build and the tests run with Gradle, on Linux and Mac, the README describes it, and `test/get.py`, `test/runtest.sh` and the `build.sh` files are gone.
 
-Until then, `test/get.py` and `test/runtest.sh` work; their first lines explain how to use them. Gradle has to cover the same things: one Robolectric version does not cover all Android versions (4.14.1 for Android 8 to 15, 4.16 for 16, 4.18 for 17), and the downloads are checked against `test/checksums.txt`.
+Until then, `test/get.py` and `test/runtest.sh` work; their first lines explain how to use them. Gradle has to cover the same things: the tests run on Android 8 to 17, and the downloads are checked against `test/checksums.txt`. Use Robolectric 4.19 or newer: older versions sometimes make Java crash when the tiles are loaded.
 
 ## 6. Explain in the README how to run the tests
 
@@ -268,23 +268,11 @@ The accessibility service looks at buttons of Android and of other apps. Android
 
 **Done when:** DiMattie123 has answered, and the guide is corrected, kept or removed.
 
-## 15. Java sometimes crashes during the tests
-
-Now and then Java itself stops with `Class not found: java/nio/ShortBuffer` or `FloatBuffer`, and `test/runtest.sh` ends with code 134. Nothing is wrong with the app then, but the rest of that run is lost. Seen on a Mac with an Apple chip and Java 21, with Android 15, 16 and 17; not checked on Linux.
-
-It hits `firstLanguage`, `serviceIsAChoice`, `blackStripOnOldDex` and `wholeScreenWithoutAnswer` most. On Android 17 about nine out of ten runs of `wholeScreenWithoutAnswer` crash, and `serviceIsAChoice` once needed 25 tries.
-
-**For now:** run the tests of `A17Test` one by one, and try again after code 134. Any other error is a real failure: don't just run it again.
-
-**Fix:** it seems to be in Robolectric, not in our code. Look for it in Robolectric's known problems, try a newer version, and check whether it happens on Linux. If it can't be solved, let `runtest.sh` run these tests separately and repeat them only after code 134.
-
-**Done when:** `A17Test` and `NewTest` run completely, ten times in a row.
-
 ## 16. On Android 16, `wholeScreenWithoutAnswer` sometimes really fails
 
-`wholeScreenWithoutAnswer` in `test/TvTest.java`, run by `S26Test` (Android 16, Robolectric 4.16), sometimes fails with an ordinary assertion error, not with code 134. The crash of item 15 was hiding this: most runs stopped before they came this far. It is a problem of the test; we saw no sign that the app is wrong.
+`wholeScreenWithoutAnswer` in `test/TvTest.java`, run by `S26Test` (Android 16), sometimes fails. Older versions of Robolectric often crashed in this test, and that was hiding the problem. It is a problem of the test; we saw no sign that the app is wrong.
 
-**How often:** 5 of 44 runs, measured on 2 January 2027 on a Mac with Java 21, with only the crash solved. It differs a lot per series: 4 of 20 runs failed, later 0 of 12. The same test passed 24 of 24 times on Android 17, so there the clock is under control.
+**How often:** with Robolectric 4.19 in 1 of 46 runs, measured on 2 January 2027 on a Mac with Java 21. With 4.16 it was 5 of 44 runs, when the crash was avoided. It differs a lot per series: once 4 of 20 runs failed, later 0 of 20. The same test passed every time on Android 17, so there the clock is under control.
 
 **Where:** the test goes through eight situations, numbered `w`. It fails in one of these two:
 
@@ -293,7 +281,7 @@ It hits `firstLanguage`, `serviceIsAChoice`, `blackStripOnOldDex` and `wholeScre
 
 **Likely cause:** the test waits for fixed times, such as `run(200)` and `run(400)`, and expects the test clock to stand still otherwise. On Android 16 opening the screen (`buildActivity(Windowed.class).setup()`) already moves that clock, by about 40 to 400 ms and differently each time. If it moved a lot, the app's own waiting time is over before the test looks. This is measured, but not yet proven to be the cause of every failure.
 
-**What did not work:** `A17Test` solves a similar problem on Android 17 with `realClock()`, which is `ShadowChoreographer.setPaused(true)` and `setFrameDelay(15 ms)`. On Android 16 that makes it worse. With the whole `realClock()` 33 of 40 runs failed. A comparison of the parts, 12 runs each:
+**What did not work:** `A17Test` solves a similar problem on Android 17 with `realClock()`, which is `ShadowChoreographer.setPaused(true)` and `setFrameDelay(15 ms)`. On Android 16 that made it worse (measured with Robolectric 4.16). With the whole `realClock()` 33 of 40 runs failed. A comparison of the parts, 12 runs each:
 
 | Setting | Failed |
 |---|---|
@@ -302,15 +290,15 @@ It hits `firstLanguage`, `serviceIsAChoice`, `blackStripOnOldDex` and `wholeScre
 | only `setPaused` | 6 of 12 |
 | both | 8 of 12 |
 
-**To repeat it:** solve the crash of item 15 first, otherwise you mostly see that. Then:
+**To repeat it:** build the apps first, then:
 
 ```bash
 python3 test/get.py 16
-LIB=test/.cache/lib-4.16 bash test/runtest.sh compile
-for i in $(seq 20); do LIB=test/.cache/lib-4.16 bash test/runtest.sh tv dimattie123.vistryx.launcher.One dimattie123.vistryx.launcher.S26Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
+bash test/runtest.sh compile
+for i in $(seq 20); do bash test/runtest.sh tv dimattie123.vistryx.launcher.One dimattie123.vistryx.launcher.S26Test wholeScreenWithoutAnswer > test/out/a16-$i.log 2>&1; echo "$i: $?"; done
 ```
 
-Code 0 is good, 134 is the crash, anything else is this problem.
+Code 0 is good, anything else is this problem. The log in `test/out` shows the line where it failed.
 
 **Ideas, not tried yet:**
 
@@ -321,4 +309,4 @@ Code 0 is good, 134 is the crash, anything else is this problem.
 
 Don't make the waiting times longer or repeat the test until it passes: that hides real mistakes.
 
-**Done when:** `wholeScreenWithoutAnswer` passes 40 times in a row on Android 16, and the whole `S26Test` passes three times in a row.
+**Done when:** `wholeScreenWithoutAnswer` passes 100 times in a row on Android 16, and the whole `S26Test` passes three times in a row.

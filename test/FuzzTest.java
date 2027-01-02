@@ -142,7 +142,8 @@ public class FuzzTest {
         for (int i = 0; i < STEPS; i++) {
             String step = "";
             try {
-                AlertDialog d = x.dialog(); View root = d != null ? d.getWindow().getDecorView() : x.a.getWindow().getDecorView(); int what = r.nextInt(100);
+                AlertDialog d = x.dialog(); if (d != null && !d.getWindow().getDecorView().isAttachedToWindow()) d = null; // it disappeared together with its screen
+                View root = d != null ? d.getWindow().getDecorView() : x.a.getWindow().getDecorView(); int what = r.nextInt(100);
                 if (pin[0] != null && dimattie123.vistryx.remote.PhoneForTest.pin(x.a) != null && dimattie123.vistryx.remote.PhoneForTest.pin(x.a).isEnabled() && r.nextInt(3) == 0) { step = "pincode"; dimattie123.vistryx.remote.PhoneForTest.pin(x.a).setText(r.nextInt(4) == 0 ? "000000" : pin[0]); Remote.resetPauseForTest(); }
                 else if (what < 62) {
                     List<View> all = new ArrayList<View>(); clickable(root, all); if (!all.isEmpty()) { View v = all.get(r.nextInt(all.size())); if (d == null && r.nextInt(3) == 0) for (View z : all) if (name(z).startsWith("robolectric:")) v = z; step = "tik " + name(v); seen.add(name(v)); taps++; if (v instanceof android.widget.EditText) ((android.widget.EditText) v).setText(r.nextBoolean() ? "vrt 😀" : "482913"); else if (r.nextInt(10) == 0) v.performLongClick(); else v.performClick(); }

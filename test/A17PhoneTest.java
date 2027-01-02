@@ -4,6 +4,6 @@ package dimattie123.vistryx.launcher;
 
 import org.robolectric.annotation.Config;
 
-/** The remote on Android 17, like a Galaxy S26. Needs Robolectric 4.18 (LIB in runtest.sh). */
+/** The remote on Android 17, like a Galaxy S26. */
 @Config(sdk = 37, qualifiers = "nl-rBE-w411dp-h891dp-port-xxhdpi")
 public class A17PhoneTest extends PhoneTest { }
